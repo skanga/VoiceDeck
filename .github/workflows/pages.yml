@@ -1,6 +1,15 @@
 name: Deploy VoiceDeck to Pages
 on:
   workflow_dispatch:
+    inputs:
+      rollback:
+        description: "Optional full commit SHA from main to restore"
+        type: string
+        required: false
+      script_only:
+        description: "Disable presentation mode without clearing saved decks"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -13,11 +22,26 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[release] '))
+    outputs:
+      revision: ${{ steps.target.outputs.revision }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Select a revision from main
+        id: target
+        env:
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          if [[ -n "$ROLLBACK" ]]; then
+            [[ "$ROLLBACK" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$ROLLBACK" HEAD
+            git switch --detach "$ROLLBACK"
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -28,7 +52,25 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install numpy==1.26.4 onnxruntime==1.17.1
       - run: npm run setup:offline
+      - run: npm test
+      - run: node --experimental-strip-types tests/decks/advance.mjs
       - run: npm run build
+        env:
+          VITE_DECK_IMPORT: ${{ inputs.script_only && 'false' || 'true' }}
+      - name: Verify the release in Firefox
+        if: ${{ !inputs.script_only && !inputs.rollback }}
+        run: |
+          python -m pip install -r tests/decks/requirements.txt
+          python -m playwright install --with-deps firefox
+          python tests/decks/fixtures.py
+          python tests/decks/firefox.py --suite tests/decks/generated
+          mkdir -p "$RUNNER_TEMP/site"
+          ln -s "$PWD/build" "$RUNNER_TEMP/site/VoiceDeck"
+          python -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" &
+          trap 'kill $!' EXIT
+          python tests/decks/release.py http://127.0.0.1:4173/VoiceDeck/ tests/decks/generated/business.pptx
+      - name: Identify the exact published revision
+        run: git rev-parse HEAD > build/revision.txt
       - run: test -s build/sherpa/sherpa-onnx-wasm-main-asr.data
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -49,3 +91,40 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deployment
 
+
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Wait for the selected Pages revision
+        env:
+          REVISION: ${{ needs.build.outputs.revision }}
+        run: |
+          for attempt in {1..24}; do
+            if [[ "$(curl -fsSL --max-time 15 "https://skanga.github.io/VoiceDeck/revision.txt?v=$REVISION-$attempt")" == "$REVISION" ]]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+  tag:
+    needs: [build, verify]
+    if: ${{ !inputs.rollback && !inputs.script_only }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Record a verified checkout without moving any existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ needs.build.outputs.revision }}
+        run: |
+          ref="tags/pages-$REVISION"
+          api="repos/$GITHUB_REPOSITORY/git"
+          if current=$(gh api "$api/ref/$ref" --jq .object.sha 2>/dev/null); then
+            test "$current" = "$REVISION"
+          else
+            gh api "$api/refs" -f ref="refs/$ref" -f sha="$REVISION"
+          fi

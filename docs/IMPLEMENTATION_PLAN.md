@@ -2,7 +2,7 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 through M6 are implemented. Continuous advance remains opt-in. The broader spoken release corpus remains outstanding. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. M2 loads PptxViewJS in a separate document and PDF.js with a local worker. M3 adds single-window rehearsal with per-slide recognition sessions and manual slide advance. M4 adds the separate audience canvas. Windows meeting-app recording checks remain outstanding.
+**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 through M6 are implemented. M7 release automation and recovery checks are in place. See the [release record](RELEASE.md) for results and outstanding field checks. Continuous advance remains opt-in. The broader spoken release corpus remains outstanding. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. M2 loads PptxViewJS in a separate document and PDF.js with a local worker. M3 adds single-window rehearsal with per-slide recognition sessions and manual slide advance. M4 adds the separate audience canvas. Windows meeting-app recording checks remain outstanding.
 
 ## Delivery sequence
 
@@ -121,7 +121,7 @@ Implement the thresholds in P6 as named configuration. The current matcher retur
 - Run inherited tests plus import, visual, two-window, speech and restart suites from a fresh checkout. Validate the production base path under `/VoiceDeck/`. Record release measurements, defects and platform versions.
 - Exercise a real microphone, a clicker, an extended desktop, Firefox window sharing and a disconnected rehearsal. Confirm recovery from closing the audience and unplugging the microphone.
 - Review dependency licenses, offline assets and storage deletion. Document static rendering limitations and the paired PDF fallback in the README.
-- Tag a known-good build. Deploy through the manual Pages workflow only when release is requested. Check the actual published URL with a fresh profile, then a returning profile.
+- Tag a known-good build. Deploy only on explicit request via manual dispatch or a marked release commit. Check the actual published URL with a fresh profile, then a returning profile.
 - If presentation mode regresses, disable it and redeploy the last compatible shell. Keep saved deck records intact. Never downgrade a database in place or clear unrelated same-origin storage. Preserve the text-only path throughout.
 
 ## First implementation ticket

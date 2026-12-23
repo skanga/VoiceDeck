@@ -135,8 +135,10 @@ export function Rehearsal({
   const [error, setError] = useState("")
   const root = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    root.current?.focus()
-  }, [])
+    // Audience controls replace one another. If the focused button disappeared,
+    // keep clicker key events inside the rehearsal without stealing input focus.
+    if (!root.current?.contains(document.activeElement)) root.current?.focus()
+  }, [audience])
   const confirmed = useRef(
     initial.source === slide.source ? initial.position : -1,
   )

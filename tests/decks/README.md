@@ -116,3 +116,21 @@ python tests/decks/latency.py http://localhost:4173/ deck.pptx continuous.wav 80
 ```
 
 The test paces buffers at their end timestamps and records the first **Live** acknowledgement for each new slide in the presenter window. It compares both canvases and checks that every measured delay is nonnegative and under 2,000 ms. Use stock Firefox for timing. The Playwright build can have substantially different WebAssembly throughput. Use multiple voices and negative trials before generalizing results.
+
+### M7 release checks
+
+Run from the repository root after building. Use a disposable browser profile and a deck with two distinct, visible, scripted opening slides. The release check creates a fresh profile, prepares the presentation, closes Firefox, restarts offline and compares 100 audience frames. The storage test exercises concurrent editors, a simulated quota error and unavailable IndexedDB. The preview timing test uses ten launches of one temporary profile.
+
+```sh
+python tests/decks/release.py http://localhost:4173/ deck.pptx
+python tests/decks/storage-errors.py http://localhost:4173/ deck.pptx
+python tests/decks/timing.py http://localhost:4173/ tests/decks/generated/smartart.pptx
+```
+
+Build a second checkout with `VITE_DECK_IMPORT=false` and provide both build directories to test a real service worker switch on the same local origin.
+
+```sh
+python tests/decks/rollback.py build ../script-only/build deck.pptx
+```
+
+See the [release record](../../docs/RELEASE.md) for platform limits and rollback instructions.

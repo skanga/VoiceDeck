@@ -1,3 +1,4 @@
+import "./build-notices.mjs"
 import { cpSync, readFileSync, writeFileSync, readdirSync } from "node:fs"
 import { createHash } from "node:crypto"
 
@@ -53,3 +54,9 @@ writeFileSync(
   "build/sw.js",
   `const pdfAssets=${JSON.stringify(pdfAssets)},model=${JSON.stringify(model)}\nconst deferred=${JSON.stringify([...deferred])}\nconst revision="${hash.digest("hex")}"\nconst files=${JSON.stringify(files)}\n${code}`,
 )
+
+// Only ship the compiled site. Keep test fixtures and local recordings private.
+for (const file of readdirSync("build", { recursive: true })) {
+  if (/\.(pptx?|pptm|pdf|wav|mp3|webm|ogg|m4a|flac)$/i.test(file))
+    throw Error("Unexpected presentation or recording in build: " + file)
+}
