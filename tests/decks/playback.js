@@ -6,14 +6,21 @@
   window.starts = 0
   window.resets = 0
   const orig = Worker.prototype.postMessage
-  let t = 0
+  let t = 0,
+    generation = 0
+  const observed = new WeakSet()
   Worker.prototype.postMessage = function (data, transfer) {
     if (!data.samples) {
-      if (data.stop) resets++
+      if (data.stop) {
+        window.resets++
+        generation++
+        t = 0
+      }
       return orig.call(this, data, transfer)
     }
-    if (!t) {
-      t = window.begin = performance.now()
+    if (!t) t = window.begin = performance.now()
+    if (!observed.has(this)) {
+      observed.add(this)
       this.addEventListener("message", ({ data }) => {
         if (data.text)
           results.push({ final: data.final, at: performance.now() })
@@ -21,7 +28,10 @@
     }
     t += (1000 * data.samples.length) / data.rate
     const delay = Math.max(0, t - performance.now())
-    setTimeout(() => orig.call(this, data, transfer), delay)
+    const session = generation
+    setTimeout(() => {
+      if (session === generation) orig.call(this, data, transfer)
+    }, delay)
   }
   window.AudioContext = class extends OfflineAudioContext {
     constructor() {

@@ -95,7 +95,7 @@ The Node test covers 100 positive and 100 negative synthetic transcript cases. F
 python tests/decks/advance.py http://localhost:4173/ deck.pptx one.wav two.wav three.wav
 ```
 
-This test substitutes audio files for microphone input and runs the real AudioWorklet, WASM decoder and matcher. It pauses capture between clips. It reports holds separately, moves manually after a missed ending and compares presenter and audience canvas pixels. Transcript simulations do not establish spoken recognition accuracy.
+This test substitutes audio files for microphone input and runs the real AudioWorklet, WASM decoder and matcher. It pauses capture between clips. It reports holds separately, moves manually after a missed ending to test the remaining clips and compares presenter and audience canvas pixels. Any missed transition fails the run. Transcript simulations do not establish spoken recognition accuracy.
 
 ### Continuous speech
 
@@ -116,6 +116,16 @@ python tests/decks/latency.py http://localhost:4173/ deck.pptx continuous.wav 80
 ```
 
 The test paces buffers at their end timestamps and records the first **Live** acknowledgement for each new slide in the presenter window. It compares both canvases and checks that every measured delay is nonnegative and under 2,000 ms. Use stock Firefox for timing. The Playwright build can have substantially different WebAssembly throughput. Use multiple voices and negative trials before generalizing results.
+
+### Microphone restart latency
+
+Use a separate clean 16 kHz mono, 16-bit PCM WAV for every slide, including the last. Use one recording per note with no unrelated sounds after speech. For example, for three slides run
+
+```sh
+python tests/decks/latency.py http://localhost:4173/ deck.pptx --restart one.wav two.wav three.wav
+```
+
+This checks Start, Pause and Resume at real-time playback speed in stock Firefox. It discards pending test audio from a previous session, checks that the track ends on every pause and requires a fresh microphone request on every resume. It measures from the last sample above magnitude 160 (about −46 dBFS) in each clean clip through the audience Live acknowledgement. No manual slide changes are allowed. Each transition must take less than two seconds and the last slide must hold. For continuous speech, keep using the annotated boundaries above.
 
 ### M7 release checks
 

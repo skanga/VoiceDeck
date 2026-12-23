@@ -93,9 +93,15 @@ async function boot() {
           return
         }
         if (!stream) {
-          // Prime the compact encoder with silence so immediate speech has left context.
+          // A resumed microphone often starts directly on a new note. Give
+          // it two 320 ms chunks of context without carrying over old audio.
+          // Keep the original alignment for uninterrupted presentations.
+          const seconds = data.resuming ? 0.64 : 1
           stream = model.createStream()
-          stream.acceptWaveform(data.rate, new Float32Array(data.rate))
+          stream.acceptWaveform(
+            data.rate,
+            new Float32Array(Math.round(data.rate * seconds)),
+          )
         }
         stream.acceptWaveform(data.rate, data.samples)
         while (model.isReady(stream)) model.decode(stream)

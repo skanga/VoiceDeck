@@ -83,7 +83,12 @@ try {
   const source = await readFile(join(runtimeDir, wrapper), "utf8")
   // Avoid constructing a second encoder session to detect the architecture.
   if (!source.includes("modelType: ''")) throw Error("Unexpected ASR wrapper")
+  // Keep a short pause between phrases, but leave time for the end-of-slide
+  // warning and audience acknowledgement after the encoder lookahead.
+  const endpoint = "rule2MinTrailingSilence: 1.2"
+  if (!source.includes(endpoint)) throw Error("Unexpected ASR endpoint config")
   const configured = source
+    .replace(endpoint, "rule2MinTrailingSilence: 0.65")
     .replace("modelType: ''", "modelType: 'zipformer'")
     .replace("debug: 1", "debug: 0")
   const hash = createHash("sha256")

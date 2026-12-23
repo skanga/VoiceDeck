@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=5")
+  const worker = new Worker("./decode.js?v=6")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -109,7 +109,7 @@ export class OfflineRecognizer {
     else this.subscriber?.("", data.text)
   }
 
-  async start() {
+  async start(resuming = false) {
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) {
         throw new Error(
@@ -172,6 +172,7 @@ export class OfflineRecognizer {
               session: this.session,
               samples: data.samples,
               rate: context.sampleRate,
+              resuming,
             },
             [data.samples.buffer],
           )

@@ -293,7 +293,7 @@ export function Rehearsal({
     )
     mic.current = audio
     listen(audio)
-    void audio.start()
+    void audio.start(status === "Resume")
   }
   function listen(audio: OfflineRecognizer) {
     audio.onvoice = () => {

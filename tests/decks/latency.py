@@ -1,6 +1,7 @@
 """Check synchronized transitions against annotated audio in stock Firefox."""
 
 import sys, time, base64, collections.abc, wave, os
+from array import array
 from selenium import webdriver
 from selenium.webdriver.firefox.service import Service
 from selenium.webdriver.common.by import By
@@ -10,14 +11,41 @@ from pathlib import Path
 
 url, file, wav, *marks = sys.argv[1:]
 file = str(Path(file).resolve())
-with wave.open(wav) as stream:
-    assert stream.getframerate() == 16000 and stream.getnchannels() == 1
-    duration = stream.getnframes() / 16000
-ends = list(map(float, marks))
+restart = wav == "--restart"
+recordings = marks if restart else [wav]
+ends = [] if restart else list(map(float, marks))
 
+
+def recording(path):
+    speech_end = None
+    with wave.open(path) as stream:
+        assert stream.getframerate() == 16000 and stream.getnchannels() == 1
+        assert stream.getsampwidth() == 2
+        duration = stream.getnframes() / 16000
+        if restart:
+            # Clean speech clips only. Exclude trailing silence from the latency clock.
+            pcm = array("h", stream.readframes(stream.getnframes()))
+            if sys.byteorder != "little":
+                pcm.byteswap()
+            last = next(
+                (i for i in reversed(range(len(pcm))) if abs(pcm[i]) > 160), None
+            )
+            assert last is not None, "Empty speech clip"
+            speech_end = (last + 1) / 16
+    return (
+        "data:audio/wav;base64," + base64.b64encode(Path(path).read_bytes()).decode(),
+        duration,
+        speech_end,
+    )
+
+
+data, duration, _ = ("", 0, None) if restart else recording(wav)
 notes = [s.notes_slide.notes_text_frame.text for s in Presentation(file).slides]
 opts = webdriver.FirefoxOptions()
-assert len(ends) == len(notes) - 1
+if restart:
+    assert len(recordings) == len(notes)
+else:
+    assert len(ends) == len(notes) - 1
 if os.getenv("FIREFOX_BIN"):
     opts.binary_location = os.environ["FIREFOX_BIN"]
 opts.add_argument("-headless")
@@ -66,7 +94,7 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
  if(n>1&&document.querySelector('.practice small[role=status]')?.textContent==='Live'&&!times[n])times[n]=Math.round(performance.now()-window.begin)
  }).observe(document.body,{subtree:true,childList:true,characterData:true})
  window.wav=arguments[0];window.seconds=arguments[1]""",
-        "data:audio/wav;base64," + base64.b64encode(Path(wav).read_bytes()).decode(),
+        data,
         int(duration) + 7,
     )
 
@@ -89,21 +117,53 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
 
     verify(0)
     print("synced 1")
-    click("Start")
     delays = []
-    for n, end in enumerate(ends, 2):
-        stamp = until("times[" + str(n) + "]")
-        verify(n - 1)
-        delays.append(stamp - end)
-        print("slide", n, "synchronized after", delays[-1], "ms", flush=True)
-    until(f"results.some(r=>r.final&&r.at-begin>{duration*1000})")
-    time.sleep(1.7)
-    verify(len(notes) - 1)
-    assert js(
-        "return starts===1&&resets===0&&track.readyState==='live'&&results.some(r=>!r.final)"
-    )
+    if restart:
+        # Each microphone session has its own audio clock.
+        for i, path in enumerate(recordings):
+            data, duration, speech_end = recording(path)
+            js(
+                "window.wav=arguments[0];window.seconds=arguments[1];window.results=[];window.begin=0",
+                data,
+                int(duration) + 6,
+            )
+            click("Resume" if i else "Start")
+            until("window.begin>0")
+            until(f"performance.now()-begin>{duration*1000+2500}")
+            assert js("return results.some(r=>r.final)&&results.some(r=>!r.final)")
+            if i + 1 < len(notes):
+                stamp = js("return times[arguments[0]]", i + 2)
+                assert stamp is not None, f"Missed advance after slide {i+1}"
+                delays.append(stamp - speech_end)
+                print(
+                    "slide",
+                    i + 2,
+                    "synchronized after",
+                    round(delays[-1]),
+                    "ms",
+                    flush=True,
+                )
+            verify(min(i + 1, len(notes) - 1))
+            click("Pause")
+            assert js(
+                "return track.readyState==='ended' && starts===arguments[0] && resets===starts",
+                i + 1,
+            )
+    else:
+        click("Start")
+        for n, end in enumerate(ends, 2):
+            stamp = until("times[" + str(n) + "]")
+            verify(n - 1)
+            delays.append(stamp - end)
+            print("slide", n, "synchronized after", delays[-1], "ms", flush=True)
+        until(f"results.some(r=>r.final&&r.at-begin>{duration*1000})")
+        time.sleep(1.7)
+        verify(len(notes) - 1)
+        assert js(
+            "return starts===1&&resets===0&&track.readyState==='live'&&results.some(r=>!r.final)"
+        )
     click("End presentation")
     b.switch_to.window(aud)
     until('document.querySelector("canvas").width===1')
-    print("Last slide held, audience blanked, no audio restarts")
+    print("Last slide held, audience blanked, capture lifecycle verified")
     assert all(0 <= delay < 2000 for delay in delays), delays

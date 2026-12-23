@@ -116,4 +116,4 @@ with sync_playwright() as pw:
     a.locator('canvas[width="1"]').wait_for()
     assert not errors, errors
     b.close()
-    assert advances > 0
+    assert advances == len(notes) - 1, "Missed one or more slide endings"
