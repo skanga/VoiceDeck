@@ -15,9 +15,15 @@ notes = [
 assert len(notes) >= 2
 
 
-def canvas(locator):
+def canvas(page, selector):
     return Image.open(
-        io.BytesIO(base64.b64decode(locator.evaluate("e=>e.toDataURL().split(',')[1]")))
+        io.BytesIO(
+            base64.b64decode(
+                page.evaluate(
+                    "s=>document.querySelector(s).toDataURL().split(',')[1]", selector
+                )
+            )
+        )
     ).convert("RGB")
 
 
@@ -39,8 +45,8 @@ def private(a):
 def compare(a):
     t.locator(".practice .frame[data-state=ready]").wait_for()
     t.get_by_text("Live", exact=True).wait_for()
-    clean = canvas(t.locator(".practice .frame canvas"))
-    actual = canvas(a.locator("canvas"))
+    clean = canvas(t, ".practice .frame canvas")
+    actual = canvas(a, "canvas")
     assert (
         actual.size == clean.size and not ImageChops.difference(clean, actual).getbbox()
     )
@@ -149,8 +155,8 @@ with sync_playwright() as pw:
     button("Show slides").click()
     compare(a)
     a.set_viewport_size(dict(width=800, height=800))
-    assert a.locator("canvas").evaluate(
-        "e=>getComputedStyle(e).objectFit==='contain' && e.clientWidth===800 && e.clientHeight===800"
+    assert a.evaluate(
+        """()=>{const e=document.querySelector("canvas");return getComputedStyle(e).objectFit==='contain' && e.clientWidth===800 && e.clientHeight===800}"""
     )
     button("Restart").click()
     compare(a)

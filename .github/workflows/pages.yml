@@ -75,8 +75,44 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
-  deploy:
+  imports:
     needs: build
+    if: ${{ !inputs.script_only && !inputs.rollback }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [google-chrome, microsoft-edge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/pages
+      - name: Prepare isolated browser test
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          tar -xf "$RUNNER_TEMP/pages/artifact.tar" -C "$RUNNER_TEMP/release"
+          python -m pip install psutil==7.0.0 -r tests/decks/requirements.txt
+          if ! command -v ${{ matrix.browser }} >/dev/null; then
+            if [ "${{ matrix.browser }}" = google-chrome ]; then
+              python -m playwright install chrome
+            else
+              python -m playwright install msedge
+            fi
+          fi
+          python tests/decks/sample.py
+      - name: Check 100 consecutive large imports
+        run: python -u tests/decks/standalone.py ${{ matrix.browser }} "$RUNNER_TEMP/release"
+  deploy:
+    needs: [build, imports]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.imports.result == 'success' || inputs.script_only || inputs.rollback) }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -94,6 +130,7 @@ jobs:
 
   verify:
     needs: [build, deploy]
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

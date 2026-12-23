@@ -151,3 +151,18 @@ done
 Each run uses a fresh profile and reloads the same tab for 30 imports. Pass `--reuse` to close the review between imports without reloading. The test waits for speech readiness and a rendered slide, checks canvas size and counts renderer frames. It samples proportional set size (PSS) across child processes including the driver. Compare the first, highest and final checkpoints, then the sample six seconds later. These measurements include browser caches and exclude transient peaks between samples. Keep the browser build, fixture and host load consistent when comparing revisions.
 
 For the continuous speech test, set `BROWSER=chromium` or `BROWSER=webkit` before running continuous.py. The default is Playwright Firefox. Use latency.py for stock Firefox timing.
+
+## Standalone Chrome and Edge release checks
+
+A full Pages release runs these tests on Linux with the candidate Pages artifact. The script-only and rollback paths skip them. For a local run, install both browsers and the Python deck test requirements, then run from the repository root after building.
+
+```sh
+python -m pip install psutil==7.0.0
+python tests/decks/sample.py
+python tests/decks/standalone.py google-chrome build
+python tests/decks/standalone.py microsoft-edge build
+```
+
+The harness serves a temporary copy of the site, checks the pinned public SmartArt deck and performs 100 same-tab imports using the same File object. It checks for a rendered preview and one renderer iframe on every import. After closing, the iframe must disappear and the preview must release its backing store. All canvas reads happen in the page. Avoid passing canvas objects to Playwright or using locator-based pixel reads in loops, since those observations can affect retention.
+
+Each checkpoint reports browser process-tree proportional set size in MiB. The gate fails if the sample ten seconds after close 100 exceeds the warm sample at close 25 by more than 500 MiB. Initial model and graphics allocations can inflate early growth. No forced garbage collection or simulated memory pressure is used. Test-only files stay outside the published artifact.

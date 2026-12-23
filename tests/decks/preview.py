@@ -33,8 +33,8 @@ with sync_playwright() as pw:
                 Image.open(
                     io.BytesIO(
                         base64.b64decode(
-                            t.locator(".frame canvas").evaluate(
-                                "e=>e.toDataURL().split(',')[1]"
+                            t.evaluate(
+                                "document.querySelector('.frame canvas').toDataURL().split(',')[1]"
                             )
                         )
                     )

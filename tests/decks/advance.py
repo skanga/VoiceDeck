@@ -76,9 +76,9 @@ with sync_playwright() as pw:
     def verify(i):
         stage.get_by_text("Live", exact=True).wait_for()
         assert box.text_content() == notes[i]
-        assert stage.locator(".frame canvas").evaluate("c=>c.toDataURL()") == a.locator(
-            "canvas"
-        ).evaluate("c=>c.toDataURL()")
+        assert t.evaluate(
+            "document.querySelector('.practice .frame canvas').toDataURL()"
+        ) == a.evaluate("document.querySelector('canvas').toDataURL()")
         assert a.evaluate(
             "document.body.children.length===1 && !document.body.textContent.trim()"
         )

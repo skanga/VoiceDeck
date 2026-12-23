@@ -43,3 +43,7 @@ M8 Linux browser-tree PSS in MiB, including automation processes, sampled after 
 Firefox continued through import 45 and settled at 1,049 MiB. A separate 30-cycle Firefox close/reopen test left zero renderer iframes after each close and settled at 989 MiB. Chromium and WebKit settled at 1,187 and 1,169 MiB after 30 reloads. Chromium still showed an upward trend. Avoid running multiple heavy Chromium jobs together on constrained machines. Two concurrent Chromium targets crashed during testing. These are engine checks, without coverage of branded Safari, Chrome or Edge.
 
 Continuous synthesized speech drove all six advances in Chromium and WebKit. The audience image matched the presenter slide at each step and cleared on End. See the [test guide](../tests/decks/README.md) for reproduction.
+
+### Large-deck release gate
+
+After Firefox verification, full releases test the uploaded artifact in standalone Chrome and Edge. Both must complete 100 same-tab import and close cycles with the pinned SmartArt sample and pass the [memory and cleanup checks](../tests/decks/README.md#standalone-chrome-and-edge-release-checks) before publication. A failed check leaves the previously published site in place. Rollback and script-only recovery remain available.

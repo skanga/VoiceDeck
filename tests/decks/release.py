@@ -83,11 +83,11 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
                     arg=[target, i + 1],
                 )
                 if target not in refs:
-                    refs[target] = page.locator(".practice .frame canvas").evaluate(
-                        "c=>c.toDataURL()"
+                    refs[target] = page.evaluate(
+                        "document.querySelector('.practice .frame canvas').toDataURL()"
                     )
                 assert (
-                    audience.locator("canvas").evaluate("c=>c.toDataURL()")
+                    audience.evaluate("document.querySelector('canvas').toDataURL()")
                     == refs[target]
                 )
             assert refs[1] != refs[2]

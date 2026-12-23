@@ -20,6 +20,7 @@ export function Preview({
     const element = canvas.current!
     let job: AbortController | undefined
     let observer: IntersectionObserver | undefined
+    let disposed = false
     function render() {
       job?.abort()
       const active = (job = new AbortController())
@@ -40,6 +41,7 @@ export function Preview({
     }
     if (small) {
       observer = new IntersectionObserver(([item]) => {
+        if (disposed) return
         if (item.isIntersecting) render()
         else {
           job?.abort()
@@ -50,8 +52,11 @@ export function Preview({
       observer.observe(element)
     } else render()
     return () => {
+      disposed = true
       job?.abort()
       observer?.disconnect()
+      // Release the backing store even when tooling retains detached nodes.
+      element.width = element.height = 0
     }
   }, [frames, page, small, onReady])
   return (
