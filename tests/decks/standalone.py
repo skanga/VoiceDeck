@@ -4,11 +4,12 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import threading
+import time
 from urllib.parse import unquote
 
 import psutil
@@ -62,7 +63,18 @@ def run(url, profile):
     samples = {}
     try:
         for expected in ["base", *range(1, 101), "settled"]:
-            actual = reports.get(timeout=150)
+            deadline = time.monotonic() + 150
+            while True:
+                if browser.poll() is not None:
+                    raise RuntimeError(
+                        f"Browser exited with {browser.returncode} before {expected}"
+                    )
+                try:
+                    actual = reports.get(timeout=1)
+                    break
+                except Empty:
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"Missing browser checkpoint {expected}")
             if actual != str(expected):
                 raise RuntimeError(f"Expected {expected}, received {actual}")
             samples[expected] = memory(browser)

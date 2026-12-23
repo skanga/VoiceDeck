@@ -107,6 +107,13 @@ jobs:
               python -m playwright install msedge
             fi
           fi
+          if [ "${{ matrix.browser }}" = microsoft-edge ]; then
+            # The hosted image can strip the setuid bit from Edge's helper.
+            helper=/opt/microsoft/msedge/msedge-sandbox
+            test -f "$helper" && test ! -L "$helper" || exit 1
+            test "$(stat -c %u "$helper")" = 0
+            sudo chmod 4755 "$helper"
+          fi
           python tests/decks/sample.py
       - name: Check 100 consecutive large imports
         run: python -u tests/decks/standalone.py ${{ matrix.browser }} "$RUNNER_TEMP/release"
