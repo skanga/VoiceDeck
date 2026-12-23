@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from "react"
+import type { Frames } from "../../lib/decks/frames"
+
+export function Preview({
+  frames,
+  page,
+  small = false,
+  retry,
+}: {
+  frames: Frames
+  page: number
+  small?: boolean
+  retry?: () => void
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
+  useEffect(() => {
+    const element = canvas.current!
+    let job: AbortController | undefined
+    let observer: IntersectionObserver | undefined
+    function render() {
+      job?.abort()
+      const active = (job = new AbortController())
+      setState("loading")
+      frames
+        .request(page, small, active.signal)
+        .then(frame => {
+          if (active.signal.aborted) return
+          element.width = frame.width
+          element.height = frame.height
+          element.getContext("2d")!.drawImage(frame, 0, 0)
+          setState("ready")
+        })
+        .catch(() => {
+          if (!active.signal.aborted) setState("failed")
+        })
+    }
+    if (small) {
+      observer = new IntersectionObserver(([item]) => {
+        if (item.isIntersecting) render()
+        else {
+          job?.abort()
+          element.width = 1
+          element.height = 1
+        }
+      })
+      observer.observe(element)
+    } else render()
+    return () => {
+      job?.abort()
+      observer?.disconnect()
+    }
+  }, [frames, page, small])
+  return (
+    <div className={small ? "mini" : "frame"} data-state={state}>
+      <canvas
+        ref={canvas}
+        aria-hidden={small}
+        aria-label={small ? undefined : "Slide preview"}
+      />
+      {!small && state === "loading" && <span role="status">Rendering…</span>}
+      {!small && state === "failed" && (
+        <div role="alert">
+          Couldn’t render this slide. Try a PDF export.
+          <button onClick={retry}>Retry</button>
+        </div>
+      )}
+    </div>
+  )
+}

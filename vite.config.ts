@@ -5,7 +5,16 @@ import { resolve } from "path"
 export default defineConfig({
   plugins: [react()],
   base: "./",
-  build: { outDir: "build" },
+  build: {
+    outDir: "build",
+    manifest: true,
+    rollupOptions: {
+      input: {
+        index: resolve(__dirname, "index.html"),
+        pptx: resolve(__dirname, "pptx.html"),
+      },
+    },
+  },
   server: {
     open: true,
   },

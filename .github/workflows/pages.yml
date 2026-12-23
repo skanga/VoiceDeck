@@ -1,6 +1,8 @@
 name: Deploy VoiceDeck to Pages
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 permissions:
   contents: read

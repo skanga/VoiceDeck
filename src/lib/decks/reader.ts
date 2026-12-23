@@ -16,6 +16,7 @@ export interface Slide {
   warnings: Warning[]
 }
 export interface Manifest {
+  ratio: number
   slides: Slide[]
 }
 
@@ -170,5 +171,8 @@ export function readDeck(bytes: Uint8Array): Manifest {
       warnings.push("No notes")
     return { id, number: index + 1, notes, warnings }
   })
-  return { slides }
+  const size = all(pres, "sldSz", pres.namespaceURI)[0]
+  const ratio =
+    Number(size?.getAttribute("cx")) / Number(size?.getAttribute("cy"))
+  return { slides, ratio: ratio > 0 && Number.isFinite(ratio) ? ratio : 4 / 3 }
 }
