@@ -1,0 +1,60 @@
+# VoiceDeck
+
+VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build is a working English teleprompter. The next milestone brings in PowerPoint speaker notes and a separate, slides-only audience window.
+
+[Product requirements](docs/PRD.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Source snapshot](https://github.com/skanga/voice-activated-teleprompter/tree/7214249174e085c6e00ba4cf96bebd639a3a3559)
+
+## Try the current build
+
+1. Start the local preview below. Choose **Add script**, paste an English script, then select **Done**.
+2. Wait for **Offline ready**. Select **Start**, allow microphone access and read aloud. Matched words dim as the script scrolls. Click a word to change your place.
+3. Use **Display settings** to change size, margins, brightness, reading line or mirroring. In **Fullscreen**, controls disappear after two seconds while listening. Move the pointer to reveal them. Escape exits fullscreen and keeps listening.
+4. Select **Stop** to release the microphone. On the next visit, choose **Resume** or the restart arrow.
+
+### Local setup
+
+Use Node.js 22.12+ with npm, Python 3.12 in a virtual environment, and tar with bzip2 support. The first build needs internet access.
+
+```sh
+git clone https://github.com/skanga/VoiceDeck.git
+cd VoiceDeck
+npm ci --legacy-peer-deps
+python -m pip install numpy==1.26.4 onnxruntime==1.17.1
+npm run setup:offline
+npm run build
+npm run preview
+```
+
+Open the localhost address printed by Vite. For development, run `npm run dev` after setup. The production build in `build/` includes the service worker. Host it on HTTPS or localhost. The manual Pages workflow requires GitHub Pages configured for GitHub Actions.
+
+The installer verifies the upstream archives, converts the English Zipformer 20M INT8 networks to ORT format and packages the sherpa-onnx WASM runtime. For a rebuild with existing archives, use `npm run setup:offline -- runtime.tar.bz2 model.tar.bz2`. Generated binaries stay out of Git.
+
+## Privacy and offline use
+
+Speech recognition runs locally. Audio is not stored. On the first visit the browser loads about 53 MiB of recognition assets. Select the status indicator to verify both files were saved. Reopen the same URL in the same profile to work offline. Private browsing, eviction or clearing site data can remove cached files.
+
+**Remember script** saves one script and its position in IndexedDB by default. Editing replaces that script. Anyone using this profile can read it. Turn the option off to remove the saved copy while keeping the current text on screen. **Clear saved script** removes both. Display preferences are saved separately. VoiceDeck uses its own storage keys. Keep a backup of important work.
+
+## Check a change
+
+After the production build, run the following from the repository root. The speech test uses [the JFK recording](https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav) as audio input.
+
+```sh
+npm test
+python -m pip install playwright
+python -m playwright install firefox
+python tests/persistence.py
+python tests/pwa.py
+python tests/startup.py build
+python tests/offline.py path/to/jfk.wav firefox
+```
+
+The npm check validates TypeScript. The Firefox tests exercise stored state, offline startup, timings and speech-driven scrolling. Set `TEST_FULLSCREEN=1` to include fullscreen controls in the speech test.
+
+## Where this is going
+
+The proposed first release pairs a private, voice-following notes view with a clean window that can be shared in a meeting. It will support static PPTX slides, PDF slides and matching PPTX/PDF pairs. No deck import or audience mode ships in this snapshot. Native PowerPoint animations remain outside the first release.
+
+## Credits and license
+
+VoiceDeck starts from [Shiraz Kanga’s teleprompter fork](https://github.com/skanga/voice-activated-teleprompter), derived from [Julien Lecomte’s Voice-Activated Teleprompter](https://github.com/jlecomte/voice-activated-teleprompter). See the [MIT license](LICENSE). The speech runtime, [English model](https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small) and other dependencies retain their own licenses. See [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [the pinned installer](setup-offline.mjs).
