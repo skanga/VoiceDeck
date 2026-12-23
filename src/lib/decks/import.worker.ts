@@ -1,10 +1,16 @@
 import { readDeck } from "./reader"
-import { ImportIssue } from "./package"
+import { ImportIssue, openPackage } from "./package"
 
-self.onmessage = async ({ data }: MessageEvent<File>) => {
+self.onmessage = async ({
+  data,
+}: MessageEvent<{ file: File; render: boolean }>) => {
   try {
-    const manifest = readDeck(new Uint8Array(await data.arrayBuffer()))
-    self.postMessage({ manifest })
+    const pkg = openPackage(new Uint8Array(await data.file.arrayBuffer()))
+    const manifest = readDeck(pkg)
+    self.postMessage({
+      manifest,
+      preview: data.render ? pkg.preview() : undefined,
+    })
   } catch (error) {
     self.postMessage({
       error:

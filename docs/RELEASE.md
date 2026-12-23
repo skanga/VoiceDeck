@@ -25,3 +25,21 @@ Linux x86-64, headless Firefox 153, Node 24.24, Python 3.12.16. Local production
 - Offline restart passed in PPTX, PDF and paired modes. A stale edit and a simulated full store preserved the prior deck. A full → script-only → full rehearsal restored slide 2. Clearing a saved deck removed both its active record and source bytes while preserving an unrelated storage marker.
 - Playwright Firefox crashed during repeated large-deck reloads and one multi-clip test under concurrent load. Stock Firefox 153.8 completed ten consecutive reloads of the 21 MB fixture in one tab. Keep stress results separate from stock Firefox latency measurements. Use a clean profile for confidential tests, and keep decks and recordings outside the web root.
 - Remaining field checks include Windows 11, a physical microphone and clicker, extended desktop, meeting-window capture, 200% zoom, separate Chromium verification and the broader human speech corpus. Automatic advancement remains opt-in.
+
+## M8 import memory
+
+The 12-slide SmartArt fixture is 21,599,261 bytes. Its static renderer input is 1,146,765 bytes. An independent ZIP comparison found only two changed parts, the MP3 and MP4 payloads. The original file remains the source for saving and notes. Images, including video posters, still consume memory.
+
+Under M7 a stock Firefox run grew from 969 to 2,945 MiB by reload 18. The growth also appeared in a renderer-only test. Removing the media payloads sharply reduced it. This implicates processing those payloads during static rendering. The measurements do not establish which library or browser allocator retained them.
+
+M8 Linux browser-tree PSS in MiB, including automation processes, sampled after each preview in the same tab with the speech engine ready. The maximum covers the first 30 checkpoints. Values vary with host load, browser caching and garbage collection.
+
+| Browser engine | First | Highest | Import 30 |
+| --- | ---: | ---: | ---: |
+| Firefox 153.8, geckodriver | 916 | 1,306 | 1,112 |
+| WebKit 2336, Playwright | 947 | 1,278 | 1,239 |
+| Chromium headless 158, Playwright | 755 | 1,204 | 1,202 |
+
+Firefox continued through import 45 and settled at 1,049 MiB. A separate 30-cycle Firefox close/reopen test left zero renderer iframes after each close and settled at 989 MiB. Chromium and WebKit settled at 1,187 and 1,169 MiB after 30 reloads. Chromium still showed an upward trend. Avoid running multiple heavy Chromium jobs together on constrained machines. Two concurrent Chromium targets crashed during testing. These are engine checks, without coverage of branded Safari, Chrome or Edge.
+
+Continuous synthesized speech drove all six advances in Chromium and WebKit. The audience image matched the presenter slide at each step and cleared on End. See the [test guide](../tests/decks/README.md) for reproduction.

@@ -57,8 +57,7 @@ function body(root: Element) {
     .join("\n")
 }
 
-export function readDeck(bytes: Uint8Array): Manifest {
-  const pkg = openPackage(bytes)
+export function readDeck(pkg: ReturnType<typeof openPackage>): Manifest {
   function xml(path: string, expected: string) {
     const text = pkg.read(path)
     const root = new DOMParser({ onError: onErrorStopParsing }).parseFromString(

@@ -3,12 +3,47 @@
 import { PPTXViewer } from "pptxviewjs"
 import type { Engine } from "./frames"
 
-const open = async (data: ArrayBuffer, ratio: number): Promise<Engine> => {
+// The renderer has its own window. Track only blob URLs created in it.
+const urls = new Set<string>()
+const create = URL.createObjectURL.bind(URL)
+const revoke = URL.revokeObjectURL.bind(URL)
+URL.createObjectURL = blob => {
+  const url = create(blob)
+  urls.add(url)
+  return url
+}
+URL.revokeObjectURL = url => {
+  urls.delete(url)
+  revoke(url)
+}
+
+const open = async (data: Blob, ratio: number): Promise<Engine> => {
   const viewer = new PPTXViewer({
     enableThumbnails: false,
+    // Frames snapshots the completed slide and releases the scratch canvas.
+    autoChartRerenderDelayMs: 0,
     logger: new Proxy(console, { get: () => () => {} }),
   })
-  await viewer.loadFile(new Uint8Array(new Uint8Array(data)).buffer)
+  let closed = false
+  function dispose() {
+    if (closed) return
+    closed = true
+    window.removeEventListener("pagehide", dispose)
+    try {
+      viewer.destroy()
+    } finally {
+      for (const url of urls) revoke(url)
+      urls.clear()
+    }
+  }
+  window.addEventListener("pagehide", dispose)
+  try {
+    // Read inside this realm so the viewer receives its own ArrayBuffer.
+    await viewer.loadFile(await new Blob([data]).arrayBuffer())
+  } catch (error) {
+    dispose()
+    throw error
+  }
   return {
     count: viewer.getSlideCount(),
     async draw(index, width) {
@@ -20,9 +55,7 @@ const open = async (data: ArrayBuffer, ratio: number): Promise<Engine> => {
       await document.fonts.ready
       return canvas
     },
-    dispose() {
-      viewer.destroy()
-    },
+    dispose,
   }
 }
 Object.assign(window, { openSlides: open })

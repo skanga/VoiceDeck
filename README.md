@@ -15,7 +15,7 @@ VoiceDeck is a browser-based presentation project for speakers who want to keep 
 
 Choose **Open presentation** on the welcome screen or stop listening and use **Display settings → Open presentation**. Pick or drop files together.
 
-- **PPTX** shows a static preview and the original speaker notes. Fonts and diagrams can differ from PowerPoint. Animation, media playback and transitions are unavailable.
+- **PPTX** shows a static preview and the original speaker notes. Fonts and diagrams can differ from PowerPoint. The renderer skips embedded audio and video data. Saving a presentation keeps the original file intact. Animation, media playback and transitions are unavailable.
 - **PDF** shows one slide per page. Use **Edit notes** to add a script.
 - **PPTX and PDF** uses the PDF for visuals and PowerPoint for notes. Export slides only. Review each pairing, fix unmatched pages, exclude unwanted slides and acknowledge surplus pages before selecting **Confirm pairing**. Hidden slides start excluded. **Add PDF** or **Replace PDF** preserves local note edits.
 

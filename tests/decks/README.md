@@ -134,3 +134,20 @@ python tests/decks/rollback.py build ../script-only/build deck.pptx
 ```
 
 See the [release record](../../docs/RELEASE.md) for platform limits and rollback instructions.
+
+## M8 repeated imports
+
+On Linux, build the app, generate fixtures and serve the build locally. In addition to the usual test dependencies install Selenium and psutil. Use stock Firefox with geckodriver on PATH or set FIREFOX_BIN and GECKODRIVER. Install Playwright Chromium and WebKit or set CHROMIUM_BIN for a specific Chromium executable.
+
+```sh
+python tests/decks/static.py
+python -m pip install selenium psutil
+python -m playwright install --with-deps chromium webkit
+for engine in firefox chromium webkit; do
+  python tests/decks/stress.py "$engine" http://localhost:4173/ tests/decks/generated/smartart.pptx || exit 1
+done
+```
+
+Each run uses a fresh profile and reloads the same tab for 30 imports. Pass `--reuse` to close the review between imports without reloading. The test waits for speech readiness and a rendered slide, checks canvas size and counts renderer frames. It samples proportional set size (PSS) across child processes including the driver. Compare the first, highest and final checkpoints, then the sample six seconds later. These measurements include browser caches and exclude transient peaks between samples. Keep the browser build, fixture and host load consistent when comparing revisions.
+
+For the continuous speech test, set `BROWSER=chromium` or `BROWSER=webkit` before running continuous.py. The default is Playwright Firefox. Use latency.py for stock Firefox timing.

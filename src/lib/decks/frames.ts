@@ -9,7 +9,7 @@ export interface Engine {
   dispose(): void
 }
 export async function openPowerPoint(
-  file: File,
+  file: Blob,
   ratio: number,
   count: number,
   signal: AbortSignal,
@@ -30,7 +30,7 @@ export async function openPowerPoint(
       document.body.append(frame)
     })
     const renderer = frame.contentWindow as Window & { openSlides: OpenSlides }
-    const engine = await renderer.openSlides(await file.arrayBuffer(), ratio)
+    const engine = await renderer.openSlides(file, ratio)
     signal.throwIfAborted()
     if (engine.count !== count) throw Error("Slide order cannot be verified")
     return {
@@ -64,6 +64,8 @@ export class Frames {
   dispose() {
     this.closed = true
     this.active?.abort()
+    for (const canvas of [...this.thumbs.values(), ...this.cache.values()])
+      canvas.width = canvas.height = 0
     this.thumbs.clear()
     this.cache.clear()
     this.engine.dispose()
@@ -84,8 +86,9 @@ export class Frames {
       const cancel = () => controller.abort()
       this.active = controller
       signal.addEventListener("abort", cancel, { once: true })
+      let result: HTMLCanvasElement | undefined
       try {
-        const result = await this.engine.draw(
+        result = await this.engine.draw(
           page,
           small ? 240 : 1600,
           controller.signal,
@@ -105,6 +108,7 @@ export class Frames {
         else if (Math.abs(this.focus - page) <= 1) this.cache.set(page, copy)
         return copy
       } finally {
+        if (result) result.width = result.height = 0
         signal.removeEventListener("abort", cancel)
         this.active = undefined
       }

@@ -73,6 +73,13 @@ export function openPackage(bytes: Uint8Array) {
       crc: number
     }
   >()
+  const records: {
+    header: number
+    data: number
+    length: number
+    nameSize: number
+    media: boolean
+  }[] = []
   let total = 0,
     cursor = start
   for (let i = 0; i < count; i++) {
@@ -107,6 +114,7 @@ export function openPackage(bytes: Uint8Array) {
     )
     total += size
     requirePart(total <= 500 * MiB, limit)
+    const header = cursor
     cursor += 46 + len + u16(cursor + 30) + u16(cursor + 32)
     requirePart(
       !name.startsWith("/") && !name.split("/").includes(".."),
@@ -119,11 +127,62 @@ export function openPackage(bytes: Uint8Array) {
       !/vbaProject\.bin$/i.test(path),
       "Macro-enabled decks are unsupported.",
     )
+    const media =
+      /^ppt\/media\/.*\.(?:mp[234a]|m4[av]|wav|wma|wmv|mov|avi|webm|ogg|oga|ogv|flac|aac|mpeg|mpg|mkv|aiff?|mid|midi|3gp|asf)$/i.test(
+        path,
+      )
+    records.push({
+      header,
+      data,
+      length: media ? 0 : packed,
+      nameSize: len,
+      media,
+    })
     entries.set(path, { offset: data, size, packed, method, crc })
   }
   requirePart(cursor === end, invalid)
   let expanded = 0
   return {
+    // Static slides need posters and images, but never play audio or video.
+    // Keep zero-length parts so relationship targets still exist. Copy packed
+    // bytes directly and use the validated central sizes (no data descriptors).
+    preview() {
+      if (!records.some(r => r.media)) return undefined
+      const localSize = records.reduce(
+        (sum, r) => sum + 30 + r.nameSize + r.length,
+        0,
+      )
+      const directorySize = records.reduce((sum, r) => sum + 46 + r.nameSize, 0)
+      requirePart(localSize + directorySize + 22 <= maxInput, limit)
+      const out = new Uint8Array(localSize + directorySize + 22)
+      const dest = new DataView(out.buffer)
+      let pos = 0,
+        central = localSize
+      for (const { header, data, length, nameSize, media } of records) {
+        out.set(bytes.subarray(header, header + 46 + nameSize), central)
+        dest.setUint16(central + 8, u16(header + 8) & 0x800, true)
+        if (media) {
+          dest.setUint16(central + 10, 0, true)
+          out.fill(0, central + 16, central + 28)
+        }
+        // Discard optional extras, comments and disk numbers.
+        out.fill(0, central + 30, central + 36)
+        dest.setUint32(central + 42, pos, true)
+        dest.setUint32(pos, 0x04034b50, true)
+        out.set(out.subarray(central + 6, central + 30), pos + 4)
+        out.set(out.subarray(central + 46, central + 46 + nameSize), pos + 30)
+        pos += 30 + nameSize
+        out.set(bytes.subarray(data, data + length), pos)
+        pos += length
+        central += 46 + nameSize
+      }
+      dest.setUint32(central, 0x06054b50, true)
+      dest.setUint16(central + 8, records.length, true)
+      dest.setUint16(central + 10, records.length, true)
+      dest.setUint32(central + 12, directorySize, true)
+      dest.setUint32(central + 16, localSize, true)
+      return new Blob([out])
+    },
     has: (name: string) => entries.has(name),
     read(name: string) {
       const entry = entries.get(name)

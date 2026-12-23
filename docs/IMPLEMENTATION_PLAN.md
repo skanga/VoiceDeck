@@ -18,6 +18,7 @@ Keep every milestone independently testable. Protect unfinished presentation con
 | M5 Resume | M3, M4 | Saved presentation, restart and network-off rehearsal | S1–S4 |
 | M6 Automatic advance | M3, M4 | Optional, measured voice-driven slide changes | P5–P7 |
 | M7 Release | M0–M6 | Verified Pages build and user guide | All gates |
+| M8 Import memory | M7 | Smaller static previews and renderer cleanup | 30 large imports per engine |
 
 M2 PDF work can start against a fixture manifest while M1 is underway. M5 and M6 can proceed independently after M4. A manual-only release is acceptable if the voice gate fails and automatic advance is unavailable and clearly documented.
 
@@ -123,6 +124,12 @@ Implement the thresholds in P6 as named configuration. The current matcher retur
 - Review dependency licenses, offline assets and storage deletion. Document static rendering limitations and the paired PDF fallback in the README.
 - Tag a known-good build. Deploy only on explicit request via manual dispatch or a marked release commit. Check the actual published URL with a fresh profile, then a returning profile.
 - If presentation mode regresses, disable it and redeploy the last compatible shell. Keep saved deck records intact. Never downgrade a database in place or clear unrelated same-origin storage. Preserve the text-only path throughout.
+
+## M8 · Repeated large presentations
+
+- Keep the original file for notes and local storage. Skip audio and video payloads in the static renderer while retaining posters, images, relationships and slide order.
+- Release scratch canvases, cached frames and temporary URLs. Prevent redraws after the static snapshot.
+- Run 30 consecutive imports in Firefox, Chromium and WebKit. Track process memory and investigate sustained growth. Check the rendered frames against the prior release and repeat continuous speech and audience checks.
 
 ## First implementation ticket
 

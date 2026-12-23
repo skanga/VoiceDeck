@@ -1,5 +1,6 @@
-"""Run Firefox with URL, PPTX and one continuous 16 kHz mono WAV of the notes."""
+"""Run a Playwright browser with URL, PPTX and one continuous 16 kHz mono WAV of the notes."""
 
+import os
 import wave
 import base64
 import collections.abc
@@ -20,7 +21,10 @@ print(
     round(sum(len(n.split()) for n in notes) * 60 / duration),
 )
 with sync_playwright() as pw:
-    b = pw.firefox.launch()
+    engine = os.environ.get("BROWSER", "firefox")
+    b = getattr(pw, engine).launch(
+        executable_path=os.environ.get(engine.upper() + "_BIN")
+    )
     t = b.new_page(viewport=dict(width=1152, height=768))
     t.set_default_timeout(30000)
     errors = []

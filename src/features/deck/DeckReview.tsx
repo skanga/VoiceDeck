@@ -9,14 +9,15 @@ import "./deck.scss"
 
 type Deck = {
   slides: Slide[]
+  preview?: Blob
   pptx?: File
   pdf?: File
   ratio: number
   pages: number
   frames?: Frames
 }
-function readNotes(file: File, signal: AbortSignal) {
-  return new Promise<Manifest>((resolve, reject) => {
+function readNotes(file: File, signal: AbortSignal, render: boolean) {
+  return new Promise<Manifest & { preview?: Blob }>((resolve, reject) => {
     const worker = new Worker(
       new URL("../../lib/decks/import.worker.ts", import.meta.url),
       { type: "module" },
@@ -30,13 +31,13 @@ function readNotes(file: File, signal: AbortSignal) {
       worker.terminate()
       signal.removeEventListener("abort", cancel)
       if (data.error) reject(Error(data.error))
-      else resolve(data.manifest)
+      else resolve({ ...data.manifest, preview: data.preview })
     }
     worker.onerror = () => {
       worker.terminate()
       reject(Error("Could not start the notes importer. Reload and retry."))
     }
-    worker.postMessage(file)
+    worker.postMessage({ file, render })
   })
 }
 function suggest(deck: Deck) {
@@ -133,7 +134,12 @@ export function DeckReview({
       controller.abort()
       setPower({ source: deck })
     }, 30000)
-    openPowerPoint(deck.pptx, deck.ratio, deck.pages, controller.signal)
+    openPowerPoint(
+      deck.preview ?? deck.pptx,
+      deck.ratio,
+      deck.pages,
+      controller.signal,
+    )
       .then(engine => {
         if (controller.signal.aborted) {
           engine.dispose()
@@ -184,7 +190,7 @@ export function DeckReview({
       const manifest = attach
         ? deck
         : pptx
-          ? await readNotes(pptx, signal)
+          ? await readNotes(pptx, signal, !pdf)
           : undefined
       if (pdf) {
         const { openPdf } = await import("../../lib/decks/pdf")
@@ -211,6 +217,7 @@ export function DeckReview({
         )
       const next: Deck = {
         slides,
+        preview: pdf ? undefined : manifest?.preview,
         ratio: manifest?.ratio ?? 1,
         pptx: attach ? deck?.pptx : pptx,
         pdf,

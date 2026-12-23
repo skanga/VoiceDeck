@@ -39,7 +39,9 @@
       return src
     }
   }
-  navigator.mediaDevices.getUserMedia = async () => {
+  // Keep the WebKit media wrapper alive during long playback tests.
+  window.heldDevices = navigator.mediaDevices
+  Object.getPrototypeOf(window.heldDevices).getUserMedia = async () => {
     window.starts++
     const buffer = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(
       await (await fetch(window.wav)).arrayBuffer(),
