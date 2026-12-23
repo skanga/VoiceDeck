@@ -59,3 +59,13 @@ python tests/decks/preview.py http://localhost:4173/ deck.pptx deck.pdf
 ```
 
 The test compares the Firefox canvas with every PDF page at 320 × 180. The expected page must rank first with mean absolute RGB error below 20 on a 0–255 scale. It checks exact notes against python-pptx, rapid navigation, duplicate assignments, surplus pages and edits across PDF replacement. Inspect complex artwork separately. Pixel averages can miss small text differences.
+
+### Speech-driven rehearsal in Firefox
+
+With the production preview running, use a local English deck with at least two included slides, one paragraph per slide, and notes long enough to wrap across lines. The test uses FFmpeg with the Flite filter to speak each note. Each clip must fit within 16 seconds including trailing silence.
+
+```sh
+python tests/decks/rehearsal.py http://localhost:4173/ path/to/your.pptx
+```
+
+The headless test substitutes PCM for the physical microphone. The production AudioWorklet, Sherpa-ONNX worker, token matcher and scroll viewport remain active. It checks interim and final results, scroll deltas, navigation, stale-result rejection, microphone denial and disconnect, empty notes, timer controls and fullscreen.

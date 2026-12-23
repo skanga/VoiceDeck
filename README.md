@@ -21,6 +21,17 @@ Choose **Open presentation** on the welcome screen or stop listening and use **D
 
 Use thumbnails or arrow keys to navigate. Closing the review or changing presentations discards edits. Your saved plain-text script stays separate. Files stay in the browser. Open each format online first to cache its renderer. New PDFs may need additional font or character map assets.
 
+### Rehearse with your notes
+
+Select **Rehearse** after reviewing the slides. For a paired PDF, confirm the mapping first. Choose **Start** to allow microphone access and read the current note aloud. The underline follows the latest word, provisional matches appear in mint and confirmed words dim. Click a word to reposition. Use **Display** to adjust the prompt independently of the slide.
+
+- **Space** pauses or resumes listening. The timer has separate controls.
+- **Arrow keys** or **Page Up / Page Down** move one slide. **Slides** opens thumbnail navigation. **Restart** returns to the first included slide.
+- **Fullscreen** hides controls while listening. Move the pointer to reveal them or press Escape to exit fullscreen.
+- **Review** stops listening and returns to the editor. An empty note stops capture. Advance manually and resume when ready.
+
+This is a single-window rehearsal. Anyone viewing this window can see your notes. Slide changes are manual.
+
 Use standard unencrypted UTF-8 PowerPoint packages. Limits are 100 MiB input, 500 MiB declared expansion, 10,000 entries, 300 slides, 4 MiB per extracted XML part, 32 MiB total XML reads and a 20-second timeout. ZIP64, split archives, macro-enabled files and legacy .ppt files are unsupported. PDFs must be unencrypted and contain 1–300 pages. For a script-only build set VITE_DECK_IMPORT=false before building.
 
 ### Local setup
@@ -67,7 +78,7 @@ See the [offline Firefox regression and benchmark guide](tests/decks/README.md) 
 
 ## Where this is going
 
-The proposed first release pairs a private, voice-following notes view with a clean window that can be shared in a meeting. Voice tracking of imported notes and audience mode are still planned. Native PowerPoint animations remain outside the first release.
+The proposed first release pairs a private, voice-following notes view with a clean window that can be shared in a meeting. The separate audience window and automatic slide advancement are planned. Native PowerPoint animations remain outside the first release.
 
 ## Credits and license
 

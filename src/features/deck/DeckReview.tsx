@@ -1,3 +1,4 @@
+import { Rehearsal } from "./Rehearsal"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import type { Manifest, Slide } from "../../lib/decks/reader"
 import { Frames, openPowerPoint, type Engine } from "../../lib/decks/frames"
@@ -55,6 +56,7 @@ export function DeckReview({
   const timer = useRef<number | undefined>(undefined)
   const replacing = useRef(false)
   const current = useRef<Deck | undefined>(undefined)
+  const [rehearsing, setRehearsing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [deck, setDeck] = useState<Deck>()
@@ -241,12 +243,19 @@ export function DeckReview({
   }
   return (
     <dialog
-      className="deck-review"
+      className={rehearsing ? "deck-review rehearsing" : "deck-review"}
       aria-label="Presentation notes"
       ref={dialog}
       onKeyDown={e => {
         e.stopPropagation()
-        if (!deck || busy || editing || e.target instanceof HTMLSelectElement)
+        if (
+          rehearsing ||
+          e.repeat ||
+          !deck ||
+          busy ||
+          editing ||
+          e.target instanceof HTMLSelectElement
+        )
           return
         if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(e.key)) {
           e.preventDefault()
@@ -264,247 +273,287 @@ export function DeckReview({
       }}
       onCancel={e => {
         e.preventDefault()
-        close()
+        if (rehearsing) setRehearsing(false)
+        else close()
       }}
       onDragOver={e => e.preventDefault()}
       onDrop={e => {
         e.preventDefault()
-        void load([...e.dataTransfer.files])
+        if (!rehearsing) void load([...e.dataTransfer.files])
       }}
     >
-      <div className="deck-tools">
-        <h2>
-          {deck
-            ? paired
-              ? "Paired preview"
-              : deck.pdf
-                ? "PDF preview"
-                : "PowerPoint preview"
-            : "Import slides"}
-        </h2>
-        <input
-          type="file"
-          hidden
-          multiple
-          accept=".pptx,.pdf"
-          aria-label="Presentation files"
-          ref={input}
-          onChange={e => {
-            void load(
-              Array.from(e.currentTarget.files ?? []),
-              replacing.current,
-            )
-            e.currentTarget.value = ""
+      {rehearsing && deck && frames ? (
+        <Rehearsal
+          frames={frames}
+          slides={deck.slides.flatMap((s, i) =>
+            mapping[i] >= 0
+              ? [
+                  {
+                    source: i,
+                    page: mapping[i],
+                    text: note(i),
+                    failed: s.warnings.includes("Notes unavailable"),
+                  },
+                ]
+              : [],
+          )}
+          selected={selected}
+          exit={index => {
+            change(index)
+            setRehearsing(false)
           }}
         />
-        {deck && !busy && (
-          <>
-            {deck.pptx && (
-              <button onClick={() => choose(true)}>
-                {paired ? "Replace PDF" : "Add PDF"}
-              </button>
-            )}
-            <button onClick={() => choose()}>Change file</button>
-          </>
-        )}
-        <button aria-label="Close notes" onClick={close}>
-          ✕
-        </button>
-      </div>
-      {error && (
-        <div className="deck-error" role="alert">
-          {error}
-        </div>
-      )}
-      {busy ? (
-        <div className="deck-drop">
-          <span role="status">Reading presentation…</span>
-          <button onClick={() => finish()}>Cancel</button>
-        </div>
-      ) : deck && slide ? (
+      ) : (
         <>
-          <div className="deck-count">
-            {deck.slides.length} slides · {hidden} hidden · {missing} without
-            notes · {failed} unreadable
-          </div>
-          <div className="deck-pages">
-            <div className="deck-list" aria-label="Slides">
-              {deck.slides.map((s, i) => {
-                const visual = deck.pdf ? mapping[i] : i
-                return (
-                  <button
-                    key={s.id}
-                    aria-current={selected === i ? "page" : undefined}
-                    onClick={() => change(i)}
-                  >
-                    {frames && visual >= 0 && (
-                      <Preview frames={frames} page={visual} small />
-                    )}
-                    <span className="excerpt">{note(i).slice(0, 55)}</span>
-                    <span>
-                      {s.number}
-                      {paired && visual >= 0 ? " → " + (visual + 1) : ""}
-                      {mapping[i] === -1
-                        ? " · Excluded"
-                        : mapping[i] === -2
-                          ? " · Unmatched"
-                          : ""}
-                    </span>
-                  </button>
+          <div className="deck-tools">
+            <h2>
+              {deck
+                ? paired
+                  ? "Paired preview"
+                  : deck.pdf
+                    ? "PDF preview"
+                    : "PowerPoint preview"
+                : "Import slides"}
+            </h2>
+            <input
+              type="file"
+              hidden
+              multiple
+              accept=".pptx,.pdf"
+              aria-label="Presentation files"
+              ref={input}
+              onChange={e => {
+                void load(
+                  Array.from(e.currentTarget.files ?? []),
+                  replacing.current,
                 )
-              })}
-            </div>
-            <div className="deck-stage">
-              {visiblePage < 0 ? (
-                <div className="frame">
-                  {page === -1 ? "Slide excluded" : "Choose a PDF page"}
-                </div>
-              ) : frames ? (
-                <Preview
-                  key={retry + "-" + visiblePage}
-                  frames={frames}
-                  page={visiblePage}
-                  retry={retryRender}
-                />
-              ) : (
-                <div className="frame">
-                  {power?.source === deck ? (
-                    <div role="alert">
-                      Preview unavailable. Try a PDF export.
-                      <button onClick={retryRender}>Retry</button>
-                    </div>
-                  ) : (
-                    "Loading slides…"
-                  )}
-                </div>
-              )}
-              <div className="deck-controls">
+                e.currentTarget.value = ""
+              }}
+            />
+            {deck && !busy && (
+              <>
                 <button
-                  aria-label="Previous slide"
-                  disabled={!selected}
-                  onClick={() => change(selected - 1)}
+                  className="primary"
+                  disabled={
+                    !frames ||
+                    !included.length ||
+                    editing ||
+                    (paired && !confirmed)
+                  }
+                  onClick={() => setRehearsing(true)}
                 >
-                  ←
+                  Rehearse
                 </button>
-                <h3>Slide {slide.number}</h3>
-                <button
-                  aria-label="Next slide"
-                  disabled={selected === deck.slides.length - 1}
-                  onClick={() => change(selected + 1)}
-                >
-                  →
-                </button>
-                {paired ? (
-                  <select
-                    aria-label="PDF page"
-                    value={page}
-                    onChange={e => remap(Number(e.target.value))}
-                  >
-                    <option value={-2}>Choose page</option>
-                    <option value={-1}>Exclude slide</option>
-                    {Array.from({ length: deck.pages }, (_, i) => (
-                      <option key={i} value={i}>
-                        PDF page {i + 1}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={page !== -1}
-                      onChange={e => remap(e.target.checked ? selected : -1)}
-                    />
-                    Include
-                  </label>
+                {deck.pptx && (
+                  <button onClick={() => choose(true)}>
+                    {paired ? "Replace PDF" : "Add PDF"}
+                  </button>
                 )}
-              </div>
-            </div>
-            <section aria-label="Current slide notes" key={slide.id}>
-              <div className="deck-tools">
-                <strong>Speaker notes</strong>
-                <button onClick={() => setEditing(!editing)}>
-                  {editing ? "Done" : "Edit notes"}
-                </button>
-              </div>
-              {slide.warnings.length > 0 && (
-                <small>
-                  {slide.warnings
-                    .filter(w => w !== "No notes" || !note(selected))
-                    .join(" · ")}
-                </small>
-              )}
-              {editing ? (
-                <textarea
-                  autoFocus
-                  aria-label="Slide notes"
-                  value={note(selected)}
-                  onChange={e => {
-                    notes.current[selected] = e.target.value
-                    setRevision(revision + 1)
-                  }}
-                />
-              ) : (
-                <div className="deck-notes">{note(selected)}</div>
-              )}
-            </section>
+                <button onClick={() => choose()}>Change file</button>
+              </>
+            )}
+            <button aria-label="Close notes" onClick={close}>
+              ✕
+            </button>
           </div>
-          {paired && (
-            <div className="mapping">
-              <span>
-                {confirmed
-                  ? "Pairing confirmed"
-                  : duplicates
-                    ? "A page is assigned twice."
-                    : unresolved
-                      ? "Map or exclude unmatched slides."
-                      : "Check slide order and confirm that no PDF page shows private notes."}
-              </span>
-              {!!unused.length && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={skipExtras}
-                    onChange={e => {
-                      setSkipExtras(e.target.checked)
-                      setConfirmed(false)
-                    }}
-                  />
-                  Skip PDF pages {unused.map(p => p + 1).join(", ")}
-                </label>
+          {error && (
+            <div className="deck-error" role="alert">
+              {error}
+            </div>
+          )}
+          {busy ? (
+            <div className="deck-drop">
+              <span role="status">Reading presentation…</span>
+              <button onClick={() => finish()}>Cancel</button>
+            </div>
+          ) : deck && slide ? (
+            <>
+              <div className="deck-count">
+                {deck.slides.length} slides · {hidden} hidden · {missing}{" "}
+                without notes · {failed} unreadable
+              </div>
+              <div className="deck-pages">
+                <div className="deck-list" aria-label="Slides">
+                  {deck.slides.map((s, i) => {
+                    const visual = deck.pdf ? mapping[i] : i
+                    return (
+                      <button
+                        key={s.id}
+                        aria-current={selected === i ? "page" : undefined}
+                        onClick={() => change(i)}
+                      >
+                        {frames && visual >= 0 && (
+                          <Preview frames={frames} page={visual} small />
+                        )}
+                        <span className="excerpt">{note(i).slice(0, 55)}</span>
+                        <span>
+                          {s.number}
+                          {paired && visual >= 0 ? " → " + (visual + 1) : ""}
+                          {mapping[i] === -1
+                            ? " · Excluded"
+                            : mapping[i] === -2
+                              ? " · Unmatched"
+                              : ""}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="deck-stage">
+                  {visiblePage < 0 ? (
+                    <div className="frame">
+                      {page === -1 ? "Slide excluded" : "Choose a PDF page"}
+                    </div>
+                  ) : frames ? (
+                    <Preview
+                      key={retry + "-" + visiblePage}
+                      frames={frames}
+                      page={visiblePage}
+                      retry={retryRender}
+                    />
+                  ) : (
+                    <div className="frame">
+                      {power?.source === deck ? (
+                        <div role="alert">
+                          Preview unavailable. Try a PDF export.
+                          <button onClick={retryRender}>Retry</button>
+                        </div>
+                      ) : (
+                        "Loading slides…"
+                      )}
+                    </div>
+                  )}
+                  <div className="deck-controls">
+                    <button
+                      aria-label="Previous slide"
+                      disabled={!selected}
+                      onClick={() => change(selected - 1)}
+                    >
+                      ←
+                    </button>
+                    <h3>Slide {slide.number}</h3>
+                    <button
+                      aria-label="Next slide"
+                      disabled={selected === deck.slides.length - 1}
+                      onClick={() => change(selected + 1)}
+                    >
+                      →
+                    </button>
+                    {paired ? (
+                      <select
+                        aria-label="PDF page"
+                        value={page}
+                        onChange={e => remap(Number(e.target.value))}
+                      >
+                        <option value={-2}>Choose page</option>
+                        <option value={-1}>Exclude slide</option>
+                        {Array.from({ length: deck.pages }, (_, i) => (
+                          <option key={i} value={i}>
+                            PDF page {i + 1}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={page !== -1}
+                          onChange={e =>
+                            remap(e.target.checked ? selected : -1)
+                          }
+                        />
+                        Include
+                      </label>
+                    )}
+                  </div>
+                </div>
+                <section aria-label="Current slide notes" key={slide.id}>
+                  <div className="deck-tools">
+                    <strong>Speaker notes</strong>
+                    <button onClick={() => setEditing(!editing)}>
+                      {editing ? "Done" : "Edit notes"}
+                    </button>
+                  </div>
+                  {slide.warnings.length > 0 && (
+                    <small>
+                      {slide.warnings
+                        .filter(w => w !== "No notes" || !note(selected))
+                        .join(" · ")}
+                    </small>
+                  )}
+                  {editing ? (
+                    <textarea
+                      autoFocus
+                      aria-label="Slide notes"
+                      value={note(selected)}
+                      onChange={e => {
+                        notes.current[selected] = e.target.value
+                        setRevision(revision + 1)
+                      }}
+                    />
+                  ) : (
+                    <div className="deck-notes">{note(selected)}</div>
+                  )}
+                </section>
+              </div>
+              {paired && (
+                <div className="mapping">
+                  <span>
+                    {confirmed
+                      ? "Pairing confirmed"
+                      : duplicates
+                        ? "A page is assigned twice."
+                        : unresolved
+                          ? "Map or exclude unmatched slides."
+                          : "Check slide order and confirm that no PDF page shows private notes."}
+                  </span>
+                  {!!unused.length && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={skipExtras}
+                        onChange={e => {
+                          setSkipExtras(e.target.checked)
+                          setConfirmed(false)
+                        }}
+                      />
+                      Skip PDF pages {unused.map(p => p + 1).join(", ")}
+                    </label>
+                  )}
+                  <button
+                    className="primary"
+                    disabled={
+                      confirmed ||
+                      !included.length ||
+                      duplicates ||
+                      unresolved ||
+                      (!!unused.length && !skipExtras)
+                    }
+                    onClick={() => setConfirmed(true)}
+                  >
+                    Confirm pairing
+                  </button>
+                </div>
               )}
-              <button
-                className="primary"
-                disabled={
-                  confirmed ||
-                  !included.length ||
-                  duplicates ||
-                  unresolved ||
-                  (!!unused.length && !skipExtras)
-                }
-                onClick={() => setConfirmed(true)}
-              >
-                Confirm pairing
+            </>
+          ) : (
+            <div className="deck-drop">
+              <strong>Drop a PPTX or PDF here</strong>
+              <span>Choose both to pair PowerPoint notes with PDF slides.</span>
+              <button className="primary" onClick={() => choose()}>
+                Choose files
               </button>
             </div>
           )}
+          <small>
+            {deck?.pptx && !paired
+              ? "Static preview. Fonts and diagrams may differ. "
+              : ""}
+            Changes stay in this window until you close the review or change
+            presentations.
+          </small>
         </>
-      ) : (
-        <div className="deck-drop">
-          <strong>Drop a PPTX or PDF here</strong>
-          <span>Choose both to pair PowerPoint notes with PDF slides.</span>
-          <button className="primary" onClick={() => choose()}>
-            Choose files
-          </button>
-        </div>
       )}
-      <small>
-        {deck?.pptx && !paired
-          ? "Static preview. Fonts and diagrams may differ. "
-          : ""}
-        Changes stay in this window until you close the review or change
-        presentations.
-      </small>
     </dialog>
   )
 }

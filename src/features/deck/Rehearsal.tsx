@@ -1,0 +1,426 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import type { Frames } from "../../lib/decks/frames"
+import { OfflineRecognizer } from "../../lib/offline"
+import { tokenize } from "../../lib/word-tokenizer"
+import { computeSpeechRecognitionTokenIndex as match } from "../../lib/speech-matcher"
+import { Preview } from "./Preview"
+import "./rehearsal.scss"
+
+type Slide = { source: number; page: number; text: string; failed: boolean }
+type Props = {
+  slides: Slide[]
+  frames: Frames
+  selected: number
+  exit: (source: number) => void
+}
+const defaults = {
+  Size: 44,
+  Width: 66,
+  Position: 50,
+  Line: 38,
+  Backdrop: 68,
+  Brightness: 100,
+  Shadow: 6,
+}
+const ranges = {
+  Size: [20, 96],
+  Width: [30, 100],
+  Position: [0, 100],
+  Line: [10, 80],
+  Backdrop: [0, 100],
+  Brightness: [40, 100],
+  Shadow: [0, 16],
+}
+
+function Timer() {
+  const [start, setStart] = useState<number | null>(null)
+  const [elapsed, setElapsed] = useState(0)
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    if (start === null) return
+    const id = setInterval(() => setNow(performance.now()), 250)
+    return () => clearInterval(id)
+  }, [start])
+  const seconds = Math.floor(
+    (elapsed + (start === null ? 0 : now - start)) / 1000,
+  )
+  return (
+    <div className="clock">
+      <output>
+        {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+      </output>
+      <button
+        onClick={() => {
+          const time = performance.now()
+          if (start === null) {
+            setStart(time)
+            setNow(time)
+          } else {
+            setElapsed(elapsed + time - start)
+            setStart(null)
+          }
+        }}
+      >
+        {start === null ? "Start timer" : "Pause timer"}
+      </button>
+      <button
+        aria-label="Reset timer"
+        onClick={() => {
+          setElapsed(0)
+          setStart(null)
+        }}
+      >
+        ↺
+      </button>
+    </div>
+  )
+}
+
+export function Rehearsal({ slides, frames, selected, exit }: Props) {
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      slides.findIndex(s => s.source === selected),
+    ),
+  )
+  const slide = slides[index]
+  const tokens = useMemo(() => tokenize(slide.text), [slide.text])
+  const scripted = tokens.some(t => t.type === "TOKEN")
+  const [ready, setReady] = useState(-1)
+  const [retry, setRetry] = useState(0)
+  const mic = useRef<OfflineRecognizer | null>(null)
+  const [status, setStatus] = useState<
+    "Start" | "Starting…" | "Pause" | "Resume" | "Retry"
+  >("Start")
+  const [error, setError] = useState("")
+  const root = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    root.current?.focus()
+  }, [])
+  const confirmed = useRef(-1)
+  const [{ cursor }, move] = useState({ cursor: -1 })
+  const setCursor = (cursor: number) => move({ cursor })
+  const [panel, setPanel] = useState<"Slides" | "Display" | null>(null)
+  const [style, setStyle] = useState(defaults)
+  const [mirror, setMirror] = useState(false)
+  const prompt = useRef<HTMLDivElement>(null)
+  const [full, setFull] = useState(!!document.fullscreenElement)
+  const [hidden, setHidden] = useState(false)
+  const enabled = ready === slide.page && scripted
+
+  function pause(message = "") {
+    mic.current?.stop()
+    mic.current = null
+    setStatus(message ? "Retry" : "Resume")
+    setError(message)
+  }
+  function toggle() {
+    if (mic.current) return pause()
+    if (!enabled) return
+    setError("")
+    setStatus("Starting…")
+    const audio = new OfflineRecognizer(
+      () => {
+        if (mic.current === audio) setStatus("Pause")
+      },
+      reason => {
+        if (mic.current === audio) pause(reason)
+      },
+    )
+    mic.current = audio
+    listen(audio)
+    void audio.start()
+  }
+  function listen(audio: OfflineRecognizer) {
+    audio.onresult((final, interim) => {
+      if (!enabled || mic.current !== audio) return
+      const pos = match(final || interim, tokens, confirmed.current + 1)
+      if (pos >= tokens.length) return
+      if (final) confirmed.current = pos
+      setCursor(pos)
+    })
+  }
+  useLayoutEffect(() => {
+    const audio = mic.current
+    if (!audio) return
+    if (!scripted) {
+      pause()
+      return
+    }
+    audio.resetStream()
+    listen(audio)
+  }, [tokens, enabled, slide.page])
+  useEffect(
+    () => () => {
+      mic.current?.stop()
+      mic.current = null
+    },
+    [],
+  )
+  function seek(pos: number) {
+    mic.current?.resetStream()
+    confirmed.current = Math.max(-1, pos - 1)
+    setCursor(pos)
+  }
+  function jump(next: number) {
+    if (next < 0 || next >= slides.length) return
+    seek(-1)
+    if (next !== index) setReady(-1)
+    setIndex(next)
+    setPanel(null)
+    root.current?.focus()
+  }
+  useLayoutEffect(() => {
+    const box = prompt.current
+    if (!box) return
+    const word =
+      box.querySelector<HTMLElement>("[data-current]") ??
+      box.querySelector<HTMLElement>("[data-word]")
+    const align = () => {
+      if (word)
+        box.scrollTo({
+          top: Math.max(
+            0,
+            word.offsetTop - (box.clientHeight * style.Line) / 100,
+          ),
+          behavior:
+            cursor < 0 || matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? "instant"
+              : "smooth",
+        })
+    }
+    align()
+    const observer = new ResizeObserver(align)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [cursor, style, index, ready])
+  useEffect(() => {
+    let id: number
+    function reveal() {
+      setHidden(false)
+      clearTimeout(id)
+      if (document.fullscreenElement && !panel && status === "Pause")
+        id = window.setTimeout(() => setHidden(true), 2200)
+    }
+    function sync() {
+      setFull(!!document.fullscreenElement)
+      reveal()
+    }
+    sync()
+    document.addEventListener("fullscreenchange", sync)
+    window.addEventListener("pointermove", reveal)
+    window.addEventListener("pointerdown", reveal)
+    window.addEventListener("keydown", reveal, true)
+    return () => {
+      clearTimeout(id)
+      document.removeEventListener("fullscreenchange", sync)
+      window.removeEventListener("pointermove", reveal)
+      window.removeEventListener("pointerdown", reveal)
+      window.removeEventListener("keydown", reveal, true)
+    }
+  }, [panel, status])
+  const count = index + 1 + " / " + slides.length
+  return (
+    <div
+      className="practice"
+      data-hidden={hidden}
+      ref={root}
+      tabIndex={-1}
+      onKeyDown={e => {
+        e.stopPropagation()
+        if (
+          e.altKey ||
+          e.metaKey ||
+          e.ctrlKey ||
+          (e.target as HTMLElement).closest(
+            "input,textarea,select,[contenteditable=true]",
+          )
+        )
+          return
+        if (e.key === "Escape" && !document.fullscreenElement) {
+          e.preventDefault()
+          if (panel) {
+            setPanel(null)
+            root.current?.focus()
+          } else exit(slide.source)
+          return
+        }
+        const delta = ["PageDown", "ArrowRight", "ArrowDown"].includes(e.key)
+          ? 1
+          : ["PageUp", "ArrowLeft", "ArrowUp"].includes(e.key)
+            ? -1
+            : 0
+        if (!delta && e.code !== "Space") return
+        e.preventDefault()
+        if (!e.repeat) {
+          if (delta) jump(index + delta)
+          else toggle()
+        }
+      }}
+    >
+      <Preview
+        frames={frames}
+        key={slide.page + "-" + retry}
+        page={slide.page}
+        onReady={setReady}
+        retry={() => setRetry(n => n + 1)}
+      />
+      {ready === slide.page &&
+        (scripted ? (
+          <div
+            ref={prompt}
+            className="reading"
+            style={{
+              width: style.Width + "%",
+              left: ((100 - style.Width) * style.Position) / 100 + "%",
+              background: `rgb(3 9 15 / ${style.Backdrop}%)`,
+              transform: mirror ? "scaleX(-1)" : undefined,
+              fontSize: style.Size,
+              textShadow: style.Shadow
+                ? `0 2px ${style.Shadow}px black`
+                : "none",
+              color: `hsl(0 0% ${style.Brightness}%)`,
+            }}
+          >
+            <div
+              style={{
+                paddingTop: style.Line * 0.74 + "dvh",
+                paddingBottom: "74dvh",
+              }}
+            >
+              {tokens.map(t =>
+                t.type === "TOKEN" ? (
+                  <span
+                    key={t.index}
+                    data-word={t.index}
+                    data-current={cursor === t.index ? "" : undefined}
+                    className={
+                      t.index <= confirmed.current
+                        ? "spoken"
+                        : t.index <= cursor
+                          ? "interim"
+                          : ""
+                    }
+                    onClick={() => seek(t.index)}
+                  >
+                    {t.value}
+                  </span>
+                ) : (
+                  t.value
+                ),
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="hold">
+            {slide.failed ? "Notes unavailable" : "No notes"} · Manual advance
+          </div>
+        ))}
+      <div className="practice-bar top">
+        <button onClick={() => exit(slide.source)}>‹ Review</button>
+        <small>Rehearsal · Manual advance</small>
+        <Timer />
+        <button
+          onClick={() => setPanel(panel === "Display" ? null : "Display")}
+        >
+          Display
+        </button>
+        {document.fullscreenEnabled && (
+          <button
+            onClick={async () => {
+              try {
+                if (full) await document.exitFullscreen()
+                else await document.documentElement.requestFullscreen()
+              } catch {
+                setError("Fullscreen unavailable")
+              }
+            }}
+          >
+            {full ? "Exit fullscreen" : "Fullscreen"}
+          </button>
+        )}
+      </div>
+      {error && (
+        <div role="alert" className="mic-error">
+          {error}
+        </div>
+      )}
+      <div className="practice-bar bottom">
+        <button onClick={() => setPanel(panel === "Slides" ? null : "Slides")}>
+          Slides
+        </button>
+        <button onClick={() => jump(0)}>Restart</button>
+        <button
+          disabled={!index}
+          aria-label="Previous slide"
+          onClick={() => jump(index - 1)}
+        >
+          ←
+        </button>
+        <strong aria-label="Slide position">{count}</strong>
+        <button
+          disabled={index === slides.length - 1}
+          aria-label="Next slide"
+          onClick={() => jump(index + 1)}
+        >
+          →
+        </button>
+        <button
+          className="primary"
+          disabled={!enabled && !mic.current}
+          onClick={toggle}
+        >
+          {status}
+        </button>
+      </div>
+      {panel === "Slides" && (
+        <div className="practice-panel strip">
+          {slides.map((s, i) => (
+            <button
+              key={s.source}
+              aria-current={i === index ? "page" : undefined}
+              onClick={() => jump(i)}
+            >
+              <Preview frames={frames} page={s.page} small />
+              Slide {s.source + 1}
+            </button>
+          ))}
+        </div>
+      )}
+      {panel === "Display" && (
+        <div className="practice-panel sliders">
+          {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (
+            <label key={k}>
+              {k}
+              <input
+                type="range"
+                min={ranges[k][0]}
+                max={ranges[k][1]}
+                value={style[k]}
+                onChange={e =>
+                  setStyle({ ...style, [k]: Number(e.target.value) })
+                }
+              />
+            </label>
+          ))}
+          <label>
+            Mirror notes
+            <input
+              type="checkbox"
+              checked={mirror}
+              onChange={e => setMirror(e.target.checked)}
+            />
+          </label>
+          <button
+            onClick={() => {
+              setPanel(null)
+              root.current?.focus()
+            }}
+          >
+            Done
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}

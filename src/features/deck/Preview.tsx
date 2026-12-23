@@ -6,11 +6,13 @@ export function Preview({
   page,
   small = false,
   retry,
+  onReady,
 }: {
   frames: Frames
   page: number
   small?: boolean
   retry?: () => void
+  onReady?: (page: number) => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
@@ -30,6 +32,7 @@ export function Preview({
           element.height = frame.height
           element.getContext("2d")!.drawImage(frame, 0, 0)
           setState("ready")
+          onReady?.(page)
         })
         .catch(() => {
           if (!active.signal.aborted) setState("failed")
@@ -50,7 +53,7 @@ export function Preview({
       job?.abort()
       observer?.disconnect()
     }
-  }, [frames, page, small])
+  }, [frames, page, small, onReady])
   return (
     <div className={small ? "mini" : "frame"} data-state={state}>
       <canvas

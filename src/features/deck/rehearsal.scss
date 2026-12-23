@@ -1,0 +1,152 @@
+.deck-review.rehearsing {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  background: black;
+  .practice,
+  .frame {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    outline: none;
+  }
+  .reading {
+    position: absolute;
+    top: 13dvh;
+    height: 74dvh;
+    overflow: auto;
+    scrollbar-width: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.38;
+    font-weight: 600;
+    padding: 0 3vw;
+    border-radius: 18px;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+  }
+  [data-word] {
+    cursor: pointer;
+  }
+  .spoken {
+    opacity: 0.52;
+  }
+  .interim {
+    color: #84efd9;
+  }
+  [data-current] {
+    text-decoration: underline;
+    text-underline-offset: 0.16em;
+    text-decoration-color: #55e7ca;
+  }
+  .practice-bar,
+  .practice-panel,
+  .hold,
+  .mic-error {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    background: #101920f5;
+    border: 1px solid #35454e;
+    padding: 5px;
+    border-radius: 15px;
+    max-width: 96vw;
+    gap: 5px;
+    box-shadow: 0 4px 24px #0004;
+  }
+  .practice-bar,
+  .hold,
+  .mic-error {
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    width: max-content;
+    transition: opacity 0.2s;
+  }
+  .practice-bar {
+    overflow: auto;
+  }
+  .clock {
+    display: flex;
+    align-items: center;
+    margin: auto;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+    padding-left: 10px;
+  }
+  .top {
+    top: 1.5dvh;
+  }
+  .bottom,
+  .hold {
+    bottom: 1.5dvh;
+  }
+  .hold,
+  .mic-error {
+    bottom: 12dvh;
+    padding: 10px;
+    white-space: normal;
+  }
+  .mic-error {
+    bottom: auto;
+    top: 12dvh;
+    color: #ffbca5;
+  }
+  .practice-bar strong {
+    margin: 0;
+    font-size: 15px;
+  }
+  .practice-bar button {
+    flex: none;
+  }
+  .practice[data-hidden="true"]
+    .practice-bar:not(:focus-within:has(:focus-visible)) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sliders {
+    top: calc(1.5dvh + 60px);
+    right: 3vw;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+    gap: 14px;
+    max-height: 70dvh;
+    overflow: auto;
+  }
+  .sliders label {
+    justify-content: space-between;
+    gap: 18px;
+  }
+  input {
+    accent-color: #55e7ca;
+  }
+  .strip {
+    bottom: calc(1.5dvh + 60px);
+    left: 2vw;
+    overflow: auto;
+    max-width: 96vw;
+  }
+  .strip button {
+    flex: none;
+    width: 155px;
+    flex-direction: column;
+    padding: 7px;
+  }
+  @media (max-width: 800px) {
+    .top small {
+      display: none;
+    }
+    .practice-bar button {
+      padding: 0 8px;
+    }
+    .practice-bar {
+      gap: 0;
+    }
+  }
+}

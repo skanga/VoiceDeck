@@ -80,6 +80,7 @@ export class OfflineRecognizer {
   private worker?: Worker
   private session = ++nextSession
   private context?: AudioContext
+  private capture?: AudioWorkletNode
   private mic?: MediaStream
   private timeout?: number
   private subscriber?: (final: string, interim: string) => void
@@ -133,7 +134,7 @@ export class OfflineRecognizer {
             })
       const [worker] = await Promise.all([
         ready,
-        context.audioWorklet.addModule("./capture.js"),
+        context.audioWorklet.addModule("./capture.js?v=3"),
       ])
       if (this.context !== context) return
       this.worker = worker
@@ -149,14 +150,24 @@ export class OfflineRecognizer {
       mic.getAudioTracks()[0].onended = () =>
         this.fail("Microphone disconnected.")
       const capture = new AudioWorkletNode(context, "microphone", {
+        processorOptions: { session: this.session },
         channelCount: 1,
         channelCountMode: "explicit",
       })
+      capture.onprocessorerror = () => {
+        if (this.capture === capture)
+          this.fail("Audio capture stopped. Retry the microphone.")
+      }
+      this.capture = capture
       capture.port.onmessage = ({ data }) => {
-        if (this.worker === worker)
+        if (this.worker === worker && data.session === this.session)
           worker.postMessage(
-            { session: this.session, samples: data, rate: context.sampleRate },
-            [data.buffer],
+            {
+              session: this.session,
+              samples: data.samples,
+              rate: context.sampleRate,
+            },
+            [data.samples.buffer],
           )
       }
       context
@@ -168,7 +179,15 @@ export class OfflineRecognizer {
     }
   }
 
+  // Drop partial PCM in the worklet and reject already queued frames/results.
+  resetStream() {
+    this.session = ++nextSession
+    this.capture?.port.postMessage(this.session)
+    this.worker?.postMessage({ stop: true })
+  }
   stop() {
+    this.capture?.disconnect()
+    this.capture = undefined
     clearTimeout(this.timeout)
     if (active === this) active = undefined
     this.resolve = undefined
