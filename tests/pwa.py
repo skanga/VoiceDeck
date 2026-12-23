@@ -19,7 +19,7 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
             page.wait_for_function("navigator.serviceWorker.controller !== null")
         page.get_by_text("Offline ready", exact=True).wait_for(timeout=240000)
         page.get_by_role("button", name="Startup").click()
-        stats = page.locator("dialog").inner_text()
+        stats = page.locator("dialog[open]").inner_text()
         print(stats, flush=True)
         assert stats.count("Network · saved" if cold else "Browser storage") == 2
         assert "Model initialization ms" in stats
