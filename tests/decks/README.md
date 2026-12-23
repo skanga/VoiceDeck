@@ -48,3 +48,14 @@ Headless Firefox 153 on Linux, source baseline 245a751. The text worker reported
 | 12-slide SmartArt sample | 449, 432, 418 | 432 |
 
 The independent seven-slide private regression deck matched all seven notes in Firefox after an offline restart. This is a manual regression case. Only generated fixtures run in CI. Never add personal decks, screenshots, notes or profiles to the repository.
+
+### Firefox slide comparison
+
+Install the test requirements, Playwright Firefox and PyMuPDF. Start the production preview, then supply a deck with at least two visually distinct slides and its matching slide-only PDF export in the same order, including all slides.
+
+```sh
+python -m pip install PyMuPDF
+python tests/decks/preview.py http://localhost:4173/ deck.pptx deck.pdf
+```
+
+The test compares the Firefox canvas with every PDF page at 320 × 180. The expected page must rank first with mean absolute RGB error below 20 on a 0–255 scale. It checks exact notes against python-pptx, rapid navigation, duplicate assignments, surplus pages and edits across PDF replacement. Inspect complex artwork separately. Pixel averages can miss small text differences.

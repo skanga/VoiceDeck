@@ -72,8 +72,10 @@
     scrollbar-width: thin;
   }
   .deck-list button {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 116px;
+    &:has(.mini) {
+      content-visibility: auto;
+      height: 142px;
+    }
     width: 100%;
     flex-direction: column;
     gap: 6px;

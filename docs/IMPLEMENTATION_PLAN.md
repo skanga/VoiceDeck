@@ -2,7 +2,7 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 and M1 are implemented. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. No images are decoded before M2. M2 and later milestones remain planned.
+**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 through M2 are implemented. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. M2 loads PptxViewJS in a separate document and PDF.js with a local worker. Rehearsal starts in M3.
 
 ## Delivery sequence
 

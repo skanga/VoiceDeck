@@ -1,23 +1,27 @@
 # VoiceDeck
 
-VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build includes an English voice-following teleprompter and an offline PowerPoint speaker notes reader.
+VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build includes an English voice-following teleprompter and a local PowerPoint and PDF preview with editable speaker notes.
 
 [Product requirements](docs/PRD.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Source snapshot](https://github.com/skanga/voice-activated-teleprompter/tree/7214249174e085c6e00ba4cf96bebd639a3a3559)
 
 ## Try the current build
 
-1. Start the local preview below. Choose **Add script**, paste an English script, then select **Done**.
+1. Open [VoiceDeck](https://skanga.github.io/VoiceDeck/) or start the local preview below. Choose **Add script**, paste an English script, then select **Done**.
 2. Wait for **Offline ready**. Select **Start**, allow microphone access and read aloud. Matched words dim as the script scrolls. Click a word to change your place.
 3. Use **Display settings** to change size, margins, brightness, reading line or mirroring. In **Fullscreen**, controls disappear after two seconds while listening. Move the pointer to reveal them. Escape exits fullscreen and keeps listening.
 4. Select **Stop** to release the microphone. On the next visit, choose **Resume** or the restart arrow.
 
-### Review PowerPoint notes
+### Review slides and notes
 
-Select **Open presentation** on the welcome screen. With a script already open, stop listening and choose **Display settings → Open presentation**. Pick or drop one local .pptx file in the dialog. Choose a slide to read its notes. Hidden slides keep their original positions. Warnings distinguish missing notes, broken notes links, transitions, animation timing, media and SmartArt.
+Choose **Open presentation** on the welcome screen or stop listening and use **Display settings → Open presentation**. Pick or drop files together.
 
-This milestone provides read-only review. It does not replace your script, save the deck or render slide artwork. Close the dialog to discard the review. A failed or cancelled replacement keeps the previous review. The importer runs locally in a dedicated worker with no external content requests.
+- **PPTX** shows a static preview and the original speaker notes. Fonts and diagrams can differ from PowerPoint. Animation, media playback and transitions are unavailable.
+- **PDF** shows one slide per page. Use **Edit notes** to add a script.
+- **PPTX and PDF** uses the PDF for visuals and PowerPoint for notes. Export slides only. Review each pairing, fix unmatched pages, exclude unwanted slides and acknowledge surplus pages before selecting **Confirm pairing**. Hidden slides start excluded. **Add PDF** or **Replace PDF** preserves local note edits.
 
-Use standard unencrypted UTF-8 PowerPoint packages. Limits are 100 MiB input, 500 MiB declared expansion, 10,000 entries, 300 slides, 4 MiB per extracted XML part, 32 MiB total XML reads and a 20-second timeout. ZIP64, split archives, macro-enabled files, PDF and legacy .ppt files are unsupported. Media is never decoded. For a script-only build set VITE_DECK_IMPORT=false before building.
+Use thumbnails or arrow keys to navigate. Closing the review or changing presentations discards edits. Your saved plain-text script stays separate. Files stay in the browser. Open each format online first to cache its renderer. New PDFs may need additional font or character map assets.
+
+Use standard unencrypted UTF-8 PowerPoint packages. Limits are 100 MiB input, 500 MiB declared expansion, 10,000 entries, 300 slides, 4 MiB per extracted XML part, 32 MiB total XML reads and a 20-second timeout. ZIP64, split archives, macro-enabled files and legacy .ppt files are unsupported. PDFs must be unencrypted and contain 1–300 pages. For a script-only build set VITE_DECK_IMPORT=false before building.
 
 ### Local setup
 
@@ -63,7 +67,7 @@ See the [offline Firefox regression and benchmark guide](tests/decks/README.md) 
 
 ## Where this is going
 
-The proposed first release pairs a private, voice-following notes view with a clean window that can be shared in a meeting. It will support static PPTX slides, PDF slides and matching PPTX/PDF pairs. Slide rendering, voice tracking of imported notes and audience mode are still planned. Native PowerPoint animations remain outside the first release.
+The proposed first release pairs a private, voice-following notes view with a clean window that can be shared in a meeting. Voice tracking of imported notes and audience mode are still planned. Native PowerPoint animations remain outside the first release.
 
 ## Credits and license
 
