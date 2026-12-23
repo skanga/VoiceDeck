@@ -6,7 +6,7 @@
 
 A speaker should be able to open a local presentation, rehearse from its notes, and deliver it without showing the audience a script. VoiceDeck will own the slideshow in the browser. This allows a translucent prompt over a slide in the presenter window and a second, clean window for sharing. It does not place a transparent Firefox window over desktop PowerPoint.
 
-The repository currently runs an English, voice-following text teleprompter. All presentation features below are planned. The existing text workflow remains a first-class entry point. The original teleprompter repository remains independently usable.
+The current build includes the English teleprompter and read-only PPTX notes review. The requirements below describe the full v1 target. The existing text workflow remains a first-class entry point. The original teleprompter repository remains independently usable.
 
 ## Who this serves
 

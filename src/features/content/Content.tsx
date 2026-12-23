@@ -27,7 +27,7 @@ import {
 
 import { startTeleprompter, stopTeleprompter } from "../../app/thunks"
 
-export const Content = () => {
+export const Content = ({ openDeck }: { openDeck?: () => void }) => {
   const dispatch = useAppDispatch()
 
   const status = useAppSelector(selectStatus)
@@ -65,7 +65,14 @@ export const Content = () => {
         })
       }
     }
-  }, [interimTranscriptIndex, finalTranscriptIndex, scrollOffset, status, fontSize, margin])
+  }, [
+    interimTranscriptIndex,
+    finalTranscriptIndex,
+    scrollOffset,
+    status,
+    fontSize,
+    margin,
+  ])
 
   useLayoutEffect(() => {
     if (!containerRef.current || !bottomSpacerRef.current) {
@@ -196,6 +203,11 @@ export const Content = () => {
             <i className="fa-solid fa-pen" />
             Add script
           </button>
+          {openDeck && (
+            <button className="open-deck" onClick={openDeck}>
+              Open presentation
+            </button>
+          )}
         </section>
       ) : (
         <div

@@ -22,3 +22,7 @@ node_modules
 *.sw?
 /public/sherpa/
 /build/
+__pycache__/
+tests/decks/generated/
+*.pptx
+*.pptm

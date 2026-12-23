@@ -1,0 +1,155 @@
+"""Compare visible VoiceDeck notes to an independent oracle after an offline restart."""
+
+import argparse
+import json
+import threading
+import time
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from playwright.sync_api import sync_playwright
+from pptx import Presentation
+
+
+def reference(path):
+    result = []
+    for slide in Presentation(path).slides:
+        frame = slide.notes_slide.notes_text_frame if slide.has_notes_slide else None
+        result.append(frame.text.replace("\v", "\n") if frame is not None else "")
+    return result
+
+
+def verify(page, deck, expected):
+    start = time.perf_counter()
+    page.locator("input[type=file]").set_input_files(deck)
+    page.wait_for_function(
+        """() => document.querySelector('.deck-error') ||
+        (document.querySelector('.deck-notes') && !document.querySelector('.deck-drop'))"""
+    )
+    if page.locator(".deck-error").count():
+        raise AssertionError(page.locator(".deck-error").inner_text())
+    elapsed = round(1000 * (time.perf_counter() - start))
+    slides = page.locator(".deck-list button")
+    assert slides.count() == len(expected)
+    for i, note in enumerate(expected):
+        slides.nth(i).click()
+        assert page.locator(".deck-pages h3").inner_text() == f"Slide {i+1}"
+        if page.locator(".deck-notes").text_content() != note:
+            raise AssertionError(f"Notes mismatch at slide {i+1}")
+    print(
+        f"{len(expected)} exact matches, {sum(bool(n) for n in expected)} nonempty, {elapsed} ms to first notes view",
+        flush=True,
+    )
+
+
+def run(profile, pw, paths, suite):
+    with ThreadingHTTPServer(
+        ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="build")
+    ) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_port}/"
+        ctx = pw.firefox.launch_persistent_context(profile, headless=True)
+        page = ctx.new_page()
+        page.goto(url)
+        page.wait_for_function("!!navigator.serviceWorker.controller", timeout=60000)
+        page.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+        print(page.evaluate("navigator.userAgent"))
+        ctx.close()
+        server.shutdown()
+    with pw.firefox.launch_persistent_context(
+        profile, offline=True, headless=True
+    ) as ctx:
+        page = ctx.new_page()
+        page.goto(url)
+        page.get_by_text("Open presentation", exact=True).click()
+        for path in paths:
+            verify(page, path, reference(path))
+        if suite:
+            exercise(page, suite)
+
+
+def exercise(page, folder):
+    for name in ("image", "business"):
+        path = folder / (name + ".pptx")
+        verify(page, path, reference(path))
+    page.locator(".deck-list button").first.click()
+    assert "Animation" in page.locator(".deck-pages small").inner_text()
+    assert "Transition" in page.locator(".deck-pages small").inner_text()
+    if (folder / "smartart.pptx").exists():
+        verify(page, folder / "smartart.pptx", [""] * 12)
+        page.locator(".deck-list button").nth(10).click()
+        assert "SmartArt" in page.locator(".deck-pages small").inner_text()
+    expected = json.loads((folder / "order.json").read_text())
+    verify(page, folder / "order.pptx", expected)
+    assert "1 hidden" in page.locator(".deck-count").inner_text()
+    assert "1 without notes" in page.locator(".deck-count").inner_text()
+    page.locator(".deck-list button").first.click()
+    assert not page.locator(".deck-notes script").count()
+    # A dropped file uses the same controller. A failed drop preserves the selection.
+    page.evaluate("""() => {
+        const transfer=new DataTransfer()
+        transfer.items.add(new File([new Uint8Array(20)],"cancel.pptx"))
+        document.querySelector("dialog[open]").dispatchEvent(new DragEvent("drop",{bubbles:true,dataTransfer:transfer}))
+    }""")
+    page.locator(".deck-error").wait_for()
+    assert page.locator(".deck-notes").text_content() == expected[0]
+    verify(page, folder / "broken-notes.pptx", [expected[0], "", ""])
+    assert "Notes unavailable" in page.locator(".deck-pages small").inner_text()
+    assert "1 unreadable" in page.locator(".deck-count").inner_text()
+    for name in (
+        "duplicate",
+        "macro",
+        "oversized",
+        "escape",
+        "declaration",
+        "malformed",
+        "external",
+        "invalid",
+        "missing",
+    ):
+        page.locator("input[type=file]").set_input_files(folder / (name + ".pptx"))
+        page.locator(".deck-error").wait_for(timeout=5000)
+        assert page.locator(".deck-list button").count() == 3
+        print("Rejected", name)
+    # Cancel before the worker can reply. Previous deck remains available.
+    page.evaluate("""() => {
+        const transfer=new DataTransfer()
+        transfer.items.add(new File([new Uint8Array(16)],"cancel.pptx"))
+        const dialog=document.querySelector("dialog[open]")
+        return new Promise(resolve=>{
+            const observer=new MutationObserver(()=>{
+                const cancel=dialog.querySelector(".deck-drop button")
+                if(!cancel)return
+                observer.disconnect()
+                cancel.click()
+                resolve()
+            })
+            observer.observe(dialog,{subtree:true,childList:true})
+            dialog.dispatchEvent(new DragEvent("drop",{bubbles:true,dataTransfer:transfer}))
+        })
+    }""")
+    page.locator(".deck-notes").wait_for(state="attached")
+    assert page.locator(".deck-error").count() == 0
+    page.get_by_label("Close notes").click()
+    page.get_by_text("Add script", exact=True).click()
+    page.locator("textarea").fill("Keep this script.")
+    page.get_by_title("Edit", exact=True).click()
+    page.get_by_title("Display settings").click()
+    page.get_by_text("Open presentation", exact=True).click()
+    verify(page, folder / "order.pptx", expected)
+    page.keyboard.press("Escape")
+    assert page.locator("div.content").text_content() == "Keep this script."
+    print("Script preserved")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("files", type=Path, nargs="*")
+    parser.add_argument("--suite", type=Path)
+    args = parser.parse_args()
+    if not (args.files or args.suite):
+        parser.error("Provide a .pptx path or --suite directory")
+    with TemporaryDirectory() as profile, sync_playwright() as pw:
+        run(profile, pw, args.files, args.suite)

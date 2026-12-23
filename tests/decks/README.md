@@ -1,0 +1,50 @@
+# VoiceDeck import checks
+
+## Repeat the offline Firefox test
+
+From the repository root, follow the [setup guide](../../README.md) through the production build. Use a Python 3.12 virtual environment.
+
+```sh
+python -m pip install -r tests/decks/requirements.txt
+python -m playwright install firefox
+python tests/decks/fixtures.py
+python tests/decks/firefox.py --suite tests/decks/generated
+```
+
+To test your own deck, pass the path to the same command, with or without the suite. Use trusted local decks for the independent Python comparison.
+
+```sh
+python tests/decks/firefox.py "/path/to/talk.pptx"
+```
+
+The test serves the built application on loopback, waits for the service worker and model, closes Firefox and stops the HTTP server. It restarts the same profile offline, imports the file through the real picker and walks every slide button. The oracle is python-pptx reading the original file separately. The only normalization is a soft line break to LF. The comparison uses the actual note element's textContent. Output includes counts, timing and the first mismatch index, never note text. The temporary profile is removed. A custom deck is never copied into the server root or committed by this test.
+
+The generated order fixture also has an independent, hand-specified answer. It exercises 3 → 1 → 2 ordering, split runs, an explicit line break, tabs, Unicode, markup as text, a hidden slide and a missing notes part. A second case deliberately breaks a relationship target. Negative cases cover unsafe paths, an external relationship, malformed XML, declarations, duplicates, a missing slide, a macro marker, oversized XML and invalid ZIP input. The suite also checks cancellation, replacement failure, drop handling and script isolation.
+
+## Optional visual and timing baseline
+
+These steps are isolated experiments for M2. No renderer, PDF engine or personal deck is required by the app or the CI fixture tests.
+
+1. Run the fixture builder above. It creates a short script, a widescreen chart/table deck with a merged cell, click animation, fade, wipe and ordinary shape diagram, a 4:3 cropped image and notes test cases. The generated hashes describe the local inputs. ZIP and workbook timestamps are normalized. For byte comparisons use identical Python, python-pptx, lxml, XlsxWriter, Pillow and zlib versions.
+2. Optionally run `python tests/decks/sample.py` to fetch the pinned 21 MB [PPTXjs fixture](https://github.com/meshesha/PPTXjs/blob/1a46ed139b2f7f4419b5ba4cb85149568875efa6/test/fixtures/Sample_12.pptx) from meshesha ([MIT](https://github.com/meshesha/PPTXjs/blob/1a46ed139b2f7f4419b5ba4cb85149568875efa6/LICENSE)). An existing copy can be provided as the first argument. The SHA-256 is checked. Rerun the Firefox suite to include its native SmartArt example.
+3. With LibreOffice's soffice on PATH, install PyMuPDF in the test environment and run `python tests/decks/visuals.py`. This writes matching PDFs, a deliberately shortened PDF, 960-pixel references and image hashes. The PDF geometry check requires both diagram connectors and rejects a blank control. For actual fidelity sign-off, use a PowerPoint slides-only PDF and inspect fonts, clipping, labels and thin connectors manually.
+4. Run the following in a clean generated directory after fixture generation. All renderer packages stay under the ignored test directory.
+
+```sh
+npm install --prefix tests/decks/generated --ignore-scripts --no-audit --no-fund --no-save pptxviewjs@1.2.0 chart.js@4.6.3 jszip@3.10.2
+python tests/decks/benchmark.py
+```
+
+The isolated harness loads pinned scripts and local bytes in offline Firefox. It measures three passes using fresh canvases at 960 px width. Each row of timings.json starts with load-to-first-frame time followed by subsequent slide times, in milliseconds. This excludes file I/O, bundle loading and the separate screenshot settling delay. Mean absolute RGB channel error is a diagnostic only. Inspect differences visually. No animation playback is claimed. The optional renderer and its dependencies need a fresh license, font and external-request review before shipping in M2.
+
+## Initial observations
+
+Headless Firefox 153 on Linux, source baseline 245a751. The text worker reported 2,258 ms first start and 1,148 ms cached in one local run. Offline restart, six-launch persistence, fullscreen and recorded audio scrolling passed. These observations are not the Windows release performance gates.
+
+| Isolated static fixture | First slide in three passes (ms) | Median (ms) |
+|---|---|---|
+| Widescreen business | 143, 95, 104 | 104 |
+| Cropped 4:3 image | 200, 98, 114 | 114 |
+| 12-slide SmartArt sample | 449, 432, 418 | 432 |
+
+The independent seven-slide private regression deck matched all seven notes in Firefox after an offline restart. This is a manual regression case. Only generated fixtures run in CI. Never add personal decks, screenshots, notes or profiles to the repository.

@@ -29,7 +29,7 @@ import {
 
 import { clearScript, resetTranscriptionIndices } from "../content/contentSlice"
 
-export const NavBar = () => {
+export const NavBar = ({ openDeck }: { openDeck?: () => void }) => {
   const startup = useSyncExternalStore(subscribeStartup, startupSnapshot)
   const dialog = useRef<HTMLDialogElement>(null)
   const { listening, remember, storageError } = useAppSelector(
@@ -193,6 +193,17 @@ export const NavBar = () => {
         onKeyDown={e => e.stopPropagation()}
       >
         <h2>Display settings</h2>
+        {hasScript && openDeck && (
+          <button
+            className="open-deck"
+            onClick={() => {
+              settings.current?.close()
+              openDeck()
+            }}
+          >
+            Open presentation
+          </button>
+        )}
         {(
           [
             ["Text size", fontSize, 10, 200, 5, setFontSize],
