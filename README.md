@@ -1,6 +1,6 @@
 # VoiceDeck
 
-VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build includes an English voice-following teleprompter and a local PowerPoint and PDF preview with editable speaker notes.
+VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build includes an English voice-following teleprompter and local PowerPoint and PDF slides with editable speaker notes and a separate audience window.
 
 [Product requirements](docs/PRD.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Source snapshot](https://github.com/skanga/voice-activated-teleprompter/tree/7214249174e085c6e00ba4cf96bebd639a3a3559)
 
@@ -30,7 +30,14 @@ Select **Rehearse** after reviewing the slides. For a paired PDF, confirm the ma
 - **Fullscreen** hides controls while listening. Move the pointer to reveal them or press Escape to exit fullscreen.
 - **Review** stops listening and returns to the editor. An empty note stops capture. Advance manually and resume when ready.
 
-This is a single-window rehearsal. Anyone viewing this window can see your notes. Slide changes are manual.
+### Present to an audience
+
+1. In rehearsal, select **Open audience window**. Allow popups if prompted. The second window starts black.
+2. Share **only the window titled VoiceDeck Audience**. Sharing the presenter window or an entire monitor can reveal notes. Check that your source slides or PDF pages contain no private content. Confirm the first slide and microphone are ready.
+3. Return to the presenter and select **Show slides**. The audience follows manual navigation. Microphone and timer controls are independent. **Blank** hides the visual while you navigate privately.
+4. **End presentation** blanks the audience, stops listening and returns to review. Close the black window when finished.
+
+A closed or disconnected audience leaves your place intact. Use **Retry audience**, check your sharing selection again and choose **Show slides**. A live audience blanks after about ten seconds without a heartbeat. Browser throttling and OS suspension can delay this safeguard. The audience receives rendered pixels and synchronization messages. It does not load the presenter application. This protects the shared view, not against other code running on the same origin.
 
 Use standard unencrypted UTF-8 PowerPoint packages. Limits are 100 MiB input, 500 MiB declared expansion, 10,000 entries, 300 slides, 4 MiB per extracted XML part, 32 MiB total XML reads and a 20-second timeout. ZIP64, split archives, macro-enabled files and legacy .ppt files are unsupported. PDFs must be unencrypted and contain 1–300 pages. For a script-only build set VITE_DECK_IMPORT=false before building.
 
@@ -78,7 +85,7 @@ See the [offline Firefox regression and benchmark guide](tests/decks/README.md) 
 
 ## Where this is going
 
-The proposed first release pairs a private, voice-following notes view with a clean window that can be shared in a meeting. The separate audience window and automatic slide advancement are planned. Native PowerPoint animations remain outside the first release.
+Automatic slide advancement is planned. Native PowerPoint animations remain outside the first release.
 
 ## Credits and license
 

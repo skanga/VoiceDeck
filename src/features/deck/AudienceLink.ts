@@ -1,0 +1,134 @@
+export type AudienceState =
+  | "off"
+  | "blocked"
+  | "connecting"
+  | "blank"
+  | "sending"
+  | "live"
+  | "disconnected"
+
+// The only visual input is the unadorned slide canvas. Never capture the window.
+export class AudienceLink {
+  private popup?: Window
+  private port?: MessagePort
+  private session = ""
+  private sequence = 0
+  private lastReply = 0
+  private sharing = false
+  private tick?: number
+  private url = new URL("./audience.html", document.baseURI)
+  constructor(private report: (state: AudienceState) => void) {}
+
+  open = () => {
+    this.end()
+    const popup = window.open(
+      this.url.href,
+      "_blank",
+      "popup,width=1152,height=648",
+    )
+    if (!popup) {
+      this.report("blocked")
+      return
+    }
+    this.popup = popup
+    this.report("connecting")
+    this.lastReply = performance.now()
+    window.addEventListener("message", this.hello)
+    window.addEventListener("pagehide", this.end)
+    this.tick = window.setInterval(() => {
+      if (popup.closed || performance.now() - this.lastReply >= 10000)
+        this.lost()
+      else this.port?.postMessage({ type: "HEARTBEAT", session: this.session })
+    }, 2000)
+  }
+  private hello = (event: MessageEvent) => {
+    if (
+      !this.popup ||
+      event.source !== this.popup ||
+      event.origin !== location.origin ||
+      event.data?.type !== "HELLO" ||
+      typeof event.data.nonce !== "string" ||
+      this.popup.location.href !== this.url.href
+    )
+      return
+    this.port?.close()
+    this.sharing = false
+    this.sequence = 0
+    this.lastReply = performance.now()
+    this.report("connecting")
+    const { port1, port2 } = new MessageChannel()
+    this.port = port1
+    const session = (this.session = crypto.randomUUID())
+    port1.onmessage = ({ data }) => {
+      if (this.port !== port1 || data?.session !== session) return
+      if (data.type === "ERROR") return this.lost()
+      if (data.type !== "PAINTED" || data.sequence !== this.sequence) return
+      this.lastReply = performance.now()
+      this.report(this.sharing ? "live" : "blank")
+    }
+    port1.onmessageerror = () => {
+      if (this.port === port1) this.lost()
+    }
+    this.popup.postMessage(
+      { type: "READY", nonce: event.data.nonce, session },
+      location.origin,
+      [port2],
+    )
+  }
+  show(canvas: HTMLCanvasElement) {
+    this.sharing = true
+    this.frame(canvas)
+  }
+  frame(canvas: HTMLCanvasElement) {
+    if (!this.port || !this.sharing) return
+    try {
+      const { width, height } = canvas
+      const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height)
+        .data.buffer
+      this.report("sending")
+      this.port.postMessage(
+        {
+          type: "FRAME",
+          session: this.session,
+          sequence: ++this.sequence,
+          width,
+          height,
+          pixels,
+        },
+        [pixels],
+      )
+    } catch {
+      this.lost()
+    }
+  }
+  blank = () => {
+    this.sharing = false
+    this.port?.postMessage({
+      type: "BLANK",
+      session: this.session,
+      sequence: ++this.sequence,
+    })
+    this.report("blank")
+  }
+  private lost() {
+    this.end()
+    this.report("disconnected")
+  }
+  end = () => {
+    clearInterval(this.tick)
+    window.removeEventListener("message", this.hello)
+    window.removeEventListener("pagehide", this.end)
+    this.sharing = false
+    if (this.port) {
+      for (const type of ["BLANK", "END"])
+        this.port.postMessage({
+          type,
+          session: this.session,
+          sequence: ++this.sequence,
+        })
+      this.port.close()
+      this.port = undefined
+    }
+    this.popup = undefined
+  }
+}

@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { AudienceLink, type AudienceState } from "./AudienceLink"
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import type { Frames } from "../../lib/decks/frames"
 import { OfflineRecognizer } from "../../lib/offline"
 import { tokenize } from "../../lib/word-tokenizer"
@@ -87,6 +95,20 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
   const tokens = useMemo(() => tokenize(slide.text), [slide.text])
   const scripted = tokens.some(t => t.type === "TOKEN")
   const [ready, setReady] = useState(-1)
+  const [audience, setAudience] = useState<AudienceState>("off")
+  const [link] = useState(() => new AudienceLink(setAudience))
+  const visual = useRef<HTMLCanvasElement | null>(null)
+  const painted = useCallback(
+    (page: number, canvas: HTMLCanvasElement) => {
+      visual.current = canvas
+      setReady(page)
+      link.frame(canvas)
+    },
+    [link],
+  )
+  useLayoutEffect(() => link.end, [link])
+  const sharing = audience === "live" || audience === "sending"
+  const disconnected = audience === "blocked" || audience === "disconnected"
   const [retry, setRetry] = useState(0)
   const mic = useRef<OfflineRecognizer | null>(null)
   const [status, setStatus] = useState<
@@ -223,7 +245,7 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
   return (
     <div
       className="practice"
-      data-hidden={hidden}
+      data-hidden={hidden && !disconnected && audience !== "blank"}
       ref={root}
       tabIndex={-1}
       onKeyDown={e => {
@@ -262,7 +284,7 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
         frames={frames}
         key={slide.page + "-" + retry}
         page={slide.page}
-        onReady={setReady}
+        onReady={painted}
         retry={() => setRetry(n => n + 1)}
       />
       {ready === slide.page &&
@@ -317,8 +339,39 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
           </div>
         ))}
       <div className="practice-bar top">
-        <button onClick={() => exit(slide.source)}>‹ Review</button>
-        <small>Rehearsal · Manual advance</small>
+        <button onClick={() => exit(slide.source)}>
+          {audience === "off" ? "‹ Review" : "End presentation"}
+        </button>
+        {sharing ? (
+          <>
+            <small role="status">
+              {audience === "live" && ready === slide.page
+                ? "Live"
+                : "Updating…"}
+            </small>
+            <button className="blank-output" onClick={link.blank}>
+              Blank
+            </button>
+          </>
+        ) : audience === "blank" ? (
+          <button
+            className="primary"
+            disabled={ready !== slide.page}
+            onClick={() => {
+              if (visual.current) link.show(visual.current)
+            }}
+          >
+            Show slides
+          </button>
+        ) : (
+          <button disabled={audience === "connecting"} onClick={link.open}>
+            {disconnected
+              ? "Retry audience"
+              : audience === "connecting"
+                ? "Connecting…"
+                : "Open audience window"}
+          </button>
+        )}
         <Timer />
         <button
           onClick={() => setPanel(panel === "Display" ? null : "Display")}
@@ -340,6 +393,15 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
           </button>
         )}
       </div>
+      {(audience === "blank" || disconnected) && (
+        <div className="share-hint" role="status">
+          {disconnected
+            ? audience === "blocked"
+              ? "Popup blocked. Allow popups and retry."
+              : "Audience disconnected. Retry when ready."
+            : "Audience blank. Share only “VoiceDeck Audience”. Sharing your screen may expose notes. Check audio and slides before starting."}
+        </div>
+      )}
       {error && (
         <div role="alert" className="mic-error">
           {error}

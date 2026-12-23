@@ -12,7 +12,7 @@ export function Preview({
   page: number
   small?: boolean
   retry?: () => void
-  onReady?: (page: number) => void
+  onReady?: (page: number, canvas: HTMLCanvasElement) => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
@@ -32,7 +32,7 @@ export function Preview({
           element.height = frame.height
           element.getContext("2d")!.drawImage(frame, 0, 0)
           setState("ready")
-          onReady?.(page)
+          onReady?.(page, element)
         })
         .catch(() => {
           if (!active.signal.aborted) setState("failed")

@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         index: resolve(__dirname, "index.html"),
+        audience: resolve(__dirname, "audience.html"),
         pptx: resolve(__dirname, "pptx.html"),
       },
     },

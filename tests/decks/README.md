@@ -69,3 +69,13 @@ python tests/decks/rehearsal.py http://localhost:4173/ path/to/your.pptx
 ```
 
 The headless test substitutes PCM for the physical microphone. The production AudioWorklet, Sherpa-ONNX worker, token matcher and scroll viewport remain active. It checks interim and final results, scroll deltas, navigation, stale-result rejection, microphone denial and disconnect, empty notes, timer controls and fullscreen.
+
+### Two-window Firefox regression
+
+Run against a production preview with a deck of at least two visible slides and regular text notes.
+
+```sh
+python tests/decks/audience.py http://localhost:4173/ path/to/your.pptx
+```
+
+The test loads a private marker into the local filename, first note and a simulated recognizer result. It checks the message fields, neutral title, canvas-only body and absence of audience microphone requests or workers. It compares the entire audience screenshot at native slide size with the clean presenter canvas on each slide. It also checks blocked popups, stale frames, resize, blanking, reconnect, heartbeat loss and microphone release on End. Test the meeting application's actual window capture separately.

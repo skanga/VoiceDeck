@@ -150,3 +150,34 @@
     }
   }
 }
+.deck-review.rehearsing {
+  .share-hint {
+    position: absolute;
+    top: calc(1.5dvh + 60px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 90vw;
+    border-radius: 12px;
+    background: #101920f5;
+    padding: 10px 16px;
+    font-size: 14px;
+    text-align: center;
+    color: #d2e7e7;
+  }
+  .blank-output {
+    background: #32414b;
+    color: #fff;
+  }
+  .top small {
+    color: #57e4c0;
+  }
+  @media (max-width: 940px) {
+    .top button {
+      padding: 0 7px;
+    }
+    .top {
+      gap: 1px;
+    }
+  }
+}
