@@ -1,7 +1,6 @@
-// Run with Node 22.18+ or Node 22 with --experimental-strip-types.
+// Node 22 with --experimental-strip-types. Time is supplied by the test.
 import assert from "node:assert/strict"
-import { Evidence } from "../../src/lib/decks/advance.ts"
-
+import { Evidence, policy } from "../../src/lib/decks/advance.ts"
 const vocabulary =
   "morning waves break softly along this distant shore while birds gather near the quiet water beneath a bright blue sky and children walk home together after lunch".split(
     " ",
@@ -13,12 +12,33 @@ for (let i = 0; i < 100; i++) {
   const words = vocabulary
     .concat(vocabulary)
     .slice(start, start + 10 + (i % 15))
-  const gate = new Evidence(words)
+  const next = "some other section opens with more words here today".split(" ")
   const spoken = words.slice(i % 3)
+  const gate = new Evidence(words, next)
   const mid = Math.floor(spoken.length / 2)
-  assert.equal(gate.confirm(spoken.slice(0, mid).join(" ")), false)
-  eligible += Number(gate.confirm(spoken.slice(mid).join(" ")))
-  assert.equal(gate.confirm(spoken.join(" ")), false)
+  gate.update(spoken.slice(0, mid).join(" "), true)
+  assert.equal(gate.evaluate(0, true).eligible, false)
+  const ending = spoken.slice(mid).join(" ")
+  if (i % 2) {
+    // The same tentative ending cannot by itself cause a move.
+    gate.update(ending, false)
+    gate.evaluate(200, true)
+    assert.equal(gate.armed, false)
+    gate.update(ending + " some other", false)
+    gate.evaluate(300, true)
+    assert.equal(gate.armed, false)
+    gate.update(ending + " some other section", false)
+  } else gate.update(ending, true)
+  gate.evaluate(500, true)
+  assert.equal(gate.commit(500 + policy.delay - 1, true), false)
+  eligible += Number(gate.commit(500 + policy.delay, true))
+  assert.equal(gate.commit(500 + policy.delay + 1, true), false)
+  if (i % 2) {
+    const carried = gate.advance(next, [])
+    assert.equal(carried.inspect().cursor, 2)
+    carried.update(ending + " " + next.join(" "), true)
+    assert.equal(carried.inspect().eligible, true)
+  }
   const negative = [
     [],
     words.slice(-4),
@@ -31,14 +51,34 @@ for (let i = 0; i < 100; i++) {
     words.slice(0, 7),
     words.slice(0, -3).concat(words.slice(-2)),
   ][i % 10]
-  unexpected += Number(new Evidence(words).confirm(negative.join(" ")))
+  const bad = new Evidence(words, next)
+  bad.update(negative.join(" "), true)
+  bad.evaluate(0, true)
+  unexpected += Number(bad.commit(2000, true))
 }
 assert.equal(eligible, 100)
 assert.equal(unexpected, 0)
-assert.equal(
-  new Evidence(vocabulary.slice(0, 7)).confirm(
-    vocabulary.slice(0, 7).join(" "),
-  ),
-  false,
-)
+for (const reason of [
+  "cancel",
+  "disconnect",
+  "interruption",
+  "not ready",
+  "short",
+  "revision",
+]) {
+  const words = vocabulary.slice(0, reason === "short" ? 7 : 12)
+  const gate = new Evidence(words, vocabulary.slice(12))
+  gate.update(words.join(" "), reason !== "revision")
+  gate.evaluate(0, reason !== "not ready")
+  if (reason === "cancel") gate.cancel()
+  if (reason === "interruption") {
+    gate.update("an aside", false)
+    gate.evaluate(600, true)
+  }
+  if (reason === "revision") {
+    gate.update("instead a different idea", false)
+    gate.evaluate(600, true)
+  }
+  assert.equal(gate.commit(2000, reason !== "disconnect"), false, reason)
+}
 console.log({ eligible, unexpected })

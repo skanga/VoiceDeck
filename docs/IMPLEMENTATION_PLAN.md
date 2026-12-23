@@ -2,7 +2,7 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 through M5 are implemented. M6 has an opt-in experimental advance mode. The broader spoken release corpus remains outstanding. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. M2 loads PptxViewJS in a separate document and PDF.js with a local worker. M3 adds single-window rehearsal with per-slide recognition sessions and manual slide advance. M4 adds the separate audience canvas. Windows meeting-app recording checks remain outstanding.
+**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 through M6 are implemented. Continuous advance remains opt-in. The broader spoken release corpus remains outstanding. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. M2 loads PptxViewJS in a separate document and PDF.js with a local worker. M3 adds single-window rehearsal with per-slide recognition sessions and manual slide advance. M4 adds the separate audience canvas. Windows meeting-app recording checks remain outstanding.
 
 ## Delivery sequence
 
@@ -108,9 +108,9 @@ Use a pure state machine with a fake clock for tests. Manual mode bypasses all a
 |---|---|---|
 | Tracking | Confirmed ordered matches | Update coverage for the current generation only. |
 | Tracking | Eligible ending and next frame ready | Arm a single 1.5-second cancellable countdown. |
-| Armed | Speech resumes, pause, seek, edit, manual move, disconnect or error | Cancel and invalidate the pending timer. |
+| Armed | Unconfirmed new utterance, pause, seek, edit, manual move, disconnect or error | Cancel and invalidate the pending timer. |
 | Armed | Timer expires | Recheck generation, eligibility, audience readiness if sharing, and target. Commit exactly one move. |
-| Moving | New frame committed | Reset coverage and stream. Enter tracking or manual hold for empty or short notes. |
+| Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty or short notes. |
 | Last slide | Eligible ending | Stay on the slide. Only the presenter can end the talk. |
 
 Implement the thresholds in P6 as named configuration. The current matcher returns a position. Extend it to report actual aligned token evidence so a jump near the end does not imply full coverage. Replay silence, interruptions, repeated endings, paraphrases, skipped lines and recognition errors. Log only aggregate timing and counts in the test harness. Keep the setting off until the PRD gates pass.

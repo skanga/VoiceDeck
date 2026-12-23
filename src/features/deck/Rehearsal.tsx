@@ -26,6 +26,11 @@ type Props = {
   selected: number
   exit: (source: number) => void
 }
+function wordsOf(text: string) {
+  return tokenize(text)
+    .filter(t => t.type === "TOKEN")
+    .map(t => t.value.toLowerCase())
+}
 const defaults = {
   Size: 44,
   Width: 66,
@@ -152,12 +157,15 @@ export function Rehearsal({
   const [automatic, setAutomatic] = useState(false)
   const [held, setHeld] = useState(false)
   const [armed, setArmed] = useState(false)
-  const words = useMemo(
-    () =>
-      tokens.filter(t => t.type === "TOKEN").map(t => t.value.toLowerCase()),
+  const wordIndices = useMemo(
+    () => tokens.filter(t => t.type === "TOKEN").map(t => t.index),
     [tokens],
   )
-  const evidence = useRef(new Evidence([]))
+  const words = useMemo(() => wordsOf(slide.text), [slide.text])
+  const following = slides[index + 1]?.text ?? ""
+  const nextWords = useMemo(() => wordsOf(following), [following])
+  const [initialGate] = useState(() => new Evidence(words, nextWords))
+  const evidence = useRef(initialGate)
   const pending = useRef<number | undefined>(undefined)
   const preloaded = useRef(false)
   const permitted =
@@ -168,27 +176,80 @@ export function Rehearsal({
     (audience === "off" || audience === "live")
   const canAdvance = useRef(false)
   const sharingNow = useRef(false)
-  function cancelAdvance() {
+  // Automatic cuts keep one decoder stream. Only the consumed words are
+  // retired. A manual command starts a new capture generation instead.
+  function clearTimer() {
     clearTimeout(pending.current)
     pending.current = undefined
     setArmed(false)
   }
-  function resetEvidence() {
-    cancelAdvance()
+  function cancelAdvance() {
+    evidence.current.cancel()
+    clearTimer()
+  }
+  function resetEvidence(pos = confirmed.current + 1) {
+    clearTimer()
     setHeld(false)
-    evidence.current = new Evidence(words)
+    evidence.current = new Evidence(words, nextWords)
+    evidence.current.seek(wordIndices.filter(i => i < pos).length)
+  }
+  function safe() {
+    return (
+      !!mic.current &&
+      canAdvance.current &&
+      preloaded.current &&
+      (!sharingNow.current || link.synchronized())
+    )
+  }
+  function track() {
+    const gate = evidence.current
+    const result = gate.evaluate(performance.now(), safe())
+    const position = wordIndices[result.position] ?? -1
+    const cursor = wordIndices[result.cursor] ?? -1
+    if (position >= 0) confirmed.current = position
+    if (cursor >= 0) setCursor(cursor)
+    if (!gate.armed) {
+      if (pending.current !== undefined) clearTimer()
+      setHeld(
+        canAdvance.current &&
+          result.completed &&
+          result.position === words.length - 1 &&
+          !result.eligible,
+      )
+      return
+    }
+    if (pending.current !== undefined) return
+    setHeld(false)
+    setArmed(true)
+    const audio = mic.current
+    pending.current = window.setTimeout(() => {
+      if (gate !== evidence.current || mic.current !== audio) return
+      clearTimer()
+      if (!gate.commit(performance.now(), safe())) return
+      evidence.current = gate.advance(
+        nextWords,
+        wordsOf(slides[index + 2]?.text ?? ""),
+      )
+      confirmed.current = -1
+      setCursor(-1)
+      setReady(-1)
+      setIndex(index + 1)
+    }, policy.delay + 5)
   }
   useLayoutEffect(() => {
     sharingNow.current = audience === "live"
     canAdvance.current = permitted
-    resetEvidence()
     preloaded.current = false
     const controller = new AbortController()
+    if (!scripted && mic.current) pause()
+    if (!permitted && pending.current !== undefined) cancelAdvance()
     if (permitted) {
       frames
         .request(slides[index + 1].page, false, controller.signal)
         .then(() => {
-          if (!controller.signal.aborted) preloaded.current = true
+          if (controller.signal.aborted) return
+          preloaded.current = true
+          if (mic.current) track()
         })
         .catch(() => {
           if (!controller.signal.aborted)
@@ -197,27 +258,13 @@ export function Rehearsal({
     }
     return () => {
       controller.abort()
-      clearTimeout(pending.current)
       canAdvance.current = false
     }
-  }, [index, automatic, permitted, audience, words, frames])
-  function arm(audio: OfflineRecognizer) {
-    if (!preloaded.current || !canAdvance.current) return
-    const generation = evidence.current
-    setArmed(true)
-    pending.current = window.setTimeout(() => {
-      cancelAdvance()
-      if (
-        mic.current !== audio ||
-        generation !== evidence.current ||
-        !canAdvance.current ||
-        !preloaded.current
-      )
-        return
-      if (sharingNow.current && !link.synchronized()) return
-      jump(index + 1)
-    }, policy.delay)
-  }
+  }, [index, permitted, audience, scripted, frames])
+  useLayoutEffect(() => {
+    if (mic.current) listen(mic.current)
+  })
+  useLayoutEffect(() => () => clearTimeout(pending.current), [])
   function pause(message = "") {
     resetEvidence()
     mic.current?.stop()
@@ -244,34 +291,23 @@ export function Rehearsal({
   }
   function listen(audio: OfflineRecognizer) {
     audio.onvoice = () => {
-      if (pending.current !== undefined) cancelAdvance()
+      if (pending.current !== undefined && !evidence.current.continuous)
+        cancelAdvance()
     }
     audio.onresult((final, interim) => {
-      if (!enabled || mic.current !== audio) return
-      if (pending.current !== undefined) cancelAdvance()
-      const eligible =
-        final && canAdvance.current && evidence.current.confirm(final)
-      if (eligible) arm(audio)
+      if (mic.current !== audio) return
+      if (automatic) {
+        evidence.current.update(final || interim, !!final)
+        if (enabled) track()
+        return
+      }
+      if (!enabled) return
       const pos = match(final || interim, tokens, confirmed.current + 1)
       if (pos >= tokens.length) return
-      if (final) {
-        confirmed.current = pos
-        if (canAdvance.current && !eligible && pos >= tokens.length - 2)
-          setHeld(true)
-      }
+      if (final) confirmed.current = pos
       setCursor(pos)
     })
   }
-  useLayoutEffect(() => {
-    const audio = mic.current
-    if (!audio) return
-    if (!scripted) {
-      pause()
-      return
-    }
-    audio.resetStream()
-    listen(audio)
-  }, [tokens, enabled, slide.page])
   useEffect(
     () => () => {
       mic.current?.stop()
@@ -280,7 +316,7 @@ export function Rehearsal({
     [],
   )
   function seek(pos: number) {
-    resetEvidence()
+    resetEvidence(pos)
     mic.current?.resetStream()
     confirmed.current = Math.max(-1, pos - 1)
     setCursor(pos)
@@ -288,7 +324,13 @@ export function Rehearsal({
   function jump(next: number) {
     if (next < 0 || next >= slides.length) return
     seek(-1)
-    if (next !== index) setReady(-1)
+    if (next !== index) {
+      evidence.current = new Evidence(
+        wordsOf(slides[next].text),
+        wordsOf(slides[next + 1]?.text ?? ""),
+      )
+      setReady(-1)
+    }
     setIndex(next)
     setPanel(null)
     root.current?.focus()
@@ -522,9 +564,10 @@ export function Rehearsal({
       <div className="practice-bar bottom">
         <button
           aria-pressed={automatic}
-          title="Advance after a confirmed spoken ending"
+          title="Advance when the ending is confirmed or speech flows into the next note"
           onClick={() => {
             resetEvidence()
+            mic.current?.resetStream()
             setAutomatic(!automatic)
           }}
         >

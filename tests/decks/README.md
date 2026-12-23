@@ -96,3 +96,13 @@ python tests/decks/advance.py http://localhost:4173/ deck.pptx one.wav two.wav t
 ```
 
 This test substitutes audio files for microphone input and runs the real AudioWorklet, WASM decoder and matcher. It pauses capture between clips. It reports holds separately, moves manually after a missed ending and compares presenter and audience canvas pixels. Transcript simulations do not establish spoken recognition accuracy.
+
+### Continuous speech
+
+Use one mono 16 kHz WAV reading the full deck in order without inserted pauses. Choose a fixture with eligible notes and no manual holds.
+
+```sh
+python tests/decks/continuous.py http://localhost:4173/ deck.pptx continuous.wav
+```
+
+Firefox feeds the worklet audio to the decoder at playback speed. Each automatic move must match the expected notes and audience pixels. The test checks for a single capture, no stream resets, last-slide hold and blanking on End. Times are milliseconds from the first audio buffer. Compare them with recorded slide boundaries to measure lag.

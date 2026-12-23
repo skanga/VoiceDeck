@@ -1,9 +1,19 @@
-// Evidence is separate from the fuzzy cursor. Only final decoder output counts.
+// Only confirmed decoder output counts. For continuous speech, require a
+// stable ending AND independent evidence that the next note has begun.
 export const policy = { minimum: 8, coverage: 0.8, ending: 4, delay: 1500 }
 
 function same(a: string, b: string) {
   if (a === b) return true
-  // Allow one spelling error in longer words, never short substitutions.
+  // Inflections sometimes lose the final d or s. Don't fuzzy-match short words.
+  if (a.length >= 4 && (a + "d" === b || a + "s" === b)) return true
+  // Vowels in long technical terms can vary while consonants stay intact.
+  if (
+    b.length >= 12 &&
+    Math.abs(a.length - b.length) <= 1 &&
+    a.slice(0, 4) === b.slice(0, 4) &&
+    a.replace(/[aeiou]/g, "") === b.replace(/[aeiou]/g, "")
+  )
+    return true
   if (Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > 1)
     return false
   let i = 0
@@ -14,56 +24,173 @@ function same(a: string, b: string) {
   )
 }
 
-export class Evidence {
-  private at = 0
-  private count = 0
-  private tail = 0
-  private previous = ""
-  private finished = false
-  private words: string[]
-  constructor(words: string[]) {
-    this.words = words
-  }
-  confirm(text: string) {
-    const heard = text.toLowerCase().match(/[a-z0-9]+/g) ?? []
-    if (
-      this.finished ||
-      this.words.length < policy.minimum ||
-      !heard.length ||
-      text === this.previous
-    )
-      return false
-    this.previous = text
-    // Match in order, allowing small omissions and split compounds such as
-    // "power point". Never give skipped words credit for a cursor jump.
-    for (let i = 0; i < heard.length; i++) {
-      let found = false
-      for (let j = this.at; j < Math.min(this.at + 5, this.words.length); j++) {
-        const word = this.words[j]
-        let part = heard[i]
-        let end = i
-        while (
-          !same(part, word) &&
-          end + 1 < heard.length &&
-          part.length < word.length &&
-          end < i + 4
-        )
-          part += heard[++end]
-        if (!same(part, word)) continue
-        this.tail = j === this.at ? this.tail + 1 : 1
-        this.at = j + 1
-        this.count++
-        i = end
-        found = true
-        break
-      }
-      if (!found) this.tail = 0
+function split(text: string) {
+  return text.toLowerCase().match(/[a-z0-9]+/g) ?? []
+}
+
+// Bounded lookahead keeps skips local. Count each reference word at most
+// once, including when a spoken compound arrives as two or more tokens.
+function align(words: string[], heard: string[], start = 0) {
+  let at = 0,
+    count = 0,
+    tail = 0,
+    end = start,
+    anchor = false,
+    first = -1
+  for (let i = start; i < heard.length && at < words.length; i++) {
+    let found = false
+    for (let j = at; j < Math.min(at + 5, words.length); j++) {
+      const word = words[j]
+      let part = heard[i],
+        last = i
+      while (
+        !same(part, word) &&
+        last + 1 < heard.length &&
+        part.length < word.length &&
+        last < i + 4
+      )
+        part += heard[++last]
+      // A split compound can duplicate the next word's initial consonant.
+      const overlap =
+        word.length >= 3 &&
+        heard[i] === word + words[j + 1]?.[0] &&
+        heard[i + 1] === words[j + 1]
+      const spelled =
+        word.length >= 3 &&
+        word.length <= 6 &&
+        part.length === word.length &&
+        last - i + 1 === word.length &&
+        [...part].filter((c, k) => c !== word[k]).length <= 1
+      if (!same(part, word) && !overlap && !spelled) continue
+      if (first < 0) first = j
+      if (part === word && word.length >= 4) anchor = true
+      tail = j === at ? tail + 1 : 1
+      at = j + 1
+      count++
+      end = last + 1
+      i = last
+      found = true
+      break
     }
-    if (this.at !== this.words.length) return false
-    this.finished = true
+    if (!found) tail = 0
+  }
+  return { at, count, tail, end, anchor, first }
+}
+
+export class Evidence {
+  private words: string[]
+  private next: string[]
+  private finals: string[] = []
+  private partial: string[] = []
+  private offset = 0
+  private stable = 0
+  private boundary = 0
+  private deadline = 0
+  private blocked = false
+  private start = 0
+  constructor(words: string[], next: string[] = []) {
+    this.words = words
+    this.next = next
+  }
+  seek(start: number) {
+    this.start = start
+  }
+  get armed() {
+    return this.deadline > 0
+  }
+  get continuous() {
     return (
-      this.count >= Math.ceil(policy.coverage * this.words.length) &&
-      this.tail >= policy.ending
+      this.boundary > 0 &&
+      this.boundary < this.finals.length + this.partial.length
     )
+  }
+  cancel() {
+    this.deadline = 0
+    this.blocked = true
+  }
+  // Carry the unconsumed prefix, even across a decoder endpoint or a slow paint.
+  advance(words: string[], next: string[]) {
+    const gate = new Evidence(words, next)
+    gate.finals = this.finals.slice(this.boundary)
+    gate.offset = this.offset + Math.max(0, this.boundary - this.finals.length)
+    gate.partial = this.partial.slice(
+      Math.max(0, this.boundary - this.finals.length),
+    )
+    gate.stable = Math.max(0, this.stable - this.boundary)
+    return gate
+  }
+  update(text: string, final: boolean) {
+    const tokens = split(text).slice(this.offset)
+    // Bound memory during extended off-script speech and require a manual reset.
+    if (this.finals.length + tokens.length > 3 * this.words.length + 64) {
+      this.cancel()
+      return
+    }
+    if (final) {
+      this.finals.push(...tokens)
+      this.offset = 0
+      this.partial = []
+      this.stable = this.finals.length
+    } else {
+      // A trailing fragment can still grow. Only seal words before it that
+      // persisted through a distinct, longer decoding hypothesis.
+      let common = 0
+      while (
+        common < tokens.length - 1 &&
+        this.partial[common] === tokens[common]
+      )
+        common++
+      this.stable = this.finals.length + common
+      this.partial = tokens
+    }
+  }
+  inspect() {
+    const heard = this.finals.concat(this.partial)
+    const remaining = this.words.slice(this.start)
+    const match = align(remaining, heard)
+    const confirmed = align(remaining, heard.slice(0, this.stable))
+    const ending =
+      this.words.length >= policy.minimum &&
+      confirmed.at + this.start === this.words.length &&
+      confirmed.count >= Math.ceil(policy.coverage * this.words.length) &&
+      confirmed.tail >= policy.ending
+    const cut = confirmed.end
+    const completed = cut === heard.length && cut === this.finals.length
+    const opening = align(
+      this.next.slice(0, 6),
+      heard.slice(0, Math.min(this.stable, cut + 8)),
+      cut,
+    )
+    const crossing =
+      opening.first >= 0 &&
+      opening.first <= 1 &&
+      opening.anchor &&
+      opening.count >= 2 &&
+      opening.end - cut <= opening.count + 3
+    return {
+      completed,
+      cursor: this.start + match.at - 1,
+      position: this.start + confirmed.at - 1,
+      cut,
+      eligible: ending && (completed || crossing),
+    }
+  }
+  evaluate(now: number, ready: boolean) {
+    const result = this.inspect()
+    if (!ready || !result.eligible || this.blocked) {
+      if (this.armed) this.cancel()
+      return result
+    }
+    if (!this.armed) {
+      this.boundary = result.cut
+      this.deadline = now + policy.delay
+    } else if (result.cut !== this.boundary) this.cancel()
+    return result
+  }
+  commit(now: number, ready: boolean) {
+    if (!this.armed || now < this.deadline) return false
+    const check = this.inspect()
+    this.cancel()
+    return ready && check.eligible && check.cut === this.boundary
   }
 }
