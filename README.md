@@ -19,7 +19,13 @@ Choose **Open presentation** on the welcome screen or stop listening and use **D
 - **PDF** shows one slide per page. Use **Edit notes** to add a script.
 - **PPTX and PDF** uses the PDF for visuals and PowerPoint for notes. Export slides only. Review each pairing, fix unmatched pages, exclude unwanted slides and acknowledge surplus pages before selecting **Confirm pairing**. Hidden slides start excluded. **Add PDF** or **Replace PDF** preserves local note edits.
 
-Use thumbnails or arrow keys to navigate. Closing the review or changing presentations discards edits. Your saved plain-text script stays separate. Files stay in the browser. Open each format online first to cache its renderer. New PDFs may need additional font or character map assets.
+Use thumbnails or arrow keys to navigate. Edits are temporary until you opt in to saving.
+
+### Keep one presentation on this device
+
+Choose **Save on this device** in review. This saves the source files, edited notes, page assignments, display settings, slide and reading position in the current browser profile. Other people with access to this profile can read the deck. A new import starts in session-only mode. Saving it asks before replacing the existing copy.
+
+Select **Prepare offline** while online and wait for **Presentation ready offline**. This checks the saved deck, audience view, selected renderers and speech assets. After reopening **Open presentation**, choose **Resume** or **Restart**, then **Rehearse**. The microphone, timer, audience window and automatic advancement start off. **Clear saved deck** removes the local copy independently of your plain-text script.
 
 ### Rehearse with your notes
 
@@ -30,11 +36,17 @@ Select **Rehearse** after reviewing the slides. For a paired PDF, confirm the ma
 - **Fullscreen** hides controls while listening. Move the pointer to reveal them or press Escape to exit fullscreen.
 - **Review** stops listening and returns to the editor. An empty note stops capture. Advance manually and resume when ready.
 
+### Try speech-driven slide changes
+
+Select **Auto off** to turn automatic advancement on, then **Start**. Read the slide notes aloud. A 1.5-second countdown appears when the recognizer confirms at least 80% of the words in order and the last four in sequence. Click the countdown to cancel. Pausing, seeking, resuming speech, manual navigation and losing the audience connection also cancel the change.
+
+This experimental option leaves the last slide, notes shorter than eight words and uncertain endings for manual navigation. Use Page Down if recognition misses technical terms. The prompt cursor alone cannot trigger a slide change.
+
 ### Present to an audience
 
 1. In rehearsal, select **Open audience window**. Allow popups if prompted. The second window starts black.
 2. Share **only the window titled VoiceDeck Audience**. Sharing the presenter window or an entire monitor can reveal notes. Check that your source slides or PDF pages contain no private content. Confirm the first slide and microphone are ready.
-3. Return to the presenter and select **Show slides**. The audience follows manual navigation. Microphone and timer controls are independent. **Blank** hides the visual while you navigate privately.
+3. Return to the presenter and select **Show slides**. The audience follows both manual and voice-driven navigation. Microphone and timer controls are independent. **Blank** hides the visual while you navigate privately.
 4. **End presentation** blanks the audience, stops listening and returns to review. Close the black window when finished.
 
 A closed or disconnected audience leaves your place intact. Use **Retry audience**, check your sharing selection again and choose **Show slides**. A live audience blanks after about ten seconds without a heartbeat. Browser throttling and OS suspension can delay this safeguard. The audience receives rendered pixels and synchronization messages. It does not load the presenter application. This protects the shared view, not against other code running on the same origin.
@@ -85,7 +97,7 @@ See the [offline Firefox regression and benchmark guide](tests/decks/README.md) 
 
 ## Where this is going
 
-Automatic slide advancement is planned. Native PowerPoint animations remain outside the first release.
+Native PowerPoint animations remain outside the first release.
 
 ## Credits and license
 

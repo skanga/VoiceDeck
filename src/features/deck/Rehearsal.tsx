@@ -1,3 +1,5 @@
+import { Evidence, policy } from "../../lib/decks/advance"
+import type { Reading } from "../../lib/decks/saved"
 import { AudienceLink, type AudienceState } from "./AudienceLink"
 import {
   useCallback,
@@ -16,6 +18,9 @@ import "./rehearsal.scss"
 
 type Slide = { source: number; page: number; text: string; failed: boolean }
 type Props = {
+  initial: Reading
+  progress: (reading: Reading) => void
+  storageWarning: string
   slides: Slide[]
   frames: Frames
   selected: number
@@ -84,7 +89,15 @@ function Timer() {
   )
 }
 
-export function Rehearsal({ slides, frames, selected, exit }: Props) {
+export function Rehearsal({
+  slides,
+  frames,
+  selected,
+  exit,
+  initial,
+  progress,
+  storageWarning,
+}: Props) {
   const [index, setIndex] = useState(() =>
     Math.max(
       0,
@@ -119,18 +132,94 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
   useLayoutEffect(() => {
     root.current?.focus()
   }, [])
-  const confirmed = useRef(-1)
-  const [{ cursor }, move] = useState({ cursor: -1 })
+  const confirmed = useRef(
+    initial.source === slide.source ? initial.position : -1,
+  )
+  const [{ cursor }, move] = useState({ cursor: confirmed.current })
   const setCursor = (cursor: number) => move({ cursor })
   const [panel, setPanel] = useState<"Slides" | "Display" | null>(null)
-  const [style, setStyle] = useState(defaults)
-  const [mirror, setMirror] = useState(false)
+  const [style, setStyle] = useState({ ...defaults, ...initial.style })
+  const [mirror, setMirror] = useState(initial.mirror ?? false)
+  const position = confirmed.current
+  useEffect(() => {
+    progress({ source: slide.source, position, style, mirror })
+  }, [slide.source, position, style, mirror])
   const prompt = useRef<HTMLDivElement>(null)
   const [full, setFull] = useState(!!document.fullscreenElement)
   const [hidden, setHidden] = useState(false)
   const enabled = ready === slide.page && scripted
 
+  const [automatic, setAutomatic] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [armed, setArmed] = useState(false)
+  const words = useMemo(
+    () =>
+      tokens.filter(t => t.type === "TOKEN").map(t => t.value.toLowerCase()),
+    [tokens],
+  )
+  const evidence = useRef(new Evidence([]))
+  const pending = useRef<number | undefined>(undefined)
+  const preloaded = useRef(false)
+  const permitted =
+    automatic &&
+    enabled &&
+    index + 1 < slides.length &&
+    words.length >= policy.minimum &&
+    (audience === "off" || audience === "live")
+  const canAdvance = useRef(false)
+  const sharingNow = useRef(false)
+  function cancelAdvance() {
+    clearTimeout(pending.current)
+    pending.current = undefined
+    setArmed(false)
+  }
+  function resetEvidence() {
+    cancelAdvance()
+    setHeld(false)
+    evidence.current = new Evidence(words)
+  }
+  useLayoutEffect(() => {
+    sharingNow.current = audience === "live"
+    canAdvance.current = permitted
+    resetEvidence()
+    preloaded.current = false
+    const controller = new AbortController()
+    if (permitted) {
+      frames
+        .request(slides[index + 1].page, false, controller.signal)
+        .then(() => {
+          if (!controller.signal.aborted) preloaded.current = true
+        })
+        .catch(() => {
+          if (!controller.signal.aborted)
+            setError("Next slide unavailable. Advance manually.")
+        })
+    }
+    return () => {
+      controller.abort()
+      clearTimeout(pending.current)
+      canAdvance.current = false
+    }
+  }, [index, automatic, permitted, audience, words, frames])
+  function arm(audio: OfflineRecognizer) {
+    if (!preloaded.current || !canAdvance.current) return
+    const generation = evidence.current
+    setArmed(true)
+    pending.current = window.setTimeout(() => {
+      cancelAdvance()
+      if (
+        mic.current !== audio ||
+        generation !== evidence.current ||
+        !canAdvance.current ||
+        !preloaded.current
+      )
+        return
+      if (sharingNow.current && !link.synchronized()) return
+      jump(index + 1)
+    }, policy.delay)
+  }
   function pause(message = "") {
+    resetEvidence()
     mic.current?.stop()
     mic.current = null
     setStatus(message ? "Retry" : "Resume")
@@ -154,11 +243,22 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
     void audio.start()
   }
   function listen(audio: OfflineRecognizer) {
+    audio.onvoice = () => {
+      if (pending.current !== undefined) cancelAdvance()
+    }
     audio.onresult((final, interim) => {
       if (!enabled || mic.current !== audio) return
+      if (pending.current !== undefined) cancelAdvance()
+      const eligible =
+        final && canAdvance.current && evidence.current.confirm(final)
+      if (eligible) arm(audio)
       const pos = match(final || interim, tokens, confirmed.current + 1)
       if (pos >= tokens.length) return
-      if (final) confirmed.current = pos
+      if (final) {
+        confirmed.current = pos
+        if (canAdvance.current && !eligible && pos >= tokens.length - 2)
+          setHeld(true)
+      }
       setCursor(pos)
     })
   }
@@ -180,6 +280,7 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
     [],
   )
   function seek(pos: number) {
+    resetEvidence()
     mic.current?.resetStream()
     confirmed.current = Math.max(-1, pos - 1)
     setCursor(pos)
@@ -402,12 +503,33 @@ export function Rehearsal({ slides, frames, selected, exit }: Props) {
             : "Audience blank. Share only “VoiceDeck Audience”. Sharing your screen may expose notes. Check audio and slides before starting."}
         </div>
       )}
+      {storageWarning && <div className="mic-error">{storageWarning}</div>}
       {error && (
         <div role="alert" className="mic-error">
           {error}
         </div>
       )}
+      {automatic && held && !armed && (
+        <div className="auto-hold" role="status">
+          Ending unconfirmed · Advance manually
+        </div>
+      )}
+      {armed && (
+        <button className="advance-warning" onClick={cancelAdvance}>
+          Next slide in 1.5 s · Cancel
+        </button>
+      )}
       <div className="practice-bar bottom">
+        <button
+          aria-pressed={automatic}
+          title="Advance after a confirmed spoken ending"
+          onClick={() => {
+            resetEvidence()
+            setAutomatic(!automatic)
+          }}
+        >
+          {automatic ? "Auto on" : "Auto off"}
+        </button>
         <button onClick={() => setPanel(panel === "Slides" ? null : "Slides")}>
           Slides
         </button>

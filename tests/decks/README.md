@@ -79,3 +79,20 @@ python tests/decks/audience.py http://localhost:4173/ path/to/your.pptx
 ```
 
 The test loads a private marker into the local filename, first note and a simulated recognizer result. It checks the message fields, neutral title, canvas-only body and absence of audience microphone requests or workers. It compares the entire audience screenshot at native slide size with the clean presenter canvas on each slide. It also checks blocked popups, stale frames, resize, blanking, reconnect, heartbeat loss and microphone release on End. Test the meeting application's actual window capture separately.
+
+### Saved presentation and voice advancement
+
+After a production build, run the following with a matching local PPTX and PDF. Use a deck with visible slides and at least two pages. The persistence test runs its own server and stops it before restarting Firefox in each mode.
+
+```sh
+python tests/decks/saved.py deck.pptx slides.pdf
+node --experimental-strip-types tests/decks/advance.mjs
+```
+
+The Node test covers 100 positive and 100 negative synthetic transcript cases. For actual recognition, start the production preview and provide one mono 16 kHz WAV per slide, in order, including the last slide. Keep each under 13 seconds. For example, for a three-slide deck use
+
+```sh
+python tests/decks/advance.py http://localhost:4173/ deck.pptx one.wav two.wav three.wav
+```
+
+This test substitutes audio files for microphone input and runs the real AudioWorklet, WASM decoder and matcher. It pauses capture between clips. It reports holds separately, moves manually after a missed ending and compares presenter and audience canvas pixels. Transcript simulations do not establish spoken recognition accuracy.

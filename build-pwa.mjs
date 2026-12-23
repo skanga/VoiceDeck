@@ -15,10 +15,27 @@ for (const dir of ["cmaps", "standard_fonts", "wasm"]) {
 const manifest = JSON.parse(readFileSync("build/.vite/manifest.json", "utf8"))
 const deferred = new Set(
   Object.values(manifest)
-    .filter(entry => entry.isDynamicEntry || entry.src === "pptx.html")
+    .filter(
+      entry =>
+        entry.isDynamicEntry ||
+        ["pptx.html", "audience.html"].includes(entry.src),
+    )
     .map(entry => entry.file),
 )
 deferred.add("pptx.html")
+deferred.add("audience.html")
+const pdfAssets = readdirSync("build", { recursive: true })
+  .map(p => p.replaceAll("\\", "/"))
+  .filter(
+    p =>
+      p.endsWith(".mjs") ||
+      (/^pdf-assets\//.test(p) && /\.(bcmap|ttf|pfb|wasm|js)$/.test(p)),
+  )
+const model = JSON.parse(
+  readFileSync("build/sherpa/sherpa-onnx-asr.js", "utf8")
+    .split(";")[0]
+    .split(" = ")[1],
+)
 const files = readdirSync("build", { recursive: true })
   .filter(
     path =>
@@ -30,9 +47,9 @@ const files = readdirSync("build", { recursive: true })
   .sort()
 const code = readFileSync("service-worker.js", "utf8")
 const hash = createHash("sha256").update(code)
-for (const file of files)
+for (const file of [...files, ...pdfAssets])
   hash.update(file).update(readFileSync("build/" + file))
 writeFileSync(
   "build/sw.js",
-  `const deferred=${JSON.stringify([...deferred])}\nconst revision="${hash.digest("hex")}"\nconst files=${JSON.stringify(files)}\n${code}`,
+  `const pdfAssets=${JSON.stringify(pdfAssets)},model=${JSON.stringify(model)}\nconst deferred=${JSON.stringify([...deferred])}\nconst revision="${hash.digest("hex")}"\nconst files=${JSON.stringify(files)}\n${code}`,
 )

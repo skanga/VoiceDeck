@@ -103,7 +103,8 @@ async function boot() {
         const final = model.isEndpoint(stream)
         if (text && (final || previous !== text))
           postMessage({ text, final, session: data.session })
-        if (final) model.reset(stream)
+        // Resetting an empty endpoint can discard speech still in the encoder lookahead.
+        if (final && text) model.reset(stream)
         previous = final ? "" : text
       }
       report["Model initialization ms"] = elapsed(init)

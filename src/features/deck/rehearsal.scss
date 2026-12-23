@@ -181,3 +181,46 @@
     }
   }
 }
+.practice .advance-warning {
+  position: absolute;
+  bottom: calc(1.5dvh + 65px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffdc8c;
+  color: #151b20;
+  overflow: hidden;
+  z-index: 2;
+}
+.advance-warning::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: #92632a;
+  animation: advance-time 1.5s linear forwards;
+}
+@keyframes advance-time {
+  from {
+    width: 100%;
+  }
+  to {
+    width: 0;
+  }
+}
+.practice-bar button[aria-pressed="true"] {
+  background: #1d4a45;
+  color: #91ffe0;
+}
+.practice .auto-hold {
+  position: absolute;
+  bottom: calc(1.5dvh + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  padding: 8px 14px;
+  color: #ffdc8c;
+  background: #101920f5;
+  text-align: center;
+  font-size: 14px;
+}

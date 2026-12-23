@@ -233,3 +233,24 @@
   font-size: 12px;
   color: #abc0cb;
 }
+.save-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+  color: #adc4c9;
+}
+.deck-pages ~ .save-controls {
+  margin-top: 8px;
+}
+.save-controls button {
+  min-height: 32px;
+  color: #75e9d3;
+  background: #203237;
+}
+.save-message {
+  font-size: 14px;
+  color: #a9d9cd;
+  margin-bottom: 6px;
+}

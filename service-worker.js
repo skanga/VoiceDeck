@@ -4,6 +4,19 @@ const prefix = "voicedeck-shell:" + root + ":"
 const shell = prefix + revision
 const urls = new Set(files.map(file => new URL(file, root).href))
 const optional = new Set(deferred.map(file => new URL(file, root).href))
+const prepared = new URL(".offline-assets", root).href
+// If a user explicitly prepared an older shell, stage the same optional
+// renderers before activating the upgrade. Failed installs leave it intact.
+async function upgrade() {
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(prefix) || key === shell) continue
+    const marker = await (await caches.open(key)).match(prepared)
+    if (!marker) continue
+    const mode = await marker.json()
+    if (!(await prepare(mode, true))) throw Error("Incomplete optional assets")
+    return
+  }
+}
 self.addEventListener("install", event => {
   event.waitUntil(
     caches
@@ -14,7 +27,12 @@ self.addEventListener("install", event => {
             .filter(url => !optional.has(url))
             .map(url => new Request(url, { cache: "reload" })),
         ),
-      ),
+      )
+      .then(upgrade)
+      .catch(async error => {
+        await caches.delete(shell)
+        throw error
+      }),
   )
 })
 self.addEventListener("activate", event => {
@@ -57,5 +75,50 @@ self.addEventListener("fetch", event => {
       .then(
         async cache => (await cache.match(url.href)) || fetch(event.request),
       ),
+  )
+})
+
+// Only local build assets can be requested. Presentation data lives in IndexedDB.
+async function prepare({ pdf, pptx }, upgrading = false) {
+  const cache = await caches.open(shell)
+  const needed = files.filter(
+    path =>
+      !deferred.includes(path) ||
+      path.includes("audience") ||
+      (pptx && path.includes("pptx")) ||
+      (pdf && path.includes("pdf")),
+  )
+  if (pdf) needed.push(...pdfAssets)
+  const keys = new Set((await cache.keys()).map(request => request.url))
+  const missing = needed
+    .map(path => new URL(path, root).href)
+    .filter(url => !keys.has(url))
+  for (let i = 0; i < missing.length; i += 8)
+    await cache.addAll(missing.slice(i, i + 8))
+  const saved = new Set((await cache.keys()).map(request => request.url))
+  if (!needed.every(path => saved.has(new URL(path, root).href))) return false
+  await cache.put(prepared, new Response(JSON.stringify({ pdf, pptx })))
+  if (upgrading) return true
+  const assets = new URL("sherpa/", root).href
+  const speech = await caches.open(
+    "voicedeck-model:" + assets + ":v1.12.29-" + model.id,
+  )
+  for (const [ext, size] of [
+    ["data", model.size],
+    ["wasm", 11548181],
+  ]) {
+    const hit = await speech.match(
+      assets + "sherpa-onnx-wasm-main-asr." + ext + "?model=" + model.id,
+    )
+    if (!hit || (await hit.blob()).size !== size) return false
+  }
+  return true
+}
+self.addEventListener("message", event => {
+  if (event.data?.type !== "PREPARE" || !event.ports[0]) return
+  event.waitUntil(
+    prepare(event.data)
+      .catch(() => false)
+      .then(ok => event.ports[0].postMessage(ok)),
   )
 })

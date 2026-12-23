@@ -1,3 +1,5 @@
+import { useSavedDeck } from "./useSavedDeck"
+import type { Reading, Saved } from "../../lib/decks/saved"
 import { Rehearsal } from "./Rehearsal"
 import { useEffect, useRef, useState, type RefObject } from "react"
 import type { Manifest, Slide } from "../../lib/decks/reader"
@@ -69,6 +71,36 @@ export function DeckReview({
   const [editing, setEditing] = useState(false)
   const [revision, setRevision] = useState(0)
   const notes = useRef<Record<number, string>>({})
+  const storage = useSavedDeck()
+  const reading = useRef<Reading>({ source: 0, position: -1 })
+  function snapshot() {
+    return {
+      mapping,
+      confirmed,
+      skipExtras,
+      notes: { ...notes.current },
+      reading: reading.current,
+    }
+  }
+  function progress(value: Reading) {
+    reading.current = value
+    storage.update(snapshot())
+  }
+  useEffect(() => {
+    if (!deck || rehearsing) return
+    if (reading.current.source !== selected)
+      reading.current = { ...reading.current, source: selected, position: -1 }
+    storage.update(snapshot(), editing)
+  }, [
+    deck,
+    selected,
+    revision,
+    mapping,
+    confirmed,
+    skipExtras,
+    editing,
+    rehearsing,
+  ])
   const slide = deck?.slides[selected]
   const paired = !!deck?.pptx && !!deck.pdf
   const frames =
@@ -131,7 +163,7 @@ export function DeckReview({
     input.current!.multiple = !attach
     input.current!.click()
   }
-  async function load(files: File[], attach = false) {
+  async function load(files: File[], attach = false, restore?: Saved) {
     if (!files.length) return
     finish()
     const pptx = files.find(f => /\.pptx$/i.test(f.name))
@@ -185,17 +217,26 @@ export function DeckReview({
         pages: engine?.count ?? slides.length,
         frames: engine ? new Frames(engine) : undefined,
       }
+      if (
+        restore &&
+        (restore.mapping.length !== slides.length ||
+          restore.mapping.some(n => n >= next.pages) ||
+          !slides[restore.reading.source])
+      )
+        throw Error("Saved presentation data is inconsistent.")
+      storage.bind(restore)
       current.current?.frames?.dispose()
       current.current = next
       setDeck(next)
       setPower(undefined)
       setEditing(false)
-      setMapping(suggest(next))
-      setConfirmed(false)
-      setSkipExtras(false)
+      setMapping(restore?.mapping ?? suggest(next))
+      setConfirmed(restore?.confirmed ?? false)
+      setSkipExtras(restore?.skipExtras ?? false)
       if (!attach) {
-        notes.current = {}
-        setSelected(0)
+        notes.current = restore?.notes ?? {}
+        reading.current = restore?.reading ?? { source: 0, position: -1 }
+        setSelected(reading.current.source)
       }
       finish()
     } catch (e) {
@@ -205,6 +246,7 @@ export function DeckReview({
     }
   }
   function close() {
+    storage.bind()
     finish()
     current.current?.frames?.dispose()
     current.current = undefined
@@ -273,13 +315,15 @@ export function DeckReview({
       }}
       onCancel={e => {
         e.preventDefault()
+        if (storage.pending) return
         if (rehearsing) setRehearsing(false)
         else close()
       }}
       onDragOver={e => e.preventDefault()}
       onDrop={e => {
         e.preventDefault()
-        if (!rehearsing) void load([...e.dataTransfer.files])
+        if (!rehearsing && !storage.pending)
+          void load([...e.dataTransfer.files])
       }}
     >
       {rehearsing && deck && frames ? (
@@ -298,6 +342,9 @@ export function DeckReview({
               : [],
           )}
           selected={selected}
+          initial={reading.current}
+          progress={progress}
+          storageWarning={!storage.enabled ? storage.message : ""}
           exit={index => {
             change(index)
             setRehearsing(false)
@@ -335,6 +382,7 @@ export function DeckReview({
                 <button
                   className="primary"
                   disabled={
+                    storage.pending ||
                     !frames ||
                     !included.length ||
                     editing ||
@@ -345,17 +393,31 @@ export function DeckReview({
                   Rehearse
                 </button>
                 {deck.pptx && (
-                  <button onClick={() => choose(true)}>
+                  <button
+                    disabled={storage.pending}
+                    onClick={() => choose(true)}
+                  >
                     {paired ? "Replace PDF" : "Add PDF"}
                   </button>
                 )}
-                <button onClick={() => choose()}>Change file</button>
+                <button disabled={storage.pending} onClick={() => choose()}>
+                  Change file
+                </button>
               </>
             )}
-            <button aria-label="Close notes" onClick={close}>
+            <button
+              aria-label="Close notes"
+              disabled={storage.pending}
+              onClick={close}
+            >
               ✕
             </button>
           </div>
+          {storage.message && (
+            <div role="status" className="save-message">
+              {storage.message}
+            </div>
+          )}
           {error && (
             <div className="deck-error" role="alert">
               {error}
@@ -368,6 +430,37 @@ export function DeckReview({
             </div>
           ) : deck && slide ? (
             <>
+              <div className="save-controls">
+                {storage.enabled ? (
+                  <>
+                    <span>Saved on this device</span>
+                    <button
+                      disabled={storage.pending}
+                      onClick={storage.prepare}
+                    >
+                      {storage.pending ? "Preparing…" : "Prepare offline"}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    disabled={
+                      storage.pending ||
+                      !frames ||
+                      editing ||
+                      !included.length ||
+                      (paired && !confirmed)
+                    }
+                    onClick={() => storage.save(snapshot(), deck)}
+                  >
+                    Save on this device
+                  </button>
+                )}
+                {storage.saved && (
+                  <button disabled={storage.pending} onClick={storage.clear}>
+                    Clear saved deck
+                  </button>
+                )}
+              </div>
               <div className="deck-count">
                 {deck.slides.length} slides · {hidden} hidden · {missing}{" "}
                 without notes · {failed} unreadable
@@ -487,6 +580,7 @@ export function DeckReview({
                       aria-label="Slide notes"
                       value={note(selected)}
                       onChange={e => {
+                        reading.current = { ...reading.current, position: -1 }
                         notes.current[selected] = e.target.value
                         setRevision(revision + 1)
                       }}
@@ -538,6 +632,30 @@ export function DeckReview({
             </>
           ) : (
             <div className="deck-drop">
+              {storage.saved && (
+                <>
+                  <strong>Saved presentation</strong>
+                  <div className="save-controls">
+                    {[false, true].map(restart => (
+                      <button
+                        key={String(restart)}
+                        disabled={storage.pending}
+                        onClick={() =>
+                          storage.resume(
+                            (files, record) => load(files, false, record),
+                            restart,
+                          )
+                        }
+                      >
+                        {restart ? "Restart" : "Resume"}
+                      </button>
+                    ))}
+                    <button disabled={storage.pending} onClick={storage.clear}>
+                      Clear saved deck
+                    </button>
+                  </div>
+                </>
+              )}
               <strong>Drop a PPTX or PDF here</strong>
               <span>Choose both to pair PowerPoint notes with PDF slides.</span>
               <button className="primary" onClick={() => choose()}>
@@ -549,8 +667,9 @@ export function DeckReview({
             {deck?.pptx && !paired
               ? "Static preview. Fonts and diagrams may differ. "
               : ""}
-            Changes stay in this window until you close the review or change
-            presentations.
+            {storage.enabled
+              ? "Notes and progress save locally."
+              : "Session only. Save to keep edits after closing."}
           </small>
         </>
       )}

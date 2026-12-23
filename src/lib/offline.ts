@@ -83,6 +83,7 @@ export class OfflineRecognizer {
   private capture?: AudioWorkletNode
   private mic?: MediaStream
   private timeout?: number
+  onvoice?: () => void
   private subscriber?: (final: string, interim: string) => void
 
   constructor(
@@ -160,7 +161,12 @@ export class OfflineRecognizer {
       }
       this.capture = capture
       capture.port.onmessage = ({ data }) => {
-        if (this.worker === worker && data.session === this.session)
+        if (this.worker === worker && data.session === this.session) {
+          if (this.onvoice) {
+            let energy = 0
+            for (const sample of data.samples) energy += sample * sample
+            if (energy > data.samples.length * 0.0004) this.onvoice()
+          }
           worker.postMessage(
             {
               session: this.session,
@@ -169,6 +175,7 @@ export class OfflineRecognizer {
             },
             [data.samples.buffer],
           )
+        }
       }
       context
         .createMediaStreamSource(mic)

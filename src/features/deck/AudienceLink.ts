@@ -75,6 +75,15 @@ export class AudienceLink {
       [port2],
     )
   }
+  synchronized() {
+    return (
+      this.sharing &&
+      !!this.popup &&
+      !this.popup.closed &&
+      !!this.port &&
+      performance.now() - this.lastReply < 10000
+    )
+  }
   show(canvas: HTMLCanvasElement) {
     this.sharing = true
     this.frame(canvas)
