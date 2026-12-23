@@ -1,6 +1,7 @@
 """Release gate for installed Chrome and Edge on Linux, without Playwright."""
 
 import argparse
+import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -35,11 +36,38 @@ def memory(browser):
         raise RuntimeError(f"Browser exited with {browser.returncode}")
     root = psutil.Process(browser.pid)
     total = 0
+    protected = []
     for proc in [root, *root.children(recursive=True)]:
         try:
             total += proc.memory_full_info().pss
         except psutil.NoSuchProcess:
             continue
+        except psutil.AccessDenied:
+            if os.environ.get("GITHUB_ACTIONS") != "true":
+                raise
+            protected.append(proc)
+    # Edge's setuid sandbox restricts smaps reads. Keep the browser and
+    # harness unprivileged. Read only aggregate PSS for protected children.
+    for proc in protected:
+        result = subprocess.run(
+            [
+                "sudo",
+                "-n",
+                "/usr/bin/awk",
+                "/^Pss:/ {print $2}",
+                f"/proc/{proc.pid}/smaps_rollup",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0 and result.stdout.strip():
+            total += int(result.stdout) * 1024
+        elif proc.is_running():
+            try:
+                if proc.status() != psutil.STATUS_ZOMBIE:
+                    raise RuntimeError(f"Missing PSS for {proc.pid}: {result.stderr}")
+            except psutil.NoSuchProcess:
+                continue
     return round(total / 2**20, 1)
 
 
