@@ -210,6 +210,7 @@ export function Rehearsal({
     if (cursor >= 0) setCursor(cursor)
     if (!gate.armed) {
       if (pending.current !== undefined) clearTimer()
+      setArmed(gate.previewing)
       setHeld(
         canAdvance.current &&
           result.completed &&
@@ -222,19 +223,22 @@ export function Rehearsal({
     setHeld(false)
     setArmed(true)
     const audio = mic.current
-    pending.current = window.setTimeout(() => {
-      if (gate !== evidence.current || mic.current !== audio) return
-      clearTimer()
-      if (!gate.commit(performance.now(), safe())) return
-      evidence.current = gate.advance(
-        nextWords,
-        wordsOf(slides[index + 2]?.text ?? ""),
-      )
-      confirmed.current = -1
-      setCursor(-1)
-      setReady(-1)
-      setIndex(index + 1)
-    }, policy.delay + 5)
+    pending.current = window.setTimeout(
+      () => {
+        if (gate !== evidence.current || mic.current !== audio) return
+        clearTimer()
+        if (!gate.commit(performance.now(), safe())) return
+        evidence.current = gate.advance(
+          nextWords,
+          wordsOf(slides[index + 2]?.text ?? ""),
+        )
+        confirmed.current = -1
+        setCursor(-1)
+        setReady(-1)
+        setIndex(index + 1)
+      },
+      gate.remaining(performance.now()) + 5,
+    )
   }
   useLayoutEffect(() => {
     sharingNow.current = audience === "live"
@@ -242,7 +246,7 @@ export function Rehearsal({
     preloaded.current = false
     const controller = new AbortController()
     if (!scripted && mic.current) pause()
-    if (!permitted && pending.current !== undefined) cancelAdvance()
+    if (!permitted && evidence.current.previewing) cancelAdvance()
     if (permitted) {
       frames
         .request(slides[index + 1].page, false, controller.signal)
@@ -557,8 +561,12 @@ export function Rehearsal({
         </div>
       )}
       {armed && (
-        <button className="advance-warning" onClick={cancelAdvance}>
-          Next slide in 1.5 s · Cancel
+        <button
+          style={{ animationDuration: policy.delay + "ms" }}
+          className="advance-warning"
+          onClick={cancelAdvance}
+        >
+          Next slide · Cancel
         </button>
       )}
       <div className="practice-bar bottom">

@@ -30,7 +30,8 @@ for (let i = 0; i < 100; i++) {
     gate.update(ending + " some other section", false)
   } else gate.update(ending, true)
   gate.evaluate(500, true)
-  assert.equal(gate.commit(500 + policy.delay - 1, true), false)
+  const startWarning = i % 2 ? 200 : 500
+  assert.equal(gate.commit(startWarning + policy.delay - 1, true), false)
   eligible += Number(gate.commit(500 + policy.delay, true))
   assert.equal(gate.commit(500 + policy.delay + 1, true), false)
   if (i % 2) {
@@ -82,3 +83,40 @@ for (const reason of [
   assert.equal(gate.commit(2000, reason !== "disconnect"), false, reason)
 }
 console.log({ eligible, unexpected })
+
+// The warning runs while the decoder confirms the boundary. A candidate
+// by itself cannot authorize a cut, even after the full preview interval.
+const script = vocabulary.slice(0, 12)
+const ending = script.join(" ")
+const opening = ["gather", "materials", "before", "you", "start"]
+for (const suffix of [
+  "",
+  " gather",
+  " gather elsewhere",
+  " different materials",
+  " gather m",
+]) {
+  const gate = new Evidence(script, opening)
+  gate.update(ending, false)
+  gate.evaluate(10, true)
+  assert.equal(gate.previewing, true)
+  gate.update(ending + suffix, false)
+  gate.evaluate(800, true)
+  assert.equal(gate.commit(2000, true), false, suffix)
+}
+for (const action of ["cancel", "commit", "revise", "disconnect"]) {
+  const gate = new Evidence(script, opening)
+  gate.update(ending, false)
+  gate.evaluate(10, true)
+  if (action === "cancel") gate.cancel()
+  gate.update(ending + " gather", false)
+  gate.evaluate(310, true)
+  gate.update(ending + " gather mater", false)
+  gate.evaluate(500, true)
+  assert.equal(gate.commit(10 + policy.delay - 1, true), false)
+  if (action === "revise") gate.update(ending + " gather everyone", false)
+  assert.equal(
+    gate.commit(10 + policy.delay, action !== "disconnect"),
+    action === "commit",
+  )
+}

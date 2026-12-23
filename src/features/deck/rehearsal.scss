@@ -198,7 +198,8 @@
   left: 0;
   height: 4px;
   background: #92632a;
-  animation: advance-time 1.5s linear forwards;
+  animation: advance-time linear forwards;
+  animation-duration: inherit;
 }
 @keyframes advance-time {
   from {

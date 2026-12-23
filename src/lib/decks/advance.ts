@@ -1,6 +1,6 @@
 // Only confirmed decoder output counts. For continuous speech, require a
 // stable ending AND independent evidence that the next note has begun.
-export const policy = { minimum: 8, coverage: 0.8, ending: 4, delay: 1500 }
+export const policy = { minimum: 8, coverage: 0.8, ending: 4, delay: 600 }
 
 function same(a: string, b: string) {
   if (a === b) return true
@@ -86,6 +86,14 @@ export class Evidence {
   private stable = 0
   private boundary = 0
   private deadline = 0
+  private previewCut = -1
+  private previewStart = 0
+  get previewing() {
+    return this.previewCut >= 0 && !this.blocked
+  }
+  remaining(now: number) {
+    return Math.max(0, this.deadline - now)
+  }
   private blocked = false
   private start = 0
   constructor(words: string[], next: string[] = []) {
@@ -149,11 +157,12 @@ export class Evidence {
     const remaining = this.words.slice(this.start)
     const match = align(remaining, heard)
     const confirmed = align(remaining, heard.slice(0, this.stable))
-    const ending =
+    const enough = (confirmed: ReturnType<typeof align>) =>
       this.words.length >= policy.minimum &&
       confirmed.at + this.start === this.words.length &&
       confirmed.count >= Math.ceil(policy.coverage * this.words.length) &&
       confirmed.tail >= policy.ending
+    const ending = enough(confirmed)
     const cut = confirmed.end
     const completed = cut === heard.length && cut === this.finals.length
     const opening = align(
@@ -161,6 +170,41 @@ export class Evidence {
       heard.slice(0, Math.min(this.stable, cut + 8)),
       cut,
     )
+    // Confirm a distinctive opening before waiting for a third complete
+    // word. Require a stable first word and agreement with the next prefix,
+    // or a long second word with corroborating sounds from the first.
+    const [first = "", second = ""] = this.next
+    const after = heard.slice(cut, cut + 3)
+    const firstMatch =
+      first.length >= 5 &&
+      after[0] === first &&
+      this.stable > cut &&
+      !!after[1] &&
+      second.startsWith(after[1]) &&
+      (after[1].length >= 2 || /^[^aeiou]{3,}$/.test(second))
+    const secondMatch =
+      first.length >= 4 &&
+      second.length >= 8 &&
+      [1, 2].some(i => {
+        const lead = after.slice(0, i).join("")
+        const fragment = after[i] ?? ""
+        if (this.stable < cut + i || !second.startsWith(fragment)) return false
+        // A split first word needs a substantial overlap in both words.
+        if (i === 2)
+          return (
+            lead.endsWith(first.slice(-4)) &&
+            Math.abs(lead.length - first.length) <= 1 &&
+            fragment.length >= 7
+          )
+        return (
+          fragment === second &&
+          (lead === first ||
+            lead.endsWith(first.slice(-3)) ||
+            (lead.length >= 4 &&
+              Math.abs(lead.length - first.length) <= 1 &&
+              lead.startsWith(first.slice(0, 2))))
+        )
+      })
     const crossing =
       opening.first >= 0 &&
       opening.first <= 1 &&
@@ -168,22 +212,31 @@ export class Evidence {
       opening.count >= 2 &&
       opening.end - cut <= opening.count + 3
     return {
+      preview: enough(match) && heard.length - match.end <= 8 ? match.end : -1,
       completed,
       cursor: this.start + match.at - 1,
       position: this.start + confirmed.at - 1,
       cut,
-      eligible: ending && (completed || crossing),
+      eligible: ending && (completed || crossing || firstMatch || secondMatch),
     }
   }
   evaluate(now: number, ready: boolean) {
     const result = this.inspect()
+    // Overlap the presenter's cancellation window with decoder confirmation.
+    // A tentative match only starts the warning. It cannot schedule a move.
+    const preview = ready && !this.blocked ? result.preview : -1
+    if (preview !== this.previewCut) {
+      this.previewCut = preview
+      this.previewStart = now
+    }
     if (!ready || !result.eligible || this.blocked) {
       if (this.armed) this.cancel()
       return result
     }
     if (!this.armed) {
       this.boundary = result.cut
-      this.deadline = now + policy.delay
+      this.deadline =
+        (result.cut === preview ? this.previewStart : now) + policy.delay
     } else if (result.cut !== this.boundary) this.cancel()
     return result
   }

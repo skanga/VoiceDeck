@@ -106,3 +106,13 @@ python tests/decks/continuous.py http://localhost:4173/ deck.pptx continuous.wav
 ```
 
 Firefox feeds the worklet audio to the decoder at playback speed. Each automatic move must match the expected notes and audience pixels. The test checks for a single capture, no stream resets, last-slide hold and blanking on End. Times are milliseconds from the first audio buffer. Compare them with recorded slide boundaries to measure lag.
+
+### Stock Firefox latency
+
+Install Selenium 4 and geckodriver with Firefox. Optionally set `FIREFOX_BIN` and `GECKODRIVER` to their executable paths. Provide the same continuous WAV and the end time in milliseconds of each slide’s final spoken word except the last slide. For a three-slide fixture you might run
+
+```sh
+python tests/decks/latency.py http://localhost:4173/ deck.pptx continuous.wav 8044 14428
+```
+
+The test paces buffers at their end timestamps and records the first **Live** acknowledgement for each new slide in the presenter window. It compares both canvases and checks that every measured delay is nonnegative and under 2,000 ms. Use stock Firefox for timing. The Playwright build can have substantially different WebAssembly throughput. Use multiple voices and negative trials before generalizing results.

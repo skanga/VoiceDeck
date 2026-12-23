@@ -38,9 +38,9 @@ Select **Rehearse** after reviewing the slides. For a paired PDF, confirm the ma
 
 ### Try speech-driven slide changes
 
-Select **Auto off** to turn automatic advancement on, then **Start**. Read straight through the notes. You can keep talking into the next slide. VoiceDeck waits for a finalized ending or a stable ending followed by words from the next note. It carries those words forward without restarting the microphone. A 1.5-second countdown appears when the recognizer confirms at least 80% of the words in order and the last four in sequence. Click the countdown to cancel. Pausing, seeking, unrelated speech after a finalized ending, manual navigation and losing the audience connection also cancel the change.
+Select **Auto off** to turn automatic advancement on, then **Start**. Read straight through the notes. You can keep talking into the next slide. VoiceDeck waits for a finalized ending or a stable ending followed by words from the next note. It carries those words forward without restarting the microphone. The **Next slide** warning starts as soon as the recognizer detects at least 80% of the words in order and the last four in sequence. You have at least 0.6 seconds to cancel while VoiceDeck checks the match. Click the warning to stay on the current slide. Pausing, seeking, unrelated speech after a finalized ending, manual navigation and losing the audience connection also cancel the change.
 
-This experimental option leaves the last slide, notes shorter than eight words and uncertain endings for manual navigation. The next slide may appear several seconds after you start its notes, especially if your browser decodes audio slower than real time. Use Page Down if recognition falls behind or misses technical terms. The prompt cursor alone cannot trigger a slide change.
+This experimental option leaves the last slide, notes shorter than eight words and uncertain endings for manual navigation. The target is under two seconds from your last word to the synchronized audience slide. Timing depends on browser speed and how clearly the next note starts. Use Page Down if recognition falls behind or misses technical terms. The prompt cursor alone cannot trigger a slide change.
 
 ### Present to an audience
 

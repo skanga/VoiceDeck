@@ -25,45 +25,7 @@ with sync_playwright() as pw:
     t.set_default_timeout(30000)
     errors = []
     t.on("pageerror", lambda e: errors.append(str(e)))
-    t.add_init_script("""(()=>{
- if(window.opener)return;window.results=[];window.starts=0;window.resets=0
- window.Worker=class extends Worker{
- constructor(...args){
- super(...args)
- if(String(args[0]).includes('decode.js'))window.decoder=this
- this.addEventListener('message',({data})=>{if(data.text)results.push({final:data.final,at:performance.now()})})
- }
- // Firefox headless lacks a hardware clock. Pace the actual worklet PCM at
- // its sample rate without touching recognition results or inserting breaks.
- postMessage(data,transfer){
- if(!data.samples){if(data.stop)resets++;return super.postMessage(data,transfer)}
- if(!this.time){this.time=window.begin=performance.now()}
- const delay=Math.max(0,this.time-performance.now())
- this.time+=1000*data.samples.length/data.rate
- setTimeout(()=>super.postMessage(data,transfer),delay)
- }
- }
- window.AudioContext=class extends OfflineAudioContext{
- constructor(){super(1,16000*window.seconds,16000)}
- async resume(){}
- async close(){}
- createMediaStreamSource(mic){
- const src=this.createBufferSource()
- const padded=this.createBuffer(1,this.length,this.sampleRate)
- padded.copyToChannel(mic.buffer.getChannelData(0),0)
- src.buffer=padded
- src.start()
- setTimeout(()=>this.startRendering(),100)
- return src
- }
- }
- navigator.mediaDevices.getUserMedia=async()=>{
- window.starts++
- const buffer=await new OfflineAudioContext(1,1,16000).decodeAudioData(await(await fetch(window.wav)).arrayBuffer())
- const track=window.track={readyState:"live",stop(){this.readyState="ended"}}
- return {buffer,getTracks:()=>[track],getAudioTracks:()=>[track]}
- }
- })()""")
+    t.add_init_script(path=Path(__file__).with_name("playback.js"))
     t.goto(url, timeout=90000)
     print(t.evaluate("navigator.userAgent"))
     t.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
