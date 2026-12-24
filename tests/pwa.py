@@ -17,7 +17,7 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
         page.goto(url)
         if cold:
             page.wait_for_function("navigator.serviceWorker.controller !== null")
-        page.get_by_text("Offline ready", exact=True).wait_for(timeout=240000)
+        page.get_by_text("Ready", exact=True).wait_for(timeout=240000)
         page.get_by_role("button", name="Startup").click()
         stats = page.locator("dialog[open]").inner_text()
         print(stats, flush=True)

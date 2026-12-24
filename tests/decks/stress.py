@@ -91,7 +91,7 @@ with contextlib.ExitStack() as stack:
     for i in range(args.cycles):
         if not i or not args.reuse:
             load(i)
-            until('document.body.innerText.includes("Offline ready")')
+            until('document.querySelector("header .status")?.textContent === "Ready"')
         if not i:
             print(js("navigator.userAgent"))
         js("""[...document.querySelectorAll("button")].find(

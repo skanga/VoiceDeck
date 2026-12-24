@@ -26,7 +26,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
             ),
         )
         page.goto(url, timeout=90000)
-        page.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+        page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
         page.wait_for_function("!!navigator.serviceWorker.controller")
         print(page.evaluate("navigator.userAgent"), "offline", offline, flush=True)
         if not offline:

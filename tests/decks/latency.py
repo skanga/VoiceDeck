@@ -75,7 +75,7 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
         )
         elem.click()
 
-    until('document.body.innerText.includes("Offline ready")')
+    until('document.querySelector("header .status")?.textContent === "Ready"')
     print("ready", js("return [...document.scripts].map(x=>x.src)"))
     click("Open presentation")
     b.find_element(By.CSS_SELECTOR, "input[type=file]").send_keys(file)

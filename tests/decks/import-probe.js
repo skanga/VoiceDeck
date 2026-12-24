@@ -19,7 +19,7 @@
     if (!response.ok) throw Error("Missing sample")
     const file = new File([await response.arrayBuffer()], "sample.pptx")
     await until(
-      () => document.body.innerText.includes("Offline ready"),
+      () => document.querySelector("header .status")?.textContent === "Ready",
       "speech",
     )
     await report("base")

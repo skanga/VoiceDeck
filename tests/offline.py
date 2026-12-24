@@ -73,7 +73,7 @@ def check(browser, url, audio):
         """)
     page.goto(url,timeout=90000)
     assert page.get_by_label("Speech engine").count() == 0
-    page.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+    page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
     print("Ready",page.evaluate("window.timings"),flush=True)
     assert page.evaluate("!window.fixture")
     assert len(page.workers) == 1

@@ -65,7 +65,7 @@ def run(pw, brand, revision, bundle, deck, clips):
             assert t.evaluate(
                 "bundle=>[...document.scripts].some(x=>x.src.endsWith(bundle))", bundle
             )
-            t.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+            t.get_by_text("Ready", exact=True).wait_for(timeout=180000)
             t.get_by_text("Open presentation", exact=True).click()
             t.locator("input[type=file]").set_input_files(
                 dict(

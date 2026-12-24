@@ -31,7 +31,7 @@ with ThreadingHTTPServer(
 
         def ready():
             t.goto(url)
-            t.get_by_text("Offline ready", exact=True).wait_for(timeout=120000)
+            t.locator("header .status.ready").wait_for(timeout=120000)
             t.wait_for_function("!!navigator.serviceWorker.controller")
 
         ready()

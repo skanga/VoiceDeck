@@ -25,7 +25,7 @@ with sync_playwright() as pw:
                     "navigator.mediaDevices.getUserMedia=()=>{window.requested=true;throw Error()}"
                 )
                 t.goto(url)
-                t.get_by_text("Offline ready", exact=True).wait_for(timeout=90000)
+                t.get_by_text("Ready", exact=True).wait_for(timeout=90000)
                 t.get_by_text("Open presentation", exact=True).click()
                 dialog = t.locator("dialog[open]")
                 btn = lambda name: dialog.get_by_role("button", name=name, exact=True)

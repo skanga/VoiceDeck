@@ -52,7 +52,7 @@ def check(firefox, profile, url):
     page.locator("textarea").fill(script)
     saved(page, script)
     page.wait_for_function("!!navigator.serviceWorker.controller", timeout=90000)
-    page.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+    page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
     page.context.close()
     print("Draft saved while editing", flush=True)
 

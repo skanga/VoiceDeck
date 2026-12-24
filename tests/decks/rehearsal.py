@@ -76,7 +76,7 @@ with sync_playwright() as pw:
  """)
     t.goto(url, timeout=90000)
     print(t.evaluate("navigator.userAgent"))
-    t.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+    t.get_by_text("Ready", exact=True).wait_for(timeout=180000)
     # Seed a standalone script after startup so the welcome screen stays open.
     record = """async seed=>new Promise((resolve,reject)=>{
  const req=indexedDB.open('voicedeck:script')

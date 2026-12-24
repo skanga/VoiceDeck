@@ -85,7 +85,7 @@ with sync_playwright() as pw:
     print("BRAND", brand, browser.version, mode, deck.stat().st_size)
     print("MEM checkpoint PSS_MiB JS_MiB backing_MiB documents nodes listeners")
     page.goto(url)
-    page.get_by_text("Offline ready", exact=True).wait_for()
+    page.get_by_text("Ready", exact=True).wait_for()
     if mode == "control":
         page.evaluate("""() => {
           const el = document.createElement('input')
@@ -121,7 +121,7 @@ with sync_playwright() as pw:
     for i in range(1, cycles + 1):
         if mode == "reload" and i > 1:
             page.reload()
-            page.get_by_text("Offline ready", exact=True).wait_for()
+            page.get_by_text("Ready", exact=True).wait_for()
         if mode == "direct":
             page.evaluate("""async () => {
               const wait=ms=>new Promise(r=>setTimeout(r,ms))

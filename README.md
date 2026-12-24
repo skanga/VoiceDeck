@@ -9,7 +9,7 @@ VoiceDeck is a browser-based presentation project for speakers who want to keep 
 ## Try the current build
 
 1. Open [VoiceDeck](https://skanga.github.io/VoiceDeck/) or start the local preview below. Choose **Add script**, paste an English script, then select **Done**.
-2. Wait for **Offline ready**. Select **Start**, allow microphone access and read aloud. Matched words dim as the script scrolls. Click a word to change your place.
+2. Wait for **Ready**. Select **Start**, allow microphone access and read aloud. Matched words dim as the script scrolls. Click a word to change your place.
 3. Use **Display settings** to change size, margins, brightness, reading line or mirroring. In **Fullscreen**, controls disappear after two seconds while listening. Move the pointer to reveal them. Escape exits fullscreen and keeps listening.
 4. Select **Stop** to release the microphone. On the next visit, choose **Resume** or the restart arrow.
 

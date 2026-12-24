@@ -54,7 +54,7 @@ def run(profile, pw, paths, suite):
         page = ctx.new_page()
         page.goto(url)
         page.wait_for_function("!!navigator.serviceWorker.controller", timeout=60000)
-        page.get_by_text("Offline ready", exact=True).wait_for(timeout=180000)
+        page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
         print(page.evaluate("navigator.userAgent"))
         ctx.close()
         server.shutdown()

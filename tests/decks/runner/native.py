@@ -69,7 +69,7 @@ class Native:
         )
         WebDriverWait(d, 180).until(
             lambda _: self.js(
-                "return document.body.textContent.includes('Offline ready')"
+                "return document.querySelector('header .status')?.textContent === 'Ready'"
             )
         )
         self.click("Open presentation")
