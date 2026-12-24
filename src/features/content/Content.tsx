@@ -193,21 +193,38 @@ export const Content = ({ openDeck }: { openDeck?: () => void }) => {
               <b key={i} style={{ height }} />
             ))}
           </div>
-          <h1>Start with your script</h1>
-          <p>Read aloud and the text will scroll with your voice.</p>
-          <button
-            title="Edit"
-            className="primary"
-            onClick={() => dispatch(toggleEdit())}
-          >
-            <i className="fa-solid fa-pen" />
-            Add text script
-          </button>
-          {openDeck && (
-            <button className="open-deck" onClick={openDeck}>
-              Open slide deck
+          <h1>
+            {openDeck
+              ? "Start with a text script or a slide deck"
+              : "Start with your script"}
+          </h1>
+          <p>
+            {openDeck
+              ? "VoiceDeck scrolls your script or speaker notes as you speak."
+              : "Read aloud and the text will scroll with your voice."}
+          </p>
+          <div className="welcome-actions">
+            <button
+              title="Edit"
+              className="primary"
+              onClick={() => dispatch(toggleEdit())}
+            >
+              <i className="fa-solid fa-pen" aria-hidden="true" />
+              Add text script
             </button>
-          )}
+            {openDeck && (
+              <button className="primary" onClick={openDeck}>
+                <i className="fa-solid fa-display" aria-hidden="true" />
+                Open slide deck
+              </button>
+            )}
+          </div>
+          <small className="welcome-privacy">
+            <i className="fa-solid fa-lock" aria-hidden="true" />
+            {openDeck
+              ? "Your files and text never leave your browser."
+              : "Your text never leaves your browser."}
+          </small>
         </section>
       ) : (
         <div

@@ -155,6 +155,38 @@ p {
   line-height: 1.55;
   margin: 14px 0 30px;
 }
+@media (max-height: 680px) {
+  .welcome {
+    padding-block: 16px;
+  }
+  .welcome .wave {
+    display: none;
+  }
+}
+.welcome h1,
+.welcome p {
+  text-wrap: balance;
+}
+.welcome-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 12px;
+  @media (max-width: 520px) {
+    grid-auto-flow: row;
+    width: min(100%, 280px);
+  }
+}
+.welcome-privacy {
+  margin-top: 22px;
+  color: #aebac4;
+  line-height: 1.5;
+  text-wrap: balance;
+  i {
+    margin-right: 8px;
+    font-size: 0.9em;
+  }
+}
 .welcome button {
   min-height: 48px;
   font-size: 16px;

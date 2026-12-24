@@ -63,7 +63,26 @@ def run(profile, pw, paths, suite):
     ) as ctx:
         page = ctx.new_page()
         page.goto(url)
-        page.get_by_text("Open slide deck", exact=True).click()
+        welcome = page.locator(".welcome")
+        welcome.get_by_role("button", name="Add text script").wait_for()
+        welcome.get_by_text(
+            "Your files and text never leave your browser.", exact=True
+        ).wait_for()
+        deck_button = welcome.get_by_role("button", name="Open slide deck")
+        deck_button.wait_for()
+        original = page.viewport_size
+        for width, height in [(320, 568), (390, 844), (1280, 720)]:
+            page.set_viewport_size({"width": width, "height": height})
+            page.evaluate("document.fonts.ready")
+            assert welcome.evaluate("""el => {
+                const [script, deck] = [...el.querySelectorAll('button')]
+                    .map(button => button.getBoundingClientRect())
+                const note = el.querySelector('small').getBoundingClientRect()
+                return el.scrollWidth <= el.clientWidth && note.bottom <= innerHeight &&
+                    (innerWidth <= 520 ? script.bottom < deck.top : script.right < deck.left)
+            }"""), width
+        page.set_viewport_size(original)
+        deck_button.click()
         for path in paths:
             verify(page, path, reference(path))
         if suite:
