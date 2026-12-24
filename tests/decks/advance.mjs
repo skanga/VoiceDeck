@@ -120,3 +120,77 @@ for (const action of ["cancel", "commit", "revise", "disconnect"]) {
     action === "commit",
   )
 }
+
+// M9. A skipped introduction leaves less than 80% coverage. Only a
+// corroborating opening can recover it. No pause or timer can do so alone.
+const current =
+  "before we start this morning review coastal erosion along the eastern shore near quiet water".split(
+    " ",
+  )
+const next =
+  "inspect materials collected during the previous winter season".split(" ")
+const skipped = current.slice(5).join(" ")
+function checkBoundary(spoken, continuation, expected, upcoming = next) {
+  const gate = new Evidence(current, upcoming)
+  gate.update(spoken, false)
+  gate.evaluate(10, true)
+  assert.equal(gate.armed, false)
+  gate.update(spoken + continuation, true)
+  gate.evaluate(900, true)
+  assert.equal(gate.commit(1600, true), expected, spoken + continuation)
+}
+checkBoundary(skipped, " inspect materials", true)
+checkBoundary(skipped, "", false)
+checkBoundary(skipped, " inspect unrelated", false)
+checkBoundary(skipped, " materials collected", false)
+checkBoundary(skipped, " one second please", false)
+checkBoundary(current.slice(-6).join(" "), " inspect materials", false)
+checkBoundary(current.slice(0, -1).join(" "), " inspect materials", false)
+checkBoundary(
+  skipped.replace("erosion", "erosion erosion sorry one moment"),
+  " inspect materials",
+  true,
+)
+checkBoundary(
+  current.slice(0, 8).join(" ") + " around that area near quiet water",
+  " inspect materials",
+  true,
+)
+checkBoundary(
+  current.slice(0, 8).join(" ") + " around that area near quiet water",
+  "",
+  false,
+)
+checkBoundary(current.join(" "), " inspect materials", true, [
+  "first",
+  "we",
+  "can",
+  "go",
+  "and",
+  ...next,
+])
+for (const revise of [true, false]) {
+  const gate = new Evidence(current, next)
+  gate.update(skipped + " insp", false)
+  gate.evaluate(0, true)
+  gate.update(skipped + " inspect", false)
+  gate.evaluate(100, true)
+  if (revise) gate.update(skipped + " instead", false)
+  assert.equal(gate.commit(800, true), !revise)
+}
+
+// A split opening needs corroboration from the following word. The
+// original thresholds still apply to a finalized ending without a crossing.
+for (const [suffix, expected] of [
+  [" in spect mat", true],
+  [" in spect unrelated", false],
+  [" in spect", false],
+  [" inspector materials", false],
+]) {
+  const gate = new Evidence(current, next)
+  gate.update(skipped + " in sp", false)
+  gate.evaluate(0, true)
+  gate.update(skipped + suffix, false)
+  gate.evaluate(700, true)
+  assert.equal(gate.commit(1400, true), expected, suffix)
+}

@@ -19,6 +19,7 @@ Keep every milestone independently testable. Protect unfinished presentation con
 | M6 Automatic advance | M3, M4 | Optional, measured voice-driven slide changes | P5–P7 |
 | M7 Release | M0–M6 | Verified Pages build and user guide | All gates |
 | M8 Import memory | M7 | Smaller static previews and renderer cleanup | 30 large imports per engine |
+| M9 Conversational speech | M6, M8 | Recover skipped openings, repeats, interruptions and partial paraphrases using the next note | Six consecutive synchronized advances in under two seconds each, none early |
 
 M2 PDF work can start against a fixture manifest while M1 is underway. M5 and M6 can proceed independently after M4. A manual-only release is acceptable if the voice gate fails and automatic advance is unavailable and clearly documented.
 

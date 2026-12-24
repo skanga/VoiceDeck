@@ -88,9 +88,13 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
     click("Auto off")
     js(code)
     js(
-        """ window.times=[];
+        """ window.times=[];window.moves=[];let previous=1;
  new MutationObserver(()=>{
  const n=parseInt(document.querySelector('[aria-label="Slide position"]')?.textContent)
+ if(n && n!==previous){
+   moves.push([n,performance.now()-window.begin])
+   previous=n
+ }
  if(n>1&&document.querySelector('.practice small[role=status]')?.textContent==='Live'&&!times[n])times[n]=Math.round(performance.now()-window.begin)
  }).observe(document.body,{subtree:true,childList:true,characterData:true})
  window.wav=arguments[0];window.seconds=arguments[1]""",
@@ -162,6 +166,12 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
         assert js(
             "return starts===1&&resets===0&&track.readyState==='live'&&results.some(r=>!r.final)"
         )
+    moves = js("return moves")
+    assert [m[0] for m in moves] == list(range(2, len(notes) + 1)), moves
+    if not restart:
+        for (slide, at), end in zip(moves, ends):
+            assert at >= end, f"Presenter advanced to slide {slide} early by {end-at} ms"
+            print("slide", slide, "presenter after", round(at - end), "ms")
     click("End presentation")
     b.switch_to.window(aud)
     until('document.querySelector("canvas").width===1')

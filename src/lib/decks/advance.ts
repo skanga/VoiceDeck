@@ -1,6 +1,14 @@
 // Only confirmed decoder output counts. For continuous speech, require a
 // stable ending AND independent evidence that the next note has begun.
-export const policy = { minimum: 8, coverage: 0.8, ending: 4, delay: 600 }
+export const policy = {
+  minimum: 8,
+  coverage: 0.8,
+  ending: 4,
+  delay: 600,
+  recoveryCoverage: 0.55,
+  recoveryEnding: 3,
+  recoveryMinimum: 7,
+}
 
 function same(a: string, b: string) {
   if (a === b) return true
@@ -39,6 +47,21 @@ function align(words: string[], heard: string[], start = 0) {
     first = -1
   for (let i = start; i < heard.length && at < words.length; i++) {
     let found = false
+    // Resynchronize after an omitted introduction only on two whole
+    // words. Prefer the earliest occurrence when a phrase repeats.
+    if (
+      !count &&
+      words.length >= 12 &&
+      heard[i].length >= 4 &&
+      heard[i + 1]?.length >= 4
+    ) {
+      for (let k = 0; k <= 8; k++) {
+        if (words[k] === heard[i] && words[k + 1] === heard[i + 1]) {
+          at = k
+          break
+        }
+      }
+    }
     for (let j = at; j < Math.min(at + 5, words.length); j++) {
       const word = words[j]
       let part = heard[i],
@@ -82,6 +105,7 @@ export class Evidence {
   private next: string[]
   private finals: string[] = []
   private partial: string[] = []
+  private previous: string[] = []
   private offset = 0
   private stable = 0
   private boundary = 0
@@ -124,6 +148,9 @@ export class Evidence {
     gate.partial = this.partial.slice(
       Math.max(0, this.boundary - this.finals.length),
     )
+    gate.previous = this.previous.slice(
+      Math.max(0, this.boundary - this.finals.length),
+    )
     gate.stable = Math.max(0, this.stable - this.boundary)
     return gate
   }
@@ -134,6 +161,7 @@ export class Evidence {
       this.cancel()
       return
     }
+    this.previous = final ? [] : this.partial
     if (final) {
       this.finals.push(...tokens)
       this.offset = 0
@@ -162,6 +190,18 @@ export class Evidence {
       confirmed.at + this.start === this.words.length &&
       confirmed.count >= Math.ceil(policy.coverage * this.words.length) &&
       confirmed.tail >= policy.ending
+    // Recovery requires independent next-slide evidence. A pause alone
+    // must never promote a weak ending or a skipped sentence.
+    const recoverable = (m: ReturnType<typeof align>) =>
+      this.words.length >= policy.minimum &&
+      m.at + this.start === this.words.length &&
+      m.count >=
+        Math.max(
+          policy.recoveryMinimum,
+          Math.ceil(this.words.length * policy.recoveryCoverage),
+        ) &&
+      m.tail >= policy.recoveryEnding &&
+      m.anchor
     const ending = enough(confirmed)
     const cut = confirmed.end
     const completed = cut === heard.length && cut === this.finals.length
@@ -211,13 +251,56 @@ export class Evidence {
       opening.anchor &&
       opening.count >= 2 &&
       opening.end - cut <= opening.count + 3
+    const lead = after[0] ?? ""
+    const prior = this.previous[cut - this.finals.length] ?? ""
+    // A distinctive first word can finish across two decoder updates.
+    const growing =
+      first.length >= 5 &&
+      lead === first &&
+      !this.words.includes(first) &&
+      prior.length >= 3 &&
+      prior.length < first.length &&
+      first.startsWith(prior) &&
+      after.length === 1
+    const splitLead =
+      first.length >= 5 &&
+      !!after[1] &&
+      lead + after[1] === first &&
+      this.stable > cut &&
+      (after[2]?.length ?? 0) >= 3 &&
+      second.startsWith(after[2])
+    const skippedOpening =
+      ending &&
+      this.stable > cut &&
+      !!after[1] &&
+      after[1].length >= 4 &&
+      this.next
+        .slice(1, 9)
+        .some(
+          (word, i) =>
+            word === lead &&
+            word.length >= 4 &&
+            this.next[i + 2]?.startsWith(after[1]) &&
+            !this.words.includes(this.next[i + 2]),
+        )
+    const corroborated =
+      firstMatch ||
+      secondMatch ||
+      splitLead ||
+      growing ||
+      (crossing && opening.first === 0 && after[0] === first)
     return {
-      preview: enough(match) && heard.length - match.end <= 8 ? match.end : -1,
+      preview:
+        (enough(match) || recoverable(match)) && heard.length - match.end <= 8
+          ? match.end
+          : -1,
       completed,
       cursor: this.start + match.at - 1,
       position: this.start + confirmed.at - 1,
       cut,
-      eligible: ending && (completed || crossing || firstMatch || secondMatch),
+      eligible:
+        (ending && (completed || crossing || skippedOpening)) ||
+        ((ending || recoverable(confirmed)) && corroborated),
     }
   }
   evaluate(now: number, ready: boolean) {

@@ -78,7 +78,7 @@ Speech recognition currently supports English. Auto-advance is experimental and 
 
 ## Conversational speech regression
 
-**The six-advance acceptance test failed.** Stock Firefox ESR 153.8.0 on Linux ran the live build with a private seven-slide PPTX. A single conversational synthetic voice supplied 16 kHz mono audio through the microphone test adapter. The application ran its normal audio worklet, local recognizer and matching policy. This test covers a self-interruption, not a second person talking over the presenter.
+**Baseline before M9 (65fc9e2).** The six-advance acceptance test failed. Stock Firefox ESR 153.8.0 on Linux ran the live build with a private seven-slide PPTX. A single conversational synthetic voice supplied 16 kHz mono audio through the microphone test adapter. The application ran its normal audio worklet, local recognizer and matching policy. This test covers a self-interruption, not a second person talking over the presenter.
 
 In a single uninterrupted run with roughly 0.4 seconds between notes, stock Firefox stayed on slide one through the entire recording. The audience matched the first slide at the beginning and end and blanked on exit. No transition succeeded. The later boundaries were never reached in that run.
 
@@ -97,6 +97,12 @@ Two of six transitions passed. The audience image matched the slide canvas on al
 
 A separate control with the earlier scripted synthetic recordings passed all six transitions in 1.214, 1.349, 1.531, 1.375, 1.152 and 1.206 seconds. The control used a different voice, so it establishes that the test setup can pass without isolating which speech changes caused the misses.
 
-The [advance policy](../src/lib/decks/advance.ts) requires 80% confirmed coverage and a four-word ending match. On slide two, only 12 of 17 words remained after the omission. Even perfect recognition of those words cannot reach the 14 required. On slides three and six the decoder also missed or substituted technical terms. The test cannot isolate the effect of delivery from recognition errors.
+The original advance policy required 80% confirmed coverage and a four-word ending match. On slide two, only 12 of 17 words remained after the omission. Even perfect recognition of those words cannot reach the 14 required. On slides three and six the decoder also missed or substituted technical terms. The test cannot isolate the effect of delivery from recognition errors.
 
 For follow-up, compare the same speaker reading verbatim and conversationally. Include a negative test where unrelated speech resembles the next slide. Measure false advances before changing coverage or ending requirements. Keep the deck, speech and transcripts private.
+
+### M9 continuous recovery
+
+The [matching policy](../src/lib/decks/advance.ts) keeps the strict ending rule when the speaker stops. During continuous speech it can also use a matching next opening to confirm a partial paraphrase or skipped passage. Recovery needs at least seven matched words, 55% ordered coverage and the last three words in sequence. It can recognize an opening split across decoder tokens, a distinctive word completing across successive hypotheses, or a phrase after a skipped introduction. These are word matches. Fully rewording the ending can still leave the presenter on the same slide.
+
+Run the [stock Firefox latency check](../tests/decks/latency.py) with one continuous recording and an independent millisecond timestamp for each note ending. The private seven-slide regression uses 8442, 14649, 23646, 36009, 44211 and 53430 ms. Reuse those values only with the original short-gap recording. The test rejects any presenter move before its corresponding ending, an unexpected slide order, an audience delay of two seconds or more, mismatched slide pixels, audience text or failure to blank on End. Always include negative cases in the [policy tests](../tests/decks/advance.mjs). A single synthetic speaker cannot establish a false-advance rate for live presentations.
