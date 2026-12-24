@@ -106,3 +106,16 @@ For follow-up, compare the same speaker reading verbatim and conversationally. I
 The [matching policy](../src/lib/decks/advance.ts) keeps the strict ending rule when the speaker stops. During continuous speech it can also use a matching next opening to confirm a partial paraphrase or skipped passage. Recovery needs at least seven matched words, 55% ordered coverage and the last three words in sequence. It can recognize an opening split across decoder tokens, a distinctive word completing across successive hypotheses, or a phrase after a skipped introduction. These are word matches. Fully rewording the ending can still leave the presenter on the same slide.
 
 Run the [stock Firefox latency check](../tests/decks/latency.py) with one continuous recording and an independent millisecond timestamp for each note ending. The private seven-slide regression uses 8442, 14649, 23646, 36009, 44211 and 53430 ms. Reuse those values only with the original short-gap recording. The test rejects any presenter move before its corresponding ending, an unexpected slide order, an audience delay of two seconds or more, mismatched slide pixels, audience text or failure to blank on End. Always include negative cases in the [policy tests](../tests/decks/advance.mjs). A single synthetic speaker cannot establish a false-advance rate for live presentations.
+
+**Live verification of [M9](https://github.com/skanga/VoiceDeck/actions/runs/51474985758)** used stock Firefox ESR 153.8.0 on Linux after checking the Pages revision. The same short-gap conversational recording that previously stalled on slide one passed all six transitions with one continuous capture and no manual moves. Times below are milliseconds after the annotated end of each note.
+
+| Transition | Presenter changed | Audience acknowledged |
+| --- | ---: | ---: |
+| 1 → 2 | 1322 | 1354 |
+| 2 → 3 | 1514 | 1542 |
+| 3 → 4 | 1498 | 1541 |
+| 4 → 5 | 1535 | 1580 |
+| 5 → 6 | 1390 | 1443 |
+| 6 → 7 | 1775 | 1806 |
+
+No presenter move was early. All seven audience canvases matched the corresponding presenter slides, with no notes or controls in the audience window. Slide seven held and End blanked the audience. The separate local restart regression passed all six advances with a maximum of 1509 ms.
