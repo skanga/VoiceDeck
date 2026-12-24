@@ -6,7 +6,7 @@ Milestones are listed newest first. They describe capability changes. The releas
 
 ## Presenter defaults
 
-Choose **Present** to practice privately or share slides. **Auto on** is the default for new and resumed presentations. Listening and sharing still start separately.
+Choose **Present** to practice privately or share slides. **Auto on** is the default for new and resumed presentations. Present opens and shows the audience slide. Rehearse keeps it private. Both start listening when notes are available.
 
 ## Safari canvas capture
 

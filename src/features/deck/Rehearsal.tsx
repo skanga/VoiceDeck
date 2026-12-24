@@ -3,6 +3,8 @@ import type { Reading } from "../../lib/decks/saved"
 import { AudienceLink, type AudienceState } from "./AudienceLink"
 import {
   useCallback,
+  useImperativeHandle,
+  type RefObject,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -18,6 +20,7 @@ import "./rehearsal.scss"
 
 type Slide = { source: number; page: number; text: string; failed: boolean }
 type Props = {
+  launch: RefObject<((share: boolean) => void) | null>
   initial: Reading
   progress: (reading: Reading) => void
   storageWarning: string
@@ -95,6 +98,7 @@ function Timer() {
 }
 
 export function Rehearsal({
+  launch,
   slides,
   frames,
   selected,
@@ -124,7 +128,21 @@ export function Rehearsal({
     },
     [link],
   )
-  useLayoutEffect(() => link.end, [link])
+  const firstFrame = useRef(false)
+  useLayoutEffect(() => link.close, [link])
+  useLayoutEffect(() => {
+    if (audience === "blocked" || audience === "disconnected")
+      firstFrame.current = false
+    if (
+      firstFrame.current &&
+      audience === "blank" &&
+      ready === slide.page &&
+      visual.current
+    ) {
+      firstFrame.current = false
+      link.show(visual.current)
+    }
+  }, [audience, ready, slide.page, link])
   const sharing = audience === "live" || audience === "sending"
   const disconnected = audience === "blocked" || audience === "disconnected"
   const [retry, setRetry] = useState(0)
@@ -278,9 +296,18 @@ export function Rehearsal({
     setStatus(message ? "Retry" : "Resume")
     setError(message)
   }
+  useImperativeHandle(launch, () => (share: boolean) => {
+    if (scripted) startListening()
+    if (share) {
+      firstFrame.current = true
+      link.open()
+    }
+  })
   function toggle() {
     if (mic.current) return pause()
-    if (!enabled) return
+    if (enabled) startListening()
+  }
+  function startListening() {
     setError("")
     setStatus("Starting…")
     const audio = new OfflineRecognizer(

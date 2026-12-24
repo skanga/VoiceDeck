@@ -36,16 +36,22 @@ with sync_playwright() as pw:
     t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
-    t.get_by_text("Present", exact=True).click()
+    t.evaluate(
+        "([wav,seconds])=>{window.wav=wav;window.seconds=seconds}",
+        [
+            "data:audio/wav;base64,"
+            + base64.b64encode(Path(recording).read_bytes()).decode(),
+            int(duration) + 6,
+        ],
+    )
+    with t.expect_popup() as popup:
+        t.get_by_text("Present", exact=True).click()
+    a = popup.value
     stage = t.locator(".practice")
     button = lambda name: stage.get_by_role("button", name=name, exact=True)
     box = stage.locator(".reading")
     box.wait_for()
 
-    with t.expect_popup() as popup:
-        button("Open audience window").click()
-    a = popup.value
-    button("Show slides").click()
     assert button("Auto on").get_attribute("aria-pressed") == "true"
 
     def verify(i):
@@ -59,15 +65,6 @@ with sync_playwright() as pw:
         )
 
     verify(0)
-    t.evaluate(
-        "([wav,seconds])=>{window.wav=wav;window.seconds=seconds}",
-        [
-            "data:audio/wav;base64,"
-            + base64.b64encode(Path(recording).read_bytes()).decode(),
-            int(duration) + 6,
-        ],
-    )
-    button("Start").click()
     button("Pause").wait_for()
     for i in range(1, len(notes)):
         t.wait_for_function(
@@ -93,8 +90,8 @@ with sync_playwright() as pw:
     assert t.evaluate(
         "starts===1&&resets===0&&track.readyState==='live'&&results.some(r=>!r.final)"
     )
-    button("End presentation").click()
-    a.locator('canvas[width="1"]').wait_for()
+    with a.expect_event("close"):
+        button("End presentation").click()
     assert not errors, errors
-    print("Last slide held, audience blanked, no audio restarts")
+    print("Last slide held, audience closed, no audio restarts")
     b.close()

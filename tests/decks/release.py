@@ -25,6 +25,13 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
                 calls.append((r.method, r.url)) if r.url.startswith("http") else None
             ),
         )
+        page.add_init_script("""if (!window.opener) {
+            window.requests=0;
+            navigator.mediaDevices.getUserMedia=async()=>{
+              window.requests++;
+              throw new DOMException("Denied","NotAllowedError")
+            }
+        }""")
         page.goto(url, timeout=90000)
         page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
         page.wait_for_function("!!navigator.serviceWorker.controller")
@@ -50,22 +57,25 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
             button("Save on this device").click()
             button("Prepare offline").click()
             dialog.get_by_text("Presentation ready offline").wait_for(timeout=120000)
-        button("Present").click()
+        assert page.evaluate("requests===0")
+        button("Rehearse").click()
+        button("Retry").wait_for()
+        assert len(ctx.pages) == 1 and page.evaluate("requests===1")
+        button("‹ Review").click()
+        with page.expect_popup() as pop:
+            button("Present").click()
+        audience = pop.value
+        button("Retry").wait_for()
+        assert page.evaluate("requests===2")
         assert button("Auto on").get_attribute("aria-pressed") == "true"
         button("Auto on").click()
         assert button("Auto off").get_attribute("aria-pressed") == "false"
         button("Auto off").click()
         button("Auto on").wait_for()
-        button("Start").wait_for()
-        assert len(ctx.pages) == 1
-        with page.expect_popup() as pop:
-            button("Open audience window").click()
-        audience = pop.value
-        button("Show slides").click()
         page.get_by_text("Live", exact=True).wait_for()
         assert page.evaluate(
             "!!document.activeElement.closest('.practice')"
-        ), "Presenter lost keyboard focus after Show slides"
+        ), "Presenter lost keyboard focus after Present"
         if offline:
             page.evaluate("""()=>{
               window.cuts=[]
@@ -105,8 +115,8 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
                 statistics.median(cuts),
                 flush=True,
             )
-        button("End presentation").click()
-        audience.locator('canvas[width="1"]').wait_for()
+        with audience.expect_event("close"):
+            button("End presentation").click()
         if offline:
             page.once("dialog", lambda d: d.accept())
             button("Clear saved deck").click()
@@ -118,6 +128,28 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
                 r.onsuccess=()=>resolve(r.result===0);r.onerror=reject;db.result.close()}
               db.onerror=reject
             })""")
+            # Launch on a different slide with no notes and a blocked popup.
+            button("Next slide").click()
+            button("Edit notes").click()
+            dialog.get_by_label("Slide notes", exact=True).fill("")
+            button("Done").click()
+            page.evaluate("window.realOpen=window.open;window.open=()=>null")
+            button("Present").click()
+            button("Retry audience").wait_for()
+            dialog.locator(".hold").wait_for()
+            assert button("Start").is_disabled()
+            assert page.evaluate("requests===2")
+            page.evaluate("()=>{window.open=window.realOpen}")
+            with page.expect_popup() as retry:
+                button("Retry audience").click()
+            button("Show slides").wait_for()
+            retry.value.locator('canvas[width="1"]').wait_for()
+            button("Show slides").click()
+            page.get_by_text("Live", exact=True).wait_for()
+            assert retry.value.evaluate("document.querySelector('canvas').toDataURL()") == refs[2]
+            with retry.value.expect_event("close"):
+                button("End presentation").click()
+            assert page.evaluate("requests===2")
         assert all(m == "GET" and u.startswith(url.split("?")[0]) for m, u in calls)
         assert not errors, errors
         ctx.close()

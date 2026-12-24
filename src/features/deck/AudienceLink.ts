@@ -12,7 +12,8 @@ export type AudienceState =
 function capture(canvas: HTMLCanvasElement) {
   const { width, height } = canvas
   try {
-    return canvas.getContext("2d")!.getImageData(0, 0, width, height).data.buffer
+    return canvas.getContext("2d")!.getImageData(0, 0, width, height).data
+      .buffer
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "InvalidStateError"))
       throw error
@@ -43,16 +44,22 @@ export class AudienceLink {
 
   open = () => {
     this.end()
-    const popup = window.open(
-      this.url.href,
-      "_blank",
-      "popup,width=1152,height=648",
-    )
-    if (!popup) {
+    let popup: Window | null
+    try {
+      popup = window.open(
+        this.url.href,
+        "_blank",
+        "popup,width=1152,height=648",
+      )
+    } catch {
+      popup = null
+    }
+    if (!popup || popup.closed) {
       this.report("blocked")
       return
     }
     this.popup = popup
+    window.focus()
     this.report("connecting")
     this.lastReply = performance.now()
     window.addEventListener("message", this.hello)
@@ -143,6 +150,21 @@ export class AudienceLink {
   private lost() {
     this.end()
     this.report("disconnected")
+  }
+  close = () => {
+    const popup = this.popup
+    this.end()
+    if (!popup || popup.closed) return
+    try {
+      // Leave a window alone if the user navigated it away from VoiceDeck.
+      if (
+        popup.location.href === this.url.href ||
+        popup.location.href === "about:blank"
+      )
+        popup.close()
+    } catch {
+      // The popup has navigated to a different origin.
+    }
   }
   end = () => {
     clearInterval(this.tick)

@@ -62,7 +62,9 @@ with sync_playwright() as pw:
                         .text_content()
                         .startswith("One two three")
                     )
-                btn("Present").click()
+                assert not t.evaluate("!!window.requested")
+                btn("Rehearse").click()
+                btn("Retry").wait_for()
                 dialog.locator(".reading").wait_for()
                 if not offline:
                     dialog.locator("[data-word]").nth(4).click()
@@ -75,7 +77,7 @@ with sync_playwright() as pw:
                         "e=>e.style.transform==='scaleX(-1)'"
                     )
                     assert (
-                        not t.evaluate("!!window.requested")
+                        t.evaluate("!!window.requested")
                         and len(ctx.pages) == 1
                         and dialog.locator("output").inner_text() == "0:00"
                     )

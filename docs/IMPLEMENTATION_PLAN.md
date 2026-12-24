@@ -2,7 +2,7 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Implementation status** — M0 through M9 shipped. Automatic advancement starts on in presenter view. Microphone access still requires **Start**. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md#m9-browser-results) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
+**Implementation status** — M0 through M9 shipped. Automatic advancement starts on in presenter view. Present and Rehearse request microphone access for scripted slides. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md#m9-browser-results) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
 
 ## Delivery sequence
 

@@ -53,7 +53,7 @@ class Native:
             )
         )
 
-    def setup(self, site, revision, bundle, deck, speech):
+    def setup(self, site, revision, bundle, deck):
         d = self.driver
         print("Browser", self.brand, d.capabilities["browserVersion"], flush=True)
         d.get(site + "revision.txt?v=" + revision)
@@ -87,7 +87,9 @@ class Native:
                 "return !!document.querySelector('.frame[data-state=ready]')"
             )
         )
-        self.click("Present")
+
+    def launch(self, private):
+        d = self.driver
         presenter = d.current_window_handle
         self.js("""
         window.trace=[];
@@ -104,13 +106,13 @@ class Native:
           try{return read.apply(this,args)}catch(e){trace.push(["read",e.name,this.canvas.width,this.canvas.height,this.canvas.isConnected]);throw e}
         }
         """)
-        self.click("Open audience window")
+        self.click("Rehearse" if private else "Present")
+        if private:
+            self.wait(lambda _: self.js("return !!document.querySelector('.practice .reading')"))
+            assert len(d.window_handles) == 1
+            return
         self.wait(lambda _: len(d.window_handles) == 2)
         d.switch_to.window(presenter)
-        import time
-
-        time.sleep(2.5)
-        self.click("Show slides")
         try:
             self.live()
         finally:
@@ -126,14 +128,6 @@ class Native:
                 flush=True,
             )
         self.js("outputWindow.addEventListener('error',()=>window.errorsSeen++)")
-        if not speech:
-            return
-        self.wait(
-            lambda _: self.js(
-                """return document.querySelector('.practice .bottom button[aria-pressed=true]')?.textContent === 'Auto on'"""
-            )
-        )
-        self.live()
 
     def next_slide(self):
         self.js("""document.querySelector('[aria-label="Next slide"]').click()""")
@@ -177,10 +171,8 @@ class Native:
             print("Audience mismatch", result, flush=True)
             raise AssertionError("Audience pixels or privacy check failed")
 
-    def blank(self):
-        self.wait(
-            lambda _: self.js(
-                "return outputWindow.document.querySelector('canvas')?.width===1"
-            )
-        )
+    def finished(self, private):
+        if not private:
+            self.wait(lambda _: self.js("return outputWindow.closed"))
+        assert len(self.driver.window_handles) == 1
         assert self.js("return errorsSeen===0")

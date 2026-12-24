@@ -61,16 +61,15 @@ with sync_playwright() as pw:
     t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
-    t.get_by_text("Present", exact=True).click()
+    t.evaluate("url=>{window.wav=url}", speech(0))
+    with t.expect_popup() as popup:
+        t.get_by_text("Present", exact=True).click()
+    a = popup.value
     stage = t.locator(".practice")
     button = lambda name: stage.get_by_role("button", name=name, exact=True)
     box = stage.locator(".reading")
     box.wait_for()
 
-    with t.expect_popup() as popup:
-        button("Open audience window").click()
-    a = popup.value
-    button("Show slides").click()
     assert button("Auto on").get_attribute("aria-pressed") == "true"
 
     def verify(i):
@@ -86,8 +85,9 @@ with sync_playwright() as pw:
     verify(0)
     advances = 0
     for i, note in enumerate(notes):
-        t.evaluate("url=>{window.wav=url;results.length=0}", speech(i))
-        t.keyboard.press("Space")
+        if i:
+            t.evaluate("url=>{window.wav=url;results.length=0}", speech(i))
+            t.keyboard.press("Space")
         button("Pause").wait_for()
         t.wait_for_function("results.some(r=>r.final)", timeout=120000)
         assert t.evaluate("results.some(r=>!r.final)")
@@ -112,8 +112,8 @@ with sync_playwright() as pw:
             button("Next slide").click()
             verify(i + 1)
     print(advances, "automatic changes of", len(notes) - 1)
-    button("End presentation").click()
-    a.locator('canvas[width="1"]').wait_for()
+    with a.expect_event("close"):
+        button("End presentation").click()
     assert not errors, errors
     b.close()
     assert advances == len(notes) - 1, "Missed one or more slide endings"

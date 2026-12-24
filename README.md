@@ -28,7 +28,14 @@ Choose **Open slide deck** and drop in your files. If you already have a script 
 
 ### Present and advance slides
 
-Select **Present** to open the presenter view. Choose **Start** when you want VoiceDeck to listen. The underline follows your place in the notes. Click a word to reposition, use **Space** to pause or resume listening, and press **Page Up** or **Page Down** to change slides.
+Choose a starting slide in the preview, then select one of two modes.
+
+- **Present** opens a separate **VoiceDeck Audience** window and shows the selected slide immediately. Allow popups if prompted.
+- **Rehearse** keeps the slides and notes in your window so you can practice privately. Select **‹ Review** to return to the deck.
+
+Both modes start listening when the slide has notes. Allow microphone access when prompted. If access is denied, use the arrow keys to navigate and select **Retry** when ready. A slide without notes uses manual navigation.
+
+The underline follows your place in the notes. Click a word to reposition, use **Space** to pause or resume listening, and press **Page Up** or **Page Down** to change slides.
 
 **Auto on** is the default each time you enter presenter view. Select it to switch to manual slide changes. With Auto on, VoiceDeck uses your speech to advance slides. Read through the end of each note and continue into the next one without pausing. If you paraphrase, try to keep the last few words of the note. Click the **Next slide** warning to cancel a pending change.
 
@@ -36,10 +43,10 @@ Use **Page Down** for notes shorter than eight words or if VoiceDeck misses the 
 
 ### Show only the slides
 
-1. In rehearsal, select **Open audience window** and allow popups. The new window starts black.
-2. Move **VoiceDeck Audience** to your projector or share **only that window** in your meeting. Sharing your whole screen can reveal your notes.
-3. In the presenter window, select **Show slides**. Check the audience preview before you begin. Use **Blank** to hide the slide while you navigate privately.
-4. Select **End presentation** to blank the audience and stop listening.
+1. Select **Present**. Check that **Live** appears and the audience window shows the right slide. If a popup was blocked, allow popups and choose **Retry audience**, then **Show slides**.
+2. Move **VoiceDeck Audience** to your projector or share **only that window** in your meeting. VoiceDeck does not start screen sharing. Sharing your whole screen can reveal your notes.
+3. Use **Blank** to hide the slide while navigating privately. Select **Show slides** to resume. To switch from private practice without leaving the current slide, choose **Open audience window**, then **Show slides**.
+4. Select **End presentation** to close the audience window, release the microphone and return to the deck.
 
 If the audience window disconnects, select **Retry audience**, check which window you’re sharing and choose **Show slides** again. On Apple silicon Macs, [Safari audience verification is still open](docs/RELEASE.md#safari-canvas-follow-up). Rehearse on your presenting device and check the shared image.
 

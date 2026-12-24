@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom"
 import { useSavedDeck } from "./useSavedDeck"
 import type { Reading, Saved } from "../../lib/decks/saved"
 import { Rehearsal } from "./Rehearsal"
@@ -60,6 +61,12 @@ export function DeckReview({
   const replacing = useRef(false)
   const current = useRef<Deck | undefined>(undefined)
   const [rehearsing, setRehearsing] = useState(false)
+  const launch = useRef<((share: boolean) => void) | null>(null)
+  function enter(share: boolean) {
+    // Mount first, but keep audio and popup creation in the original click.
+    flushSync(() => setRehearsing(true))
+    launch.current?.(share)
+  }
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [deck, setDeck] = useState<Deck>()
@@ -290,6 +297,12 @@ export function DeckReview({
     if (!deck?.pdf) setPower(undefined)
     setRetry(r => r + 1)
   }
+  const cannotEnter =
+    storage.pending ||
+    !frames ||
+    !included.length ||
+    editing ||
+    (paired && !confirmed)
   return (
     <dialog
       className={rehearsing ? "deck-review rehearsing" : "deck-review"}
@@ -335,6 +348,7 @@ export function DeckReview({
     >
       {rehearsing && deck && frames ? (
         <Rehearsal
+          launch={launch}
           frames={frames}
           slides={deck.slides.flatMap((s, i) =>
             mapping[i] >= 0
@@ -388,16 +402,18 @@ export function DeckReview({
               <>
                 <button
                   className="primary"
-                  disabled={
-                    storage.pending ||
-                    !frames ||
-                    !included.length ||
-                    editing ||
-                    (paired && !confirmed)
-                  }
-                  onClick={() => setRehearsing(true)}
+                  disabled={cannotEnter}
+                  title="Show slides in a separate window and listen for speaker notes"
+                  onClick={() => enter(true)}
                 >
                   Present
+                </button>
+                <button
+                  disabled={cannotEnter}
+                  title="Practice privately with the microphone"
+                  onClick={() => enter(false)}
+                >
+                  Rehearse
                 </button>
                 {deck.pptx && (
                   <button

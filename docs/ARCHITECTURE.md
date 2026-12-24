@@ -30,9 +30,9 @@ The [M9 policy](PRD.md#m9-advance-policy) adds a second way to confirm a boundar
 
 [AudienceLink](../src/features/deck/AudienceLink.ts) opens a blank [audience window](../src/audience.ts). The handshake checks the opener, origin and nonce before transferring a message port. A session identifier separates connections. Increasing sequence numbers reject stale frames.
 
-- **Show slides** sends the slide canvas dimensions and pixel buffer. Prompt text, transcript, timer and controls stay in the presenter. The receiver validates dimensions and byte length before drawing.
+- **Present** opens the popup in the original click and sends the selected slide once both the preview and audience are ready. **Rehearse** starts without a popup. Both request the microphone only for scripted slides. **Show slides** resumes output after blanking or reconnecting. Each frame contains the slide canvas dimensions and pixel buffer. Prompt text, transcript, timer and controls stay in the presenter. The receiver validates dimensions and byte length before drawing.
 - **Live** follows a matching PAINTED response. This acknowledgment measures browser-side synchronization. A projector or meeting service may add delay.
-- **Blank** clears the audience without ending rehearsal. **End presentation** shuts down the connection. Heartbeats run every two seconds. After about ten seconds without contact, the receiver blanks when its event loop runs. Browser suspension can delay this.
+- **Blank** clears the audience without ending rehearsal. **End presentation** releases the microphone, shuts down the connection and closes the audience window. Heartbeats run every two seconds. After about ten seconds without contact, the receiver blanks when its event loop runs. Browser suspension can delay this.
 - Reconnect starts blank. Share only **VoiceDeck Audience** and check the remote view. Window separation cannot protect a shared desktop, a notes-page PDF or a compromised same-origin script.
 
 ## Storage and offline operation

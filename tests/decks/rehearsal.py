@@ -94,7 +94,8 @@ with sync_playwright() as pw:
     t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
-    t.get_by_text("Present", exact=True).click()
+    t.evaluate("url=>{window.wav=url}", speech(notes[0]))
+    t.get_by_text("Rehearse", exact=True).click()
     stage = t.locator(".practice")
     button = lambda name: stage.get_by_role("button", name=name, exact=True)
     box = stage.locator(".reading")
@@ -107,9 +108,11 @@ with sync_playwright() as pw:
             t.keyboard.press("PageDown")
         box.wait_for()
         assert box.text_content() == text
-        t.evaluate("url=>{window.wav=url;results.length=0}", speech(text))
+        if i:
+            t.evaluate("url=>{window.wav=url;results.length=0}", speech(text))
         before = box.evaluate("b=>b.scrollTop")
-        t.keyboard.press("Space")
+        if i:
+            t.keyboard.press("Space")
         button("Pause").wait_for()
         t.wait_for_function("results.some(x=>x.final)", timeout=90000)
         t.wait_for_function("document.querySelectorAll('.spoken').length>=4")
@@ -156,7 +159,7 @@ with sync_playwright() as pw:
     t.get_by_text("Edit notes", exact=True).click()
     t.get_by_label("Slide notes", exact=True).fill("")
     t.locator("dialog[open]").get_by_text("Done", exact=True).click()
-    t.get_by_text("Present", exact=True).click()
+    t.get_by_text("Rehearse", exact=True).click()
     stage.locator(".hold").wait_for()
     assert button("Start").is_disabled()
     t.keyboard.press("ArrowLeft")

@@ -4,6 +4,9 @@
 
 ## Manual cross-browser diagnostics
 
+The runner clicks **Present** once and checks automatic listening, display and audience closure. Add `--rehearse` to the local runner command to verify the same notes privately with a single browser window. In that mode the second timing measures note readiness instead of audience acknowledgment. The smoke fixture simulates denied microphone permission and checks manual navigation.
+
+
 Open [Cross-browser diagnostics](https://github.com/skanga/VoiceDeck/actions/workflows/diagnostics.yml), choose **Run workflow**, select **main**, then choose a target and mode. Leave the revision empty to pin the current deployed Pages commit, or paste its full SHA from [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt). The [workflow](../../.github/workflows/diagnostics.yml) has read-only repository access and never deploys. Selecting a different branch skips the plan.
 
 | Target | Test host |
@@ -14,7 +17,7 @@ Open [Cross-browser diagnostics](https://github.com/skanga/VoiceDeck/actions/wor
 | `safari-arm` | Native SafariDriver on macOS 26, verified arm64 hardware support |
 | `all` | Five independent jobs. A failure on one platform does not cancel the others. |
 
-**Start with smoke.** This generates seven numbered slides and private note markers in memory. It opens the actual live app, waits for the offline engine, imports the deck, checks the audience image and private notes for each manual move, and confirms End clears the audience. It requires no secrets and makes no speech timing claims.
+**Start with smoke.** This generates seven numbered slides and private note markers in memory. It opens the actual live app, waits for the offline engine, imports the deck, checks the audience image and private notes for each manual move, and confirms End closes the audience window. It requires no secrets and makes no speech timing claims.
 
 For Safari, check the architecture line and initial audience trace. FRAME records the frame number and dimensions. PAINTED confirms the audience reply. A one-pixel canvas is blank. On timeout, compare visibility, retry controls and the frame trace with the Intel run. A job that never starts supplies no compatibility evidence.
 
@@ -150,7 +153,7 @@ Use one mono 16 kHz WAV reading the full deck in order without inserted pauses. 
 python tests/decks/continuous.py http://localhost:4173/ deck.pptx continuous.wav
 ```
 
-Firefox feeds the worklet audio to the decoder at playback speed. Each automatic move must match the expected notes and audience pixels. The test checks for a single capture, no stream resets, last-slide hold and blanking on End. Times are milliseconds from the first audio buffer. Compare them with recorded slide boundaries to measure lag.
+Firefox feeds the worklet audio to the decoder at playback speed. Each automatic move must match the expected notes and audience pixels. The test checks for a single capture, no stream resets, last-slide hold and window closure on End. Times are milliseconds from the first audio buffer. Compare them with recorded slide boundaries to measure lag.
 
 ### Stock Firefox latency
 
@@ -179,7 +182,7 @@ python tests/decks/latency.py https://skanga.github.io/VoiceDeck/ \
 1. Check [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt) and the loaded script bundle against the intended deployment. Use a fresh profile. Keep the deck and recording outside the web root.
 2. Play once without restarting capture. Preserve the repeated word, skipped sentence, interruption, paraphrase and technical terms. Do not insert extra pauses or use manual navigation to rescue a scored run.
 3. Track every presenter move and the matching Live acknowledgment. Require slides 2 through 7 exactly once, in order. Reject a presenter change before the annotated ending and any audience delay below zero or at least 2,000 ms.
-4. Compare each presenter slide canvas with the audience canvas, including slide one. Check the presenter notes against the original PPTX. Confirm the audience contains only the canvas, slide seven holds, and End blanks it.
+4. Compare each presenter slide canvas with the audience canvas, including slide one. Check the presenter notes against the original PPTX. Confirm the audience contains only the canvas, slide seven holds, and End closes it.
 5. Report the full run even if a slide stalls. Use separate per-slide trials to diagnose missed boundaries. Count manual recoveries separately. Test unrelated speech, weak endings, lost readiness and revised hypotheses with the policy suite.
 
 **Other browsers.** The command above drives stock Firefox only. The [Windows diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477904682) used Playwright with installed Chrome and Edge channels. The [Intel Mac diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477911149) used SafariDriver with native Safari. Those runs predate the shared [manual workflow](#manual-cross-browser-diagnostics). For a new authorized run, stage the same inputs securely, verify the audio checksum and deployed revision, and apply the same timing and privacy assertions. Do not reuse old keys, publish private inputs or log transcripts. Record OS, CPU architecture, browser version and whether the microphone was simulated. Report Intel and Apple silicon separately.
@@ -192,7 +195,7 @@ Use a separate clean 16 kHz mono, 16-bit PCM WAV for every slide, including the 
 python tests/decks/latency.py http://localhost:4173/ deck.pptx --restart one.wav two.wav three.wav
 ```
 
-This checks Start, Pause and Resume at real-time playback speed in stock Firefox. It discards pending test audio from a previous session, checks that the track ends on every pause and requires a fresh microphone request on every resume. It measures from the last sample above magnitude 160 (about −46 dBFS) in each clean clip through the audience Live acknowledgement. No manual slide changes are allowed. Each transition must take less than two seconds and the last slide must hold. For continuous speech, keep using the annotated boundaries above.
+This checks Present, Pause and Resume at real-time playback speed in stock Firefox. It discards pending test audio from a previous session, checks that the track ends on every pause and requires a fresh microphone request on every resume. It measures from the last sample above magnitude 160 (about −46 dBFS) in each clean clip through the audience Live acknowledgement. No manual slide changes are allowed. Each transition must take less than two seconds and the last slide must hold. For continuous speech, keep using the annotated boundaries above.
 
 ### M7 release checks
 

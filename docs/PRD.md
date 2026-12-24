@@ -28,9 +28,9 @@ In exploratory headless Firefox 153 tests, PptxViewJS 1.2.0 rendered all seven s
 1. Choose **Add text script** or **Open slide deck**. Drop a PPTX, a PDF, or both. Show a local processing indicator with Cancel. Leave the previous session intact until the new import is accepted.
 2. Review slide thumbnails alongside editable notes. See the counts of missing notes, hidden slides and potential rendering issues. Inspect a full-sized preview. Choose which slides to include.
 3. For a pair, verify the proposed mapping. Confirm the first, middle and final pairings and review any changes. Import only after every included slide has one visual.
-4. Choose **Present**, then **Open audience window** if sharing. The audience starts blank. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
-5. Share only the window titled **VoiceDeck Audience**. Select **Show slides** independently of **Start**. Read, pause, navigate and correct position as necessary.
-6. **End presentation** blanks the audience, stops the timer, releases audio, and returns to review. The user can resume a saved talk, restart it, replace it, or clear local content.
+4. Choose **Present** to open the audience and show the selected slide, or **Rehearse** to practice privately. Both start listening on slides with notes. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
+5. Share only the window titled **VoiceDeck Audience**. If microphone access fails, keep manual controls available. Read, pause, navigate and correct position as necessary.
+6. **End presentation** closes the audience window, stops the timer, releases audio, and returns to review. The user can resume a saved talk, restart it, replace it, or clear local content.
 
 ## Release requirements
 

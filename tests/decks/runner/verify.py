@@ -34,7 +34,7 @@ def deployed(expected):
     return revision, bundle.group()
 
 
-def run(pw, brand, revision, bundle, deck, clips):
+def run(pw, brand, revision, bundle, deck, clips, private=False):
     notes = [
         s.notes_slide.notes_text_frame.text
         for s in Presentation(io.BytesIO(deck)).slides
@@ -49,7 +49,7 @@ def run(pw, brand, revision, bundle, deck, clips):
         b = pw.chromium.launch(channel=brand)
     try:
         if native:
-            t.setup(site, revision, bundle, deck, bool(clips))
+            t.setup(site, revision, bundle, deck)
             click = t.click
         else:
             print("Browser", brand, b.version, flush=True)
@@ -75,27 +75,20 @@ def run(pw, brand, revision, bundle, deck, clips):
                 )
             )
             t.locator(".frame[data-state=ready]").wait_for()
-            t.get_by_text("Present", exact=True).click()
             stage = t.locator(".practice")
 
             def click(name):
                 stage.get_by_role("button", name=name, exact=True).click()
 
-            with t.expect_popup() as popup:
-                click("Open audience window")
-            a = popup.value
-            a.on("pageerror", lambda e: errors.append(type(e).__name__))
-            click("Show slides")
-            if clips:
-                stage.get_by_role("button", name="Auto on", exact=True).wait_for()
-            stage.get_by_text("Live", exact=True).wait_for()
         t.evaluate("""()=>{
           window.begin=0;window.cuts=[]; window.moves=[]; let seen=1
           let prev=1
           new MutationObserver(()=>{
             const n=parseInt(document.querySelector('[aria-label="Slide position"]')?.textContent)
             if(n && n!==seen){moves.push([n,performance.now()-begin]);seen=n}
-            if(n && n!==prev && document.querySelector('.practice small[role=status]')?.textContent==='Live'){
+            if(n && n!==prev && (window.rehearsing ?
+              document.querySelector('.practice .reading') :
+              document.querySelector('.practice small[role=status]')?.textContent==='Live')){
               cuts.push({n,at:performance.now()-begin});prev=n
             }
           }).observe(document.body,{subtree:true,childList:true,characterData:true})
@@ -107,18 +100,55 @@ def run(pw, brand, revision, bundle, deck, clips):
             else:
                 t.wait_for_function(expr, arg=arg)
 
+        def prepare_audio(clip):
+            with wave.open(io.BytesIO(clip)) as w:
+                seconds = w.getnframes() // 16000 + 7
+            t.evaluate(
+                "([wav,seconds])=>{window.wav=wav;window.seconds=seconds;window.results=[];window.begin=0}",
+                ["data:audio/wav;base64," + base64.b64encode(clip).decode(), seconds],
+            )
+
+        t.evaluate("flag=>{window.rehearsing=flag}", private)
+        if clips:
+            prepare_audio(clips[0])
+        else:
+            t.evaluate("""()=>{
+              window.seconds=1
+              Object.getPrototypeOf(navigator.mediaDevices).getUserMedia=async()=>{
+                throw new DOMException('Denied','NotAllowedError')
+              }
+            }""")
+        if native:
+            t.launch(private)
+        elif private:
+            t.get_by_text("Rehearse", exact=True).click()
+        else:
+            with t.expect_popup() as popup:
+                t.get_by_text("Present", exact=True).click()
+            a = popup.value
+            a.on("pageerror", lambda e: errors.append(type(e).__name__))
+        wait_for("""label=>[...document.querySelectorAll('.practice button')]
+          .some(b=>b.textContent.trim()===label)""", "Pause" if clips else "Retry")
+        assert t.evaluate("""[...document.querySelectorAll('.practice button')]
+          .some(b=>b.textContent==='Auto on' && b.getAttribute('aria-pressed')==='true')""")
+
         def verify(i):
             wait_for(
                 "n=>parseInt(document.querySelector('[aria-label=\"Slide position\"]').textContent)===n",
                 i + 1,
             )
-            if native:
+            if private:
+                assert (len(t.driver.window_handles) if native else len(t.context.pages)) == 1
+                wait_for("x=>!!document.querySelector('.practice .reading')", 1)
+            elif native:
                 t.live()
             else:
                 stage.get_by_text("Live", exact=True).wait_for()
             assert (
                 t.evaluate("document.querySelector('.reading').textContent") == notes[i]
             )
+            if private:
+                return
             if native:
                 return t.check()
             assert a.evaluate(
@@ -151,14 +181,9 @@ def run(pw, brand, revision, bundle, deck, clips):
                 end = (
                     1 + next(j for j in reversed(range(len(pcm))) if abs(pcm[j]) > 160)
                 ) / 16
-                t.evaluate(
-                    """([wav,seconds])=>{window.wav=wav;window.seconds=seconds;window.results=[];window.begin=0}""",
-                    [
-                        "data:audio/wav;base64," + base64.b64encode(clip).decode(),
-                        len(pcm) // 16000 + 6,
-                    ],
-                )
-                click("Resume" if i else "Start")
+                if i:
+                    prepare_audio(clip)
+                    click("Resume")
                 wait_for(
                     "ms=>begin>0 && performance.now()-begin>ms", len(pcm) / 16 + 2500
                 )
@@ -186,11 +211,6 @@ def run(pw, brand, revision, bundle, deck, clips):
             ends = M9_ENDS
             with wave.open(io.BytesIO(clips[0])) as w:
                 duration = w.getnframes() / 16
-            t.evaluate(
-                "wav=>{window.wav=wav;window.seconds=72;window.begin=0;window.results=[]}",
-                "data:audio/wav;base64," + base64.b64encode(clips[0]).decode(),
-            )
-            click("Start")
             wait_for("x=>begin>0", 1)
             lags = []
             while True:
@@ -205,9 +225,9 @@ def run(pw, brand, revision, bundle, deck, clips):
                         brand,
                         "slide",
                         i + 2,
-                        "presenter and audience ms",
+                        "presenter and notes ms" if private else "presenter and audience ms",
                         *[round(x) for x in lags[-1]],
-                        "pixel match, private",
+                        "private, no popup" if private else "pixel match, private",
                         flush=True
                     )
                 if now > duration + 3200:
@@ -229,13 +249,17 @@ def run(pw, brand, revision, bundle, deck, clips):
                 "starts===1&&resets===0&&track.readyState==='live'&&results.some(r=>r.final)&&results.some(r=>!r.final)"
             )
             assert all(0 <= x <= y < 2000 for x, y in lags)
-        click("End presentation")
+        click("‹ Review" if private else "End presentation")
+        wait_for("x=>!document.querySelector('.practice')", 1)
+        if clips:
+            wait_for("x=>track.readyState==='ended'", 1)
         if native:
-            t.blank()
+            t.finished(private)
         else:
-            a.locator('canvas[width="1"]').wait_for()
-            assert not errors
-        print(brand, "final slide held, audience blanked")
+            if not private and not a.is_closed():
+                a.wait_for_event("close")
+            assert len(t.context.pages) == 1 and not errors
+        print(brand, "final slide held, session closed")
     finally:
         b.close()
 
@@ -248,16 +272,17 @@ def main():
     parser.add_argument("mode", choices=["smoke", "continuous", "restart"])
     parser.add_argument("files", nargs="*", type=Path)
     parser.add_argument("--revision", default="")
+    parser.add_argument("--rehearse", action="store_true")
     args = parser.parse_args()
     try:
         deck, clips = load(args.mode, args.files)
         revision, bundle = deployed(args.revision)
         print(args.mode, revision, bundle, flush=True)
         if args.browser in ("safari", "firefox"):
-            run(None, args.browser, revision, bundle, deck, clips)
+            run(None, args.browser, revision, bundle, deck, clips, args.rehearse)
         else:
             with sync_playwright() as pw:
-                run(pw, args.browser, revision, bundle, deck, clips)
+                run(pw, args.browser, revision, bundle, deck, clips, args.rehearse)
         assert deployed(revision) == (revision, bundle)
     except Exception as e:
         # Browser exceptions can embed file contents, URLs and DOM snapshots.

@@ -118,13 +118,12 @@ with sync_playwright() as pw:
     t.get_by_text("Edit notes", exact=True).click()
     t.get_by_label("Slide notes", exact=True).fill(marker + " " + notes[0])
     t.locator("dialog[open]").get_by_text("Done", exact=True).click()
+    t.evaluate("window.nativeOpen=window.open;window.open=()=>null")
     t.get_by_text("Present", exact=True).click()
     button = lambda name: t.locator(".practice").get_by_role(
         "button", name=name, exact=True
     )
     t.locator(".reading").wait_for()
-    t.evaluate("window.nativeOpen=window.open;window.open=()=>null")
-    button("Open audience window").click()
     button("Retry audience").wait_for()
     t.evaluate("()=>{window.open=nativeOpen}")
     a = popup("Retry audience")
@@ -140,7 +139,7 @@ with sync_playwright() as pw:
     }""")
     button("Show slides").click()
     assert t.evaluate("captureRetries===1")
-    button("Start").click()
+    button("Auto on").click()
     button("Pause").wait_for(timeout=180000)
     t.evaluate(
         "decoder.dispatchEvent(new MessageEvent('message',{data:{text:'PRIVATE_SENTINEL_82561',session:1,final:true}}))"
@@ -189,9 +188,8 @@ with sync_playwright() as pw:
     a = popup("Retry audience")
     button("Show slides").click()
     compare(a)
-    button("End presentation").click()
-    blank(a)
-    private(a)
+    with a.expect_event("close"):
+        button("End presentation").click()
     t.locator(".deck-notes").wait_for()
     assert t.evaluate("track.readyState==='ended'")
     assert not errors, errors

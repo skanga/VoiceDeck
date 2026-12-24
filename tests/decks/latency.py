@@ -39,7 +39,7 @@ def recording(path):
     )
 
 
-data, duration, _ = ("", 0, None) if restart else recording(wav)
+data, duration, _ = recording(recordings[0])
 notes = [s.notes_slide.notes_text_frame.text for s in Presentation(file).slides]
 opts = webdriver.FirefoxOptions()
 if restart:
@@ -80,12 +80,6 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
     click("Open slide deck")
     b.find_element(By.CSS_SELECTOR, "input[type=file]").send_keys(file)
     until('document.querySelector(".frame[data-state=ready]")')
-    click("Present")
-    main = b.current_window_handle
-    click("Open audience window")
-    click("Show slides")
-    aud = next(x for x in b.window_handles if x != main)
-    until('document.querySelector(".practice .bottom button[aria-pressed=true]")?.textContent === "Auto on"')
     js(code)
     js(
         """ window.times=[];window.moves=[];let previous=1;
@@ -101,6 +95,12 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
         data,
         int(duration) + 7,
     )
+
+    main = b.current_window_handle
+    click("Present")
+    wait.until(lambda d: len(d.window_handles) == 2)
+    aud = next(x for x in b.window_handles if x != main)
+    until('document.querySelector(".practice .bottom button[aria-pressed=true]")?.textContent === "Auto on"')
 
     def verify(i):
         until(
@@ -126,12 +126,13 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
         # Each microphone session has its own audio clock.
         for i, path in enumerate(recordings):
             data, duration, speech_end = recording(path)
-            js(
-                "window.wav=arguments[0];window.seconds=arguments[1];window.results=[];window.begin=0",
-                data,
-                int(duration) + 6,
-            )
-            click("Resume" if i else "Start")
+            if i:
+                js(
+                    "window.wav=arguments[0];window.seconds=arguments[1];window.results=[];window.begin=0",
+                    data,
+                    int(duration) + 6,
+                )
+                click("Resume")
             until("window.begin>0")
             until(f"performance.now()-begin>{duration*1000+2500}")
             assert js("return results.some(r=>r.final)&&results.some(r=>!r.final)")
@@ -154,7 +155,6 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
                 i + 1,
             )
     else:
-        click("Start")
         for n, end in enumerate(ends, 2):
             stamp = until("times[" + str(n) + "]")
             verify(n - 1)
@@ -173,7 +173,6 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
             assert at >= end, f"Presenter advanced to slide {slide} early by {end-at} ms"
             print("slide", slide, "presenter after", round(at - end), "ms")
     click("End presentation")
-    b.switch_to.window(aud)
-    until('document.querySelector("canvas").width===1')
-    print("Last slide held, audience blanked, capture lifecycle verified")
+    wait.until(lambda d: len(d.window_handles) == 1)
+    print("Last slide held, audience closed, capture lifecycle verified")
     assert all(0 <= delay < 2000 for delay in delays), delays

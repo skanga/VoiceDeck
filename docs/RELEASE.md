@@ -30,7 +30,7 @@ Linux x86-64, headless Firefox 153, Node 24.24, Python 3.12.16. Local production
 - The 21 MB SmartArt fixture measured 1,409, 1,179, 1,379, 773, 1,253, 877, 1,591, 859, 946 and 921 ms from selection through preview paint across Firefox launches. Median 1,062.5 ms. Cached worker starts measured 1,526, 1,390, 2,042, 1,762, 1,380, 2,246, 1,639, 1,747, 1,531 and 1,756 ms. Median 1,693 ms.
 - Offline restart passed in PPTX, PDF and paired modes. A stale edit and a simulated full store preserved the prior deck. A full → script-only → full rehearsal restored slide 2. Clearing a saved deck removed both its active record and source bytes while preserving an unrelated storage marker.
 - Playwright Firefox crashed during repeated large-deck reloads and one multi-clip test under concurrent load. Stock Firefox 153.8 completed ten consecutive reloads of the 21 MB fixture in one tab. Keep stress results separate from stock Firefox latency measurements. Use a clean profile for confidential tests, and keep decks and recordings outside the web root.
-- See the [current verification record](#presentation-readiness) for follow-up tests. Automatic advancement starts on in presenter view. Microphone access still requires **Start**.
+- See the [current verification record](#presentation-readiness) for follow-up tests. Automatic advancement starts on in presenter view. Present and Rehearse request microphone access for scripted slides.
 
 ## M8 import memory
 
