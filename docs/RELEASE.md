@@ -1,10 +1,12 @@
 # VoiceDeck release and recovery
 
+[M9 browser results](#m9-browser-results) · [Open issues](ROADMAP.md) · [Changelog](CHANGELOG.md)
+
 ## Publish
 
 Use [Deploy VoiceDeck to Pages](https://github.com/skanga/VoiceDeck/actions/workflows/pages.yml) on main. Choose **Run workflow**, leave the rollback field empty and keep script-only mode off. An explicitly requested release can also use a main commit whose subject starts with `[release] `. Ordinary commits run checks without changing Pages.
 
-For a full release, CI builds the pinned speech package, checks types and advancement, imports generated fixtures and tests the production subpath online and offline. The release test exercises 100 keyboard changes across two distinct slides. The build rejects presentation and audio files in its output. Only generated fixtures belong in CI.
+For a full release, CI builds the pinned speech package, checks types and advancement, imports generated fixtures and tests the production subpath online and offline. The release test exercises 100 keyboard changes across two distinct slides. The build rejects presentation and audio files in its output. Routine CI uses generated fixtures. Private verification runs require separate authorization and an isolated, encrypted transfer.
 
 Check [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt) against the intended commit. A successful publication check records a lightweight `pages-<full SHA>` tag. A matching revision confirms deployment only. Follow up with both continuous speech tests and a fresh and returning profile using the [test guide](../tests/decks/README.md). Verify the audience output in the actual meeting app before presenting.
 
@@ -50,7 +52,7 @@ After Firefox verification, full releases test the uploaded artifact in standalo
 
 ## Presentation readiness
 
-These results cover [the deployed build](https://github.com/skanga/VoiceDeck/commit/65fc9e2070766222f0facf580da8adef5b0a6acd). Each restart test played synthesized English speech through the microphone input, checked seven capture cycles, compared the audience canvas with the presenter slide and checked that ending the session cleared the audience. Times measure the end of speech to the presenter's Live acknowledgment. They exclude meeting software and display latency.
+This table covers the **pre-M9 microphone restart tests** on [the earlier build](https://github.com/skanga/VoiceDeck/commit/65fc9e2070766222f0facf580da8adef5b0a6acd). Each restart test played synthesized English speech through the microphone input, checked seven capture cycles, compared the audience canvas with the presenter slide and checked that ending the session cleared the audience. Times measure the end of speech to the presenter's Live acknowledgment. They exclude meeting software and display latency.
 
 | Environment | Browser | Advances | Slowest successful advance |
 | --- | --- | --- | --- |
@@ -63,6 +65,8 @@ These results cover [the deployed build](https://github.com/skanga/VoiceDeck/com
 **Safari on Apple silicon** received the Show slides click with the presenter focused. The audience canvas was still one pixel wide when the check timed out. The cause is unresolved. Use Chrome on this configuration and verify the audience preview before sharing.
 
 ### Field checks still needed
+
+See the [roadmap](ROADMAP.md) for priorities and completion criteria.
 
 - Record consenting speakers with different accents, speeds and background noise. Measure early, late and missed advances separately, including unscripted endings. Check for false advances during unrelated speech.
 - Rehearse on Windows 11 with a physical microphone and clicker. Unplug and reconnect the microphone. Confirm manual navigation and recovery without losing the current slide.
@@ -107,15 +111,28 @@ The [matching policy](../src/lib/decks/advance.ts) keeps the strict ending rule 
 
 Run the [stock Firefox latency check](../tests/decks/latency.py) with one continuous recording and an independent millisecond timestamp for each note ending. The private seven-slide regression uses 8442, 14649, 23646, 36009, 44211 and 53430 ms. Reuse those values only with the original short-gap recording. The test rejects any presenter move before its corresponding ending, an unexpected slide order, an audience delay of two seconds or more, mismatched slide pixels, audience text or failure to blank on End. Always include negative cases in the [policy tests](../tests/decks/advance.mjs). A single synthetic speaker cannot establish a false-advance rate for live presentations.
 
-**Live verification of [M9](https://github.com/skanga/VoiceDeck/actions/runs/51474985758)** used stock Firefox ESR 153.8.0 on Linux after checking the Pages revision. The same short-gap conversational recording that previously stalled on slide one passed all six transitions with one continuous capture and no manual moves. Times below are milliseconds after the annotated end of each note.
+## M9 browser results
 
-| Transition | Presenter changed | Audience acknowledged |
-| --- | ---: | ---: |
-| 1 → 2 | 1322 | 1354 |
-| 2 → 3 | 1514 | 1542 |
-| 3 → 4 | 1498 | 1541 |
-| 4 → 5 | 1535 | 1580 |
-| 5 → 6 | 1390 | 1443 |
-| 6 → 7 | 1775 | 1806 |
+[Deployed revision 0278da2](https://github.com/skanga/VoiceDeck/commit/0278da2814d5f29cae4be0a69e59d6b83e9c97e3) passed **24 of 24 automatic advances with zero premature presenter moves**. Each configuration played the same short-gap conversational recording through one continuous capture on the live site. The recording includes repetition, an omitted opening sentence, technical terms, an interruption and a rephrased ending. The earlier run with this recording stalled on slide one.
 
-No presenter move was early. All seven audience canvases matched the corresponding presenter slides, with no notes or controls in the audience window. Slide seven held and End blanked the audience. The separate local restart regression passed all six advances with a maximum of 1509 ms.
+| Environment | Browser | Advances | Mean audience delay | Maximum | Evidence |
+| --- | --- | ---: | ---: | ---: | --- |
+| Linux | Firefox ESR 153.8 | 6/6 | 1.544 s | 1.806 s | [Local stock Firefox run against Pages](https://github.com/skanga/VoiceDeck/commit/4af055f32cf0969a9de75f40eae382d15c3dc4e3) |
+| Windows Server 2025 | Chrome 159 | 6/6 | 1.505 s | 1.776 s | [Windows job](https://github.com/skanga/VoiceDeck/actions/runs/51477904682) |
+| Windows Server 2025 | Edge 159 | 6/6 | 1.509 s | 1.786 s | [Windows job](https://github.com/skanga/VoiceDeck/actions/runs/51477904682) |
+| macOS on Intel | Safari 27.2 | 6/6 | 1.612 s | 1.897 s | [Native Safari job](https://github.com/skanga/VoiceDeck/actions/runs/51477911149) |
+
+Each cell below gives **presenter change / audience acknowledgment**, in milliseconds from the annotated end of speech. A negative first value would indicate a premature move even if the audience saw it later. An audience delay of 2,000 ms or more fails the target.
+
+| Transition | Firefox | Chrome | Edge | Safari |
+| --- | ---: | ---: | ---: | ---: |
+| 1 → 2 | 1322 / 1354 | 1312 / 1321 | 1315 / 1324 | 1335 / 1368 |
+| 2 → 3 | 1514 / 1542 | 1513 / 1522 | 1507 / 1516 | 1522 / 1589 |
+| 3 → 4 | 1498 / 1541 | 1470 / 1478 | 1477 / 1485 | 1494 / 1533 |
+| 4 → 5 | 1535 / 1580 | 1526 / 1534 | 1534 / 1542 | 1592 / 1837 |
+| 5 → 6 | 1390 / 1443 | 1388 / 1397 | 1393 / 1401 | 1394 / 1445 |
+| 6 → 7 | 1775 / 1806 | 1767 / 1776 | 1778 / 1786 | 1787 / 1897 |
+
+All four runs matched the presenter and audience slide images on all seven slides. The audience contained only the slide canvas. The last slide held and End cleared the audience. The separate local Firefox microphone restart regression passed all six advances with a maximum of 1,509 ms.
+
+**Limits.** These checks used one synthetic voice and a virtual microphone input. They do not establish reliability with human speakers, physical devices or meeting software. The Safari result covers Intel only. The [earlier Apple silicon failure](#presentation-readiness) remains unresolved. See the [test protocol](../tests/decks/README.md#m9-conversational-regression) and [deployment run](https://github.com/skanga/VoiceDeck/actions/runs/51474985758).

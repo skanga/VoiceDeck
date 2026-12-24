@@ -1,4 +1,6 @@
-# VoiceDeck import checks
+# VoiceDeck presentation tests
+
+[M9 regression](#m9-conversational-regression) · [Measured results](../../docs/RELEASE.md#m9-browser-results) · [Open field checks](../../docs/ROADMAP.md)
 
 ## Repeat the offline Firefox test
 
@@ -23,7 +25,7 @@ The generated order fixture also has an independent, hand-specified answer. It e
 
 ## Optional visual and timing baseline
 
-These steps are isolated experiments for M2. No renderer, PDF engine or personal deck is required by the app or the CI fixture tests.
+These isolated M2 benchmarks supplement the application tests. The full app uses PptxViewJS and PDF.js for static previews. Routine CI requires no personal deck.
 
 1. Run the fixture builder above. It creates a short script, a widescreen chart/table deck with a merged cell, click animation, fade, wipe and ordinary shape diagram, a 4:3 cropped image and notes test cases. The generated hashes describe the local inputs. ZIP and workbook timestamps are normalized. For byte comparisons use identical Python, python-pptx, lxml, XlsxWriter, Pillow and zlib versions.
 2. Optionally run `python tests/decks/sample.py` to fetch the pinned 21 MB [PPTXjs fixture](https://github.com/meshesha/PPTXjs/blob/1a46ed139b2f7f4419b5ba4cb85149568875efa6/test/fixtures/Sample_12.pptx) from meshesha ([MIT](https://github.com/meshesha/PPTXjs/blob/1a46ed139b2f7f4419b5ba4cb85149568875efa6/LICENSE)). An existing copy can be provided as the first argument. The SHA-256 is checked. Rerun the Firefox suite to include its native SmartArt example.
@@ -47,7 +49,7 @@ Headless Firefox 153 on Linux, source baseline 245a751. The text worker reported
 | Cropped 4:3 image | 200, 98, 114 | 114 |
 | 12-slide SmartArt sample | 449, 432, 418 | 432 |
 
-The independent seven-slide private regression deck matched all seven notes in Firefox after an offline restart. This is a manual regression case. Only generated fixtures run in CI. Never add personal decks, screenshots, notes or profiles to the repository.
+The independent seven-slide private regression deck matched all seven notes in Firefox after an offline restart. This is a manual regression case. Routine release checks use generated fixtures. Never add personal decks, screenshots, notes or profiles to the repository.
 
 ### Firefox slide comparison
 
@@ -116,6 +118,28 @@ python tests/decks/latency.py http://localhost:4173/ deck.pptx continuous.wav 80
 ```
 
 The test paces buffers at their end timestamps and records the first **Live** acknowledgement for each new slide in the presenter window. It compares both canvases and checks that every measured delay is nonnegative and under 2,000 ms. Use stock Firefox for timing. The Playwright build can have substantially different WebAssembly throughput. Use multiple voices and negative trials before generalizing results.
+
+### M9 conversational regression
+
+Use the [advance policy](../../docs/PRD.md#m9-advance-policy) and [measured results](../../docs/RELEASE.md#m9-browser-results) together. The policy test runs without audio. For the end-to-end check, use a trusted local PPTX and an independently annotated 16-bit mono 16 kHz WAV. The original private inputs are excluded from the repository.
+
+From the repository root, use Node 22.12 or later, the Python environment above, stock Firefox and geckodriver. Run the following example only with the original short-gap recording. Replace the paths with local filenames. For another recording, replace all six times with its own end-of-speech marks in milliseconds.
+
+```sh
+node --experimental-strip-types tests/decks/advance.mjs
+python -m pip install "selenium>=4,<5"
+python tests/decks/latency.py https://skanga.github.io/VoiceDeck/ \
+  /private/deck.pptx /private/continuous.wav \
+  8442 14649 23646 36009 44211 53430
+```
+
+1. Check [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt) and the loaded script bundle against the intended deployment. Use a fresh profile. Keep the deck and recording outside the web root.
+2. Play once without restarting capture. Preserve the repeated word, skipped sentence, interruption, paraphrase and technical terms. Do not insert extra pauses or use manual navigation to rescue a scored run.
+3. Track every presenter move and the matching Live acknowledgment. Require slides 2 through 7 exactly once, in order. Reject a presenter change before the annotated ending and any audience delay below zero or at least 2,000 ms.
+4. Compare each presenter slide canvas with the audience canvas, including slide one. Check the presenter notes against the original PPTX. Confirm the audience contains only the canvas, slide seven holds, and End blanks it.
+5. Report the full run even if a slide stalls. Use separate per-slide trials to diagnose missed boundaries. Count manual recoveries separately. Test unrelated speech, weak endings, lost readiness and revised hypotheses with the policy suite.
+
+**Other browsers.** The command above drives stock Firefox only. The [Windows diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477904682) used Playwright with installed Chrome and Edge channels. The [Intel Mac diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477911149) used SafariDriver with native Safari. These were separate one-time jobs outside the standard Pages workflow. For a new authorized run, stage the same inputs securely, verify the audio checksum and deployed revision, and apply the same timing and privacy assertions. Do not reuse old keys, publish private inputs or log transcripts. Record OS, CPU architecture, browser version and whether the microphone was simulated. Report Intel and Apple silicon separately.
 
 ### Microphone restart latency
 

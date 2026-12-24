@@ -1,12 +1,12 @@
 # VoiceDeck product requirements
 
-**Status** — Proposed v1 · **Primary environment** — Desktop Firefox on Windows 11 · [Implementation plan](IMPLEMENTATION_PLAN.md)
+**Status** — M9 implemented, field validation open · **Primary environment** — Desktop Firefox on Windows 11 · [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Product decision
 
-A speaker should be able to open a local presentation, rehearse from its notes, and deliver it without showing the audience a script. VoiceDeck will own the slideshow in the browser. This allows a translucent prompt over a slide in the presenter window and a second, clean window for sharing. It does not place a transparent Firefox window over desktop PowerPoint.
+A speaker should be able to open a local presentation, rehearse from its notes, and deliver it without showing the audience a script. VoiceDeck owns the slideshow in the browser. This allows a translucent prompt over a slide in the presenter window and a second, clean window for sharing. It does not place a transparent Firefox window over desktop PowerPoint.
 
-The current build includes the English teleprompter and read-only PPTX notes review. The requirements below describe the full v1 target. The existing text workflow remains a first-class entry point. The original teleprompter repository remains independently usable.
+The current build supports standalone scripts, static PPTX and PDF slides, paired visual and note sources, editable notes, rehearsal, audience sharing, local resume and opt-in automatic advancement. The [architecture](ARCHITECTURE.md) describes current behavior. The [roadmap](ROADMAP.md) separates unresolved issues and future work from the requirements below.
 
 ## Who this serves
 
@@ -28,13 +28,13 @@ In exploratory headless Firefox 153 tests, PptxViewJS 1.2.0 rendered all seven s
 1. Choose **Add script** or **Open presentation**. Drop a PPTX, a PDF, or both. Show a local processing indicator with Cancel. Leave the previous session intact until the new import is accepted.
 2. Review slide thumbnails alongside editable notes. See the counts of missing notes, hidden slides and potential rendering issues. Inspect a full-sized preview. Choose which slides to include.
 3. For a pair, verify the proposed mapping. Confirm the first, middle and final pairings and review any changes. Import only after every included slide has one visual.
-4. Choose **Rehearse** for a single window or **Open audience window** for a second one. The audience initially sees a neutral holding screen. Show a presenter-only checklist for the correct window, microphone and cached resources.
-5. Share only the window titled **VoiceDeck Audience**. Select **Show slides** independently of **Start listening**. Read, pause, navigate and correct position as necessary.
+4. Choose **Rehearse**, then **Open audience window** if sharing. The audience starts blank. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
+5. Share only the window titled **VoiceDeck Audience**. Select **Show slides** independently of **Start**. Read, pause, navigate and correct position as necessary.
 6. **End presentation** blanks the audience, stops the timer, releases audio, and returns to review. The user can resume a saved talk, restart it, replace it, or clear local content.
 
 ## Release requirements
 
-All requirements in this section are mandatory for v1 unless explicitly marked optional. A first rehearsal milestone can ship for evaluation before audience mode and automatic advancement are complete.
+These are acceptance criteria. See the [release record](RELEASE.md) for measured coverage and outstanding checks.
 
 ### Import and editing
 
@@ -59,7 +59,19 @@ All requirements in this section are mandatory for v1 unless explicitly marked o
 | P6 | Manual advance is the default. Optional automatic advance requires a confirmed ending, a visible cancellable delay and a ready next slide. | Interim speech, silence, an aside, a repeated phrase, a short or empty note and the final slide never advance by themselves. |
 | P7 | Keep current visuals until the next slide renders. Offer a plain cut by default. A short crossfade is optional and respects reduced motion. | A slow next page cannot flash a blank frame or expose stale canvas contents. |
 
-**Advance policy for the first trial.** Require at least eight spoken tokens in the script, confirmed ordered coverage of at least 80% of the slide and a confirmed match of its last four tokens. A manual seek does not count as spoken coverage. Confirm with a final recognition result or an ending stable across successive updates followed by a matching opening from the next note. Use two stable words or a distinctive match across the first two words, allowing a partial second word with supporting context. Carry those words forward. Run a minimum 600 ms cancellation window in parallel with confirmation. Target under two seconds from the last spoken word to audience acknowledgement on continuous speech. Cancel it on pause, a new utterance after a finalized ending, loss of matching evidence, manual navigation, edit, loss of audience synchronization or a render error. If uncertain, stay put. Treat these thresholds as tuning parameters and evaluate against the release corpus before enabling the option.
+### M9 advance policy
+
+P6 applies only when automatic advance is enabled, the current note has at least eight tokens and another included slide exists. Count each matched reference word once in script order. Repetition and manual seeking cannot manufacture coverage.
+
+| Evidence | Required before a move |
+| --- | --- |
+| Finalized ending | At least 80% coverage and the final four tokens in sequence, with the finalized utterance ending at the match. |
+| Continuous speech | A confirmed ending and evidence from the next note. A strong ending can be followed by a distinctive phrase after a skipped introduction. |
+| Conversational recovery | At least 55% coverage rounded up, at least seven matches, the last three tokens in sequence and a substantial exact match. Require corroboration from the next opening. Silence alone is insufficient. |
+
+Allow word splits and a distinctive opening word that develops across consecutive hypotheses. Preserve consumed and unconsumed words separately so the next note begins at the correct position. Provide a cancellable warning for at least 600 ms, overlapping confirmation. Recheck evidence, current session, rendering readiness and audience synchronization before committing. Cancel on pause, manual navigation, loss of evidence or audience connection, or a new utterance after a finalized ending. Hold if uncertain. Partial paraphrases can pass when enough words remain. Arbitrary semantic equivalence is outside the matcher’s scope.
+
+**Acceptance test.** Play one continuous recording with a repeated word, a skipped sentence, a self-interruption and a paraphrased ending. Require six correct moves, no presenter change before the corresponding spoken ending, audience acknowledgment in under two seconds each, matching slide pixels, a stable last slide and blanking on End. The [M9 results](RELEASE.md#m9-browser-results) cover four configurations and one synthetic speaker. The broader field gates below remain separate.
 
 ### Audience privacy and recovery
 

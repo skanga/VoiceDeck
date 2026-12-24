@@ -2,6 +2,8 @@
 
 VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build includes an English voice-following teleprompter and local PowerPoint and PDF slides with editable speaker notes and a separate audience window.
 
+[Architecture](docs/ARCHITECTURE.md) · [Roadmap and open issues](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md)
+
 [Product requirements](docs/PRD.md) · [Implementation plan](docs/IMPLEMENTATION_PLAN.md) · [Source snapshot](https://github.com/skanga/voice-activated-teleprompter/tree/7214249174e085c6e00ba4cf96bebd639a3a3559)
 
 ## Try the current build
@@ -53,7 +55,20 @@ A closed or disconnected audience leaves your place intact. Use **Retry audience
 
 Use standard unencrypted UTF-8 PowerPoint packages. Limits are 100 MiB input, 500 MiB declared expansion, 10,000 entries, 300 slides, 4 MiB per extracted XML part, 32 MiB total XML reads and a 20-second timeout. ZIP64, split archives, macro-enabled files and legacy .ppt files are unsupported. PDFs must be unencrypted and contain 1–300 pages. For a script-only build set VITE_DECK_IMPORT=false before building.
 
-### Local setup
+## M9 browser verification
+
+The [live continuous speech test](docs/RELEASE.md#m9-browser-results) passed **24 of 24 transitions**. Each browser advanced through the same seven-slide deck with one conversational synthetic recording, no early moves and an audience acknowledgment under two seconds on every transition.
+
+| Tested environment | Slowest audience acknowledgment |
+| --- | ---: |
+| Firefox ESR 153.8 on Linux | 1.806 s |
+| Chrome 159 on Windows Server 2025 | 1.776 s |
+| Edge 159 on Windows Server 2025 | 1.786 s |
+| Safari 27.2 on an Intel Mac | 1.897 s |
+
+**Apple silicon Safari is unverified for M9.** An earlier test on a virtual M1 stalled on the initial audience image. Verify the shared window before presenting. Physical microphones, varied human speakers and participant-side meeting capture still need [field testing](docs/ROADMAP.md).
+
+## Local setup
 
 Use Node.js 22.12+ with npm, Python 3.12 in a virtual environment, and tar with bzip2 support. The first build needs internet access.
 
@@ -83,6 +98,7 @@ After the production build, run the following from the repository root. The spee
 
 ```sh
 npm test
+node --experimental-strip-types tests/decks/advance.mjs
 python -m pip install playwright
 python -m playwright install firefox
 python tests/persistence.py

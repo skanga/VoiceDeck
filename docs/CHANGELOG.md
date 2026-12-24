@@ -1,0 +1,48 @@
+# VoiceDeck changelog
+
+[User guide](../README.md) · [Release record](RELEASE.md) · [Open work](ROADMAP.md)
+
+Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
+
+## M9 · Conversational slide advancement
+
+- Added recovery for skipped introductions, repetitions, brief interruptions and partial paraphrases when the next note supplies supporting evidence. The stricter rule remains in place when speech stops.
+- Added separate checks for an early presenter move and late audience acknowledgment. The previously stalled continuous recording reached slide seven without manual intervention on four browser configurations.
+- [Implementation](https://github.com/skanga/VoiceDeck/commit/0278da2814d5f29cae4be0a69e59d6b83e9c97e3) · [Timing results and limitations](RELEASE.md#m9-browser-results)
+
+## M8 · Import memory and microphone recovery
+
+- Released preview resources and reduced unnecessary static rendering work. Added 100 consecutive import checks for standalone Chrome and Edge to the full Pages release workflow.
+- Improved recognition alignment after stopping and resuming capture. [Restart results](RELEASE.md#presentation-readiness) are separate from continuous speech measurements.
+
+## M7 · Release and recovery
+
+Added release verification, revision tracking, rollback and a script-only recovery path. Documented offline restart, privacy, failure recovery and repeated navigation checks.
+
+## M6 · Optional automatic advancement
+
+Added a cancellable warning, ending confirmation and continuous capture across slide boundaries. Manual navigation remains the default.
+
+## M5 · Saved presentations
+
+Added opt-in local storage for one presentation, including its files, edits, page mapping and reading position. Added offline preparation, resume, restart and independent clearing.
+
+## M4 · Audience window
+
+Separated slide output from the presenter view. Added blanking, synchronized frames, disconnect handling and reconnection.
+
+## M3 · Rehearsal
+
+Added per-slide editable notes, speech-following prompts, display controls, manual navigation and an independent timer.
+
+## M2 · Static previews
+
+Added PPTX and PDF rendering and paired presentation review for using PDF pages with PPTX notes.
+
+## M1 · PowerPoint import
+
+Added local package validation, relationship-based slide ordering and speaker-note extraction.
+
+## M0 · Foundation
+
+Established the standalone VoiceDeck project, preserving the English teleprompter, local recognition, script persistence and offline startup. Added baseline checks and fixtures.

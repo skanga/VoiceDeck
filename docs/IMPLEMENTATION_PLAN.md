@@ -2,7 +2,7 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Starting point** — React, TypeScript, Redux Toolkit, Vite, a classic recognition worker, an AudioWorklet, IndexedDB and a service worker. M0 through M6 are implemented. M7 release automation and recovery checks are in place. See the [release record](RELEASE.md) for results and outstanding field checks. Continuous advance remains opt-in. The broader spoken release corpus remains outstanding. See the [test guide](../tests/decks/README.md) for reproducible checks. M1 uses fflate and a namespace-aware XML parser in a dedicated worker. M2 loads PptxViewJS in a separate document and PDF.js with a local worker. M3 adds single-window rehearsal with per-slide recognition sessions and manual slide advance. M4 adds the separate audience canvas. Windows meeting-app recording checks remain outstanding.
+**Implementation status** — M0 through M9 shipped. Automatic advancement remains opt-in. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md#m9-browser-results) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
 
 ## Delivery sequence
 
@@ -21,33 +21,13 @@ Keep every milestone independently testable. Protect unfinished presentation con
 | M8 Import memory | M7 | Smaller static previews and renderer cleanup | 30 large imports per engine |
 | M9 Conversational speech | M6, M8 | Recover skipped openings, repeats, interruptions and partial paraphrases using the next note | Six consecutive synchronized advances in under two seconds each, none early |
 
-M2 PDF work can start against a fixture manifest while M1 is underway. M5 and M6 can proceed independently after M4. A manual-only release is acceptable if the voice gate fails and automatic advance is unavailable and clearly documented.
-
 ## Architecture and ownership
 
-| Proposed location | Responsibility |
-|---|---|
-| `src/features/deck/` | Serializable manifest, current slide, included order, mapping, import/review screens and note editor |
-| `src/lib/decks/` | Package validation, relationship resolver, notes parser, PPTX and PDF render adapters, resource lifetime |
-| `src/features/presenter/` | Stage, prompt overlay, countdown, timer, controls and keyboard routing |
-| `src/features/audience/` | Minimal standalone audience entry, visual frame consumer and reconnect logic |
-| `src/lib/session/` | Session protocol, manual navigation, speech event generation IDs, advance policy and clocks |
-| `src/app/deckStorage.ts` | Versioned IndexedDB records, migration, write coordination and deletion |
-| `tests/decks/` | Fixture builders, expected notes, visual references, offline and two-window tests |
-
-Reuse `src/features/content/Content.tsx` for token rendering and scrolling. Extract keyboard routing from it before adding slide shortcuts. Reuse `src/lib/offline.ts`, `public/decode.js` and `public/capture.js` for speech. Keep one microphone owner in the presenter. Leave the original model, precision and runtime unchanged.
-
-### Data boundaries
-
-- **Deck manifest** — schema version, random deck ID, source kind, source fingerprints, dimensions, included slide IDs in order, and per-slide warnings. Use stable source part identifiers or PDF page IDs. Array position is not identity.
-- **Slide record** — stable ID, original ordinal, hidden flag, visual reference, source notes, optional edited notes, revision and confirmed token offset. An empty override is intentional. Use null for an untouched note.
-- **Live session** — deck ID, active slide ID, generation, sequence, display options, elapsed time, listening state, current match, audience state and pending transition. Never serialize live handles.
-- **Resource registry** — file blobs, parsed documents, canvases, workers, abort controllers and object URLs stay out of Redux. Own them per import and dispose on cancel, replacement and close.
-- **Render interface** — each adapter exposes open, page count, dimensions, render(page, bounds, signal) and dispose. Return a completed static frame plus warnings. A generation check discards late promises even if the library cannot cancel them.
+The [component guide](ARCHITECTURE.md) maps source files to responsibilities. Keep live microphone handles, renderer resources and audience ports out of saved state. Preserve the distinction between the original slide number, the included slide order and an assigned PDF page. Keep note edits and reading position in the presentation record. Script persistence remains independent.
 
 ## M0 · Build a trustworthy baseline
 
-1. Run the README setup in a fresh checkout. Record TypeScript, build, persistence, PWA, startup, fullscreen and speech results. Add CI for type checks and fixture tests with read-only permissions. Keep deployment manual.
+1. Run the README setup in a fresh checkout. Record TypeScript, build, persistence, PWA, startup, fullscreen and speech results. Add CI for type checks and fixture tests with read-only permissions. Reserve deployment for manual dispatch or a marked release commit.
 2. Add deterministic generators for an English text talk, a widescreen business deck, a 4:3 image deck, a reordered deck with hidden and missing notes, and matching/mismatched PDFs. Include native SmartArt and a diagram made of ordinary shapes as separate cases. Include fade and wipe transitions, click builds, charts, merged cells, cropped images, Unicode and line breaks.
 3. Record provenance and hashes. Use redistributable fixtures only. Keep personal talks, recordings and rendered private slides out of version control, console logs and CI artifacts.
 4. Pin evaluated renderer versions in the experiment. Recheck licensing, dependency health, fonts and external requests before adopting them. Record first-frame times, switch latency and per-slide defects. Compare to slides-only PowerPoint PDFs where available. A pixel score alone can miss a thin connector.
@@ -97,7 +77,7 @@ Reuse `src/features/content/Content.tsx` for token rendering and scrolling. Extr
 
 1. Use a VoiceDeck-specific database separate from the inherited script store. Stage a replacement under a new ID, validate it, and atomically switch the active pointer. Clean abandoned staging records on next boot. Never discard the prior deck on a quota error.
 2. Save only when enabled. Debounce text edits by 500 ms and flush on Done, slide switch and visibility loss. Persist confirmed position independently of interim speech. Invalidate offsets on note revision. Reject stale writes using a revision check across tabs.
-3. Extend `build-pwa.mjs` and `service-worker.js` to distinguish core assets from optional presentation chunks. The current build enumerates all JS files. Exclude lazy deck modules from initial precaching or script-only startup will still download them. Include the audience entry, PDF worker and local fonts in an explicit offline preparation step. Never put user files in the app shell cache.
+3. Extend `build-pwa.mjs` and `service-worker.js` to distinguish core assets from optional presentation chunks. Keep optional deck modules out of the initial script download. Include the audience entry, PDF worker and local fonts in an explicit offline preparation step. Never put user files in the app shell cache.
 4. Check each required asset and record before declaring offline readiness. Preserve usable caches during failed upgrades. Test storage denial, quota exhaustion, opt-out, clearing, schema migration and browser eviction.
 
 **Exit** — Close Firefox, stop the origin server, restart the same profile and resume each supported mode. Verify notes, mapping, slide, position and display options. Ensure no microphone request, running timer or shared window is restored.
@@ -116,7 +96,7 @@ Use a pure state machine with a fake clock for tests. Manual mode bypasses all a
 | Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty or short notes. |
 | Last slide | Eligible ending | Stay on the slide. Only the presenter can end the talk. |
 
-Implement the thresholds in P6 as named configuration. The current matcher returns a position. Extend it to report actual aligned token evidence so a jump near the end does not imply full coverage. Replay silence, interruptions, repeated endings, paraphrases, skipped lines and recognition errors. Log only aggregate timing and counts in the test harness. Keep the setting off until the PRD gates pass.
+The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed coverage from cursor position. M9 extends this state machine with a conversational recovery path. Keep automatic advancement off by default.
 
 ## M7 · Release and rollback
 
@@ -132,6 +112,10 @@ Implement the thresholds in P6 as named configuration. The current matcher retur
 - Release scratch canvases, cached frames and temporary URLs. Prevent redraws after the static snapshot.
 - Run 30 consecutive imports in Firefox, Chromium and WebKit. Track process memory and investigate sustained growth. Check the rendered frames against the prior release and repeat continuous speech and audience checks.
 
-## First implementation ticket
+## M9 · Conversational speech recovery
 
-Start with M0 and M1. Deliver an import-only branch with generated fixtures, a pure relationship resolver, an ordered notes reader, resource limits and automated tests. Demo a reordered deck with one blank note in Firefox with networking disabled. A reviewer should be able to verify exact note text and source numbers before any renderer is added.
+1. Recognize ordered evidence across repetitions, skipped introductions, brief interruptions and technical word splits. Use the [P6 thresholds](PRD.md#m9-advance-policy). Keep the stronger finalized rule when the next opening is absent.
+2. Preserve the next opening across an automatic move. Reject stale, revised or unrelated evidence and keep manual recovery available.
+3. Exercise [positive and negative policy cases](../tests/decks/advance.mjs). Measure the presenter move and audience acknowledgment separately using the same independently annotated recording. Compare every audience canvas and verify privacy on End.
+
+**Exit** — [All four configurations](RELEASE.md#m9-browser-results) passed six continuous advances each with no early presenter moves and all audience delays under two seconds. The Apple silicon Safari startup issue and human-speaker trials remain [open](ROADMAP.md).
