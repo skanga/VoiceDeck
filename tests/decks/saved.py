@@ -26,7 +26,7 @@ with sync_playwright() as pw:
                 )
                 t.goto(url)
                 t.get_by_text("Ready", exact=True).wait_for(timeout=90000)
-                t.get_by_text("Open presentation", exact=True).click()
+                t.get_by_text("Open slide deck", exact=True).click()
                 dialog = t.locator("dialog[open]")
                 btn = lambda name: dialog.get_by_role("button", name=name, exact=True)
                 if not offline:

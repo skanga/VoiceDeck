@@ -10,7 +10,7 @@ with sync_playwright() as p:
     def start():
         t = c.new_page()
         t.goto(url)
-        t.get_by_text("Open presentation", exact=True).click()
+        t.get_by_text("Open slide deck", exact=True).click()
         return t
 
     def btn(t, text):

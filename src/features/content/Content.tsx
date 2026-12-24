@@ -201,11 +201,11 @@ export const Content = ({ openDeck }: { openDeck?: () => void }) => {
             onClick={() => dispatch(toggleEdit())}
           >
             <i className="fa-solid fa-pen" />
-            Add script
+            Add text script
           </button>
           {openDeck && (
             <button className="open-deck" onClick={openDeck}>
-              Open presentation
+              Open slide deck
             </button>
           )}
         </section>

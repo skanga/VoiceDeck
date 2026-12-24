@@ -66,7 +66,7 @@ def run(pw, brand, revision, bundle, deck, clips):
                 "bundle=>[...document.scripts].some(x=>x.src.endsWith(bundle))", bundle
             )
             t.get_by_text("Ready", exact=True).wait_for(timeout=180000)
-            t.get_by_text("Open presentation", exact=True).click()
+            t.get_by_text("Open slide deck", exact=True).click()
             t.locator("input[type=file]").set_input_files(
                 dict(
                     name="presentation.pptx",

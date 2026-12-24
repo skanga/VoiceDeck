@@ -127,7 +127,7 @@ with sync_playwright() as pw:
               const wait=ms=>new Promise(r=>setTimeout(r,ms))
               const until=async f=>{for(let n=0;n<600;n++){if(f())return;await wait(25)}throw Error("Timed out")}
               const q=s=>document.querySelector(s)
-              ;[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Open presentation' && x.offsetWidth).click()
+              ;[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Open slide deck' && x.offsetWidth).click()
               const input=q("dialog input[type=file]")
               const transfer=new DataTransfer()
               transfer.items.add(q("#source").files[0])
@@ -151,10 +151,10 @@ with sync_playwright() as pw:
         else:
             if mode in ("jsbuttons", "fileonly"):
                 page.evaluate(
-                    """[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Open presentation' && x.offsetWidth).click()"""
+                    """[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Open slide deck' && x.offsetWidth).click()"""
                 )
             else:
-                page.get_by_text("Open presentation", exact=True).click()
+                page.get_by_text("Open slide deck", exact=True).click()
             if mode == "onefile":
                 page.evaluate("""()=>{
                   const input=document.querySelector("dialog input[type=file]")

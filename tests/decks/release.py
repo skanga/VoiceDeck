@@ -35,7 +35,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
                 for _, u in calls
             )
             page.evaluate("localStorage.setItem('release-sentinel','keep')")
-        page.get_by_text("Open presentation", exact=True).click()
+        page.get_by_text("Open slide deck", exact=True).click()
         dialog = page.locator("dialog[open]")
 
         def button(name):

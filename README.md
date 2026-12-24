@@ -8,14 +8,14 @@ VoiceDeck is a browser-based presentation project for speakers who want to keep 
 
 ## Try the current build
 
-1. Open [VoiceDeck](https://skanga.github.io/VoiceDeck/) or start the local preview below. Choose **Add script**, paste an English script, then select **Done**.
+1. Open [VoiceDeck](https://skanga.github.io/VoiceDeck/) or start the local preview below. Choose **Add text script**, paste an English script, then select **Done**.
 2. Wait for **Ready**. Select **Start**, allow microphone access and read aloud. Matched words dim as the script scrolls. Click a word to change your place.
 3. Use **Display settings** to change size, margins, brightness, reading line or mirroring. In **Fullscreen**, controls disappear after two seconds while listening. Move the pointer to reveal them. Escape exits fullscreen and keeps listening.
 4. Select **Stop** to release the microphone. On the next visit, choose **Resume** or the restart arrow.
 
 ### Review slides and notes
 
-Choose **Open presentation** on the welcome screen or stop listening and use **Display settings → Open presentation**. Pick or drop files together.
+Choose **Open slide deck** on the welcome screen or stop listening and use **Display settings → Open slide deck**. Pick or drop files together.
 
 - **PPTX** shows a static preview and the original speaker notes. Fonts and diagrams can differ from PowerPoint. The renderer skips embedded audio and video data. Saving a presentation keeps the original file intact. Animation, media playback and transitions are unavailable.
 - **PDF** shows one slide per page. Use **Edit notes** to add a script.
@@ -27,7 +27,7 @@ Use thumbnails or arrow keys to navigate. Edits are temporary until you opt in t
 
 Choose **Save on this device** in review. This saves the source files, edited notes, page assignments, display settings, slide and reading position in the current browser profile. Other people with access to this profile can read the deck. A new import starts in session-only mode. Saving it asks before replacing the existing copy.
 
-Select **Prepare offline** while online and wait for **Presentation ready offline**. This checks the saved deck, audience view, selected renderers and speech assets. After reopening **Open presentation**, choose **Resume** or **Restart**, then **Rehearse**. The microphone, timer, audience window and automatic advancement start off. **Clear saved deck** removes the local copy independently of your plain-text script.
+Select **Prepare offline** while online and wait for **Presentation ready offline**. This checks the saved deck, audience view, selected renderers and speech assets. After reopening **Open slide deck**, choose **Resume** or **Restart**, then **Rehearse**. The microphone, timer, audience window and automatic advancement start off. **Clear saved deck** removes the local copy independently of your plain-text script.
 
 ### Rehearse with your notes
 

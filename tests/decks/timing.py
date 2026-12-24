@@ -15,7 +15,7 @@ with TemporaryDirectory() as profile, sync_playwright() as p:
         page = context.pages[0]
         page.goto(url)
         page.get_by_text("Ready", exact=True).wait_for(timeout=120000)
-        page.get_by_text("Open presentation", exact=True).click()
+        page.get_by_text("Open slide deck", exact=True).click()
         picker = page.locator("input[type=file]")
         picker.evaluate("""input=>input.addEventListener("change",()=>{
             window.started=performance.now()

@@ -77,7 +77,7 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
 
     until('document.querySelector("header .status")?.textContent === "Ready"')
     print("ready", js("return [...document.scripts].map(x=>x.src)"))
-    click("Open presentation")
+    click("Open slide deck")
     b.find_element(By.CSS_SELECTOR, "input[type=file]").send_keys(file)
     until('document.querySelector(".frame[data-state=ready]")')
     click("Rehearse")

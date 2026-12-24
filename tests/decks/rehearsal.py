@@ -91,7 +91,7 @@ with sync_playwright() as pw:
  })"""
     original = t.evaluate(record, True)
     saved = t.evaluate("JSON.stringify(localStorage)")
-    t.get_by_text("Open presentation", exact=True).click()
+    t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
     t.get_by_text("Rehearse", exact=True).click()

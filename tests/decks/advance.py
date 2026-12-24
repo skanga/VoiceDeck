@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     t.goto(url, timeout=90000)
     print(t.evaluate("navigator.userAgent"))
     t.get_by_text("Ready", exact=True).wait_for(timeout=180000)
-    t.get_by_text("Open presentation", exact=True).click()
+    t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
     t.get_by_text("Rehearse", exact=True).click()

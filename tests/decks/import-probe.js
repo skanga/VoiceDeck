@@ -25,7 +25,7 @@
     await report("base")
     for (cycle = 1; cycle <= 100; cycle++) {
       const open = [...document.querySelectorAll("button")].find(
-        b => b.innerText.trim() === "Open presentation" && b.offsetWidth,
+        b => b.innerText.trim() === "Open slide deck" && b.offsetWidth,
       )
       open.click()
       const input = query("dialog input[type=file]")

@@ -95,7 +95,7 @@ with contextlib.ExitStack() as stack:
         if not i:
             print(js("navigator.userAgent"))
         js("""[...document.querySelectorAll("button")].find(
-            x=>x.innerText.trim()==="Open presentation" && x.offsetWidth).click()""")
+            x=>x.innerText.trim()==="Open slide deck" && x.offsetWidth).click()""")
         upload()
         until('!!document.querySelector(".frame[data-state=ready] canvas")')
         time.sleep(0.45)

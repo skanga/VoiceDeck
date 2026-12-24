@@ -63,7 +63,7 @@ def run(profile, pw, paths, suite):
     ) as ctx:
         page = ctx.new_page()
         page.goto(url)
-        page.get_by_text("Open presentation", exact=True).click()
+        page.get_by_text("Open slide deck", exact=True).click()
         for path in paths:
             verify(page, path, reference(path))
         if suite:
@@ -133,11 +133,11 @@ def exercise(page, folder):
     page.locator(".deck-notes").wait_for(state="attached")
     assert page.locator(".deck-error").count() == 0
     page.get_by_label("Close notes").click()
-    page.get_by_text("Add script", exact=True).click()
+    page.get_by_text("Add text script", exact=True).click()
     page.locator("textarea").fill("Keep this script.")
     page.get_by_title("Edit", exact=True).click()
     page.get_by_title("Display settings").click()
-    page.get_by_text("Open presentation", exact=True).click()
+    page.get_by_text("Open slide deck", exact=True).click()
     verify(page, folder / "order.pptx", expected)
     page.keyboard.press("Escape")
     assert page.locator("div.content").text_content() == "Keep this script."

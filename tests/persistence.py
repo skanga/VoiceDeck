@@ -95,7 +95,7 @@ def check(firefox, profile, url):
     page.context.close()
 
     page = launch(True)
-    page.get_by_text("Add script").wait_for()
+    page.get_by_text("Add text script").wait_for()
     settings(page)
     assert not page.get_by_label("Remember script").is_checked()
     page.get_by_label("Remember script").check()
@@ -111,7 +111,7 @@ def check(firefox, profile, url):
     page.context.close()
 
     page = launch(True)
-    page.get_by_text("Add script").wait_for()
+    page.get_by_text("Add text script").wait_for()
     settings(page)
     assert page.get_by_label("Remember script").is_checked()
     page.context.close()

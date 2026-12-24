@@ -72,7 +72,7 @@ class Native:
                 "return document.querySelector('header .status')?.textContent === 'Ready'"
             )
         )
-        self.click("Open presentation")
+        self.click("Open slide deck")
         self.wait(
             lambda _: self.js("return !!document.querySelector('input[type=file]')")
         )

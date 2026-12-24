@@ -201,7 +201,7 @@ export const NavBar = ({ openDeck }: { openDeck?: () => void }) => {
               openDeck()
             }}
           >
-            Open presentation
+            Open slide deck
           </button>
         )}
         {(

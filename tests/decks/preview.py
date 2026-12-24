@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     t.goto(url)
     assert len(ref) == len(notes) >= 2
     for mode, files in enumerate([[a], [a, d], [d]]):
-        t.get_by_text("Open presentation", exact=True).click()
+        t.get_by_text("Open slide deck", exact=True).click()
         t.locator("input[type=file]").set_input_files(files)
         for i in range(len(notes)):
             t.locator(".deck-list button").nth(i).click(timeout=10000)

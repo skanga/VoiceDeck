@@ -48,10 +48,10 @@ with ThreadingHTTPServer(
             t.wait_for_timeout(800)
             ready()
         if i == 1:
-            assert not t.get_by_text("Open presentation", exact=True).count()
-            t.get_by_text("Add script", exact=True).wait_for()
+            assert not t.get_by_text("Open slide deck", exact=True).count()
+            t.get_by_text("Add text script", exact=True).wait_for()
         else:
-            t.get_by_text("Open presentation", exact=True).click()
+            t.get_by_text("Open slide deck", exact=True).click()
             dialog = t.locator("dialog[open]")
             if not i:
                 t.locator("input[type=file]").set_input_files(deck)
