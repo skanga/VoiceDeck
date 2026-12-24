@@ -199,9 +199,15 @@ export const Content = ({ openDeck }: { openDeck?: () => void }) => {
               : "Start with your script"}
           </h1>
           <p>
-            {openDeck
-              ? "VoiceDeck scrolls your script or speaker notes as you speak."
-              : "Read aloud and the text will scroll with your voice."}
+            {openDeck ? (
+              <>
+                VoiceDeck scrolls your script or speaker notes as you speak.
+                <br />
+                Open PowerPoint (.pptx) or PDF files.
+              </>
+            ) : (
+              "Read aloud and the text will scroll with your voice."
+            )}
           </p>
           <div className="welcome-actions">
             <button

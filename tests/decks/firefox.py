@@ -65,6 +65,7 @@ def run(profile, pw, paths, suite):
         page.goto(url)
         welcome = page.locator(".welcome")
         welcome.get_by_role("button", name="Add text script").wait_for()
+        welcome.get_by_text("Open PowerPoint (.pptx) or PDF files.").wait_for()
         welcome.get_by_text(
             "Your files and text never leave your browser.", exact=True
         ).wait_for()
