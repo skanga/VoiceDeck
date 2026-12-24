@@ -142,3 +142,13 @@ Each cell below gives **presenter change / audience acknowledgment**, in millise
 All four runs matched the presenter and audience slide images on all seven slides. The audience contained only the slide canvas. The last slide held and End cleared the audience. The separate local Firefox microphone restart regression passed all six advances with a maximum of 1,509 ms.
 
 **Limits.** These checks used one synthetic voice and a virtual microphone input. They do not establish reliability with human speakers, physical devices or meeting software. The Safari result covers Intel only. The [earlier Apple silicon failure](#presentation-readiness) remains unresolved. See the [test protocol](../tests/decks/README.md#m9-conversational-regression) and [deployment run](https://github.com/skanga/VoiceDeck/actions/runs/51474985758).
+
+## Safari canvas follow-up
+
+The [presenter change](https://github.com/skanga/VoiceDeck/actions/runs/51522340545) restored FRAME and PAINTED on a virtual M1 with Safari 27.2. All 1,920,000 pixels differed in alpha on the generated first slide. An acknowledgement alone cannot prove image fidelity.
+
+[Release 71e01ac](https://github.com/skanga/VoiceDeck/actions/runs/51524082180) requests readback-friendly surfaces in both windows. Presenter readback retries InvalidStateError once on a detached surface. Native verification checks the audience DOM and compares RGBA values, rejecting a fully transparent presenter image. GitHub cancelled the [Apple silicon retry](https://github.com/skanga/VoiceDeck/actions/runs/51528930782) in the queue. Safari image fidelity and speech timing remain unverified for this release.
+
+The [Firefox 161 control](https://github.com/skanga/VoiceDeck/actions/runs/51527988741) on live Pages used the seven-slide AI engineering deck and one continuous synthetic recording through a simulated microphone. All six advances matched in order, zero were early and the audience matched on all seven slides. Presenter delays were 1257, 1257, 1334, 1664, 1912 and 1439 ms. Audience delays were 1287, 1290, 1364, 1694, 1942 and 1469 ms. End blanked the audience.
+
+This is a separate recording edit from the original M9 benchmark. It retains the interruption within slide four and shortens six inter-slide silences to 200 ms. End marks in milliseconds are 8499, 14516, 23398, 35612, 43684 and 52733, valid only for WAV SHA-256 `d5a0f485b0286e03914aa55dda7b3dca92aa25ba9e00c184d7da814594821e32`. The manual continuous workflow still requires the original M9 fixture.

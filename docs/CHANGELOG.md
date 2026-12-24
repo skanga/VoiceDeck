@@ -4,6 +4,10 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## Safari canvas capture
+
+Updated both slide canvases for readback, added a synchronous retry for InvalidStateError and switched native diagnostics to decoded pixel comparisons. [Apple silicon verification remains open](RELEASE.md#safari-canvas-follow-up).
+
 ## Diagnostics after M9
 
 Consolidated browser verification and memory experiments under [tests/decks](../tests/decks/README.md). Added a read-only manual workflow for generated slide checks, continuous speech and microphone restart tests. Native Safari has separate Intel and Apple silicon targets with architecture checks and frame diagnostics.
