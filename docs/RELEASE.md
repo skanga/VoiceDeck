@@ -24,7 +24,7 @@ Linux x86-64, headless Firefox 153, Node 24.24, Python 3.12.16. Local production
 - The 21 MB SmartArt fixture measured 1,409, 1,179, 1,379, 773, 1,253, 877, 1,591, 859, 946 and 921 ms from selection through preview paint across Firefox launches. Median 1,062.5 ms. Cached worker starts measured 1,526, 1,390, 2,042, 1,762, 1,380, 2,246, 1,639, 1,747, 1,531 and 1,756 ms. Median 1,693 ms.
 - Offline restart passed in PPTX, PDF and paired modes. A stale edit and a simulated full store preserved the prior deck. A full → script-only → full rehearsal restored slide 2. Clearing a saved deck removed both its active record and source bytes while preserving an unrelated storage marker.
 - Playwright Firefox crashed during repeated large-deck reloads and one multi-clip test under concurrent load. Stock Firefox 153.8 completed ten consecutive reloads of the 21 MB fixture in one tab. Keep stress results separate from stock Firefox latency measurements. Use a clean profile for confidential tests, and keep decks and recordings outside the web root.
-- Remaining field checks include Windows 11, a physical microphone and clicker, extended desktop, meeting-window capture, 200% zoom, separate Chromium verification and the broader human speech corpus. Automatic advancement remains opt-in.
+- See the [current verification record](#presentation-readiness) for follow-up tests. Automatic advancement remains opt-in.
 
 ## M8 import memory
 
@@ -47,3 +47,56 @@ Continuous synthesized speech drove all six advances in Chromium and WebKit. The
 ### Large-deck release gate
 
 After Firefox verification, full releases test the uploaded artifact in standalone Chrome and Edge. Both must complete 100 same-tab import and close cycles with the pinned SmartArt sample and pass the [memory and cleanup checks](../tests/decks/README.md#standalone-chrome-and-edge-release-checks) before publication. A failed check leaves the previously published site in place. Rollback and script-only recovery remain available.
+
+## Presentation readiness
+
+These results cover [the deployed build](https://github.com/skanga/VoiceDeck/commit/65fc9e2070766222f0facf580da8adef5b0a6acd). Each restart test played synthesized English speech through the microphone input, checked seven capture cycles, compared the audience canvas with the presenter slide and checked that ending the session cleared the audience. Times measure the end of speech to the presenter's Live acknowledgment. They exclude meeting software and display latency.
+
+| Environment | Browser | Advances | Slowest successful advance |
+| --- | --- | --- | --- |
+| [Linux](https://github.com/skanga/VoiceDeck/actions/runs/51435933990) | Chrome 158 / Edge 158 | 6/6 each | 1.460 s / 1.465 s |
+| [Windows Server 2025](https://github.com/skanga/VoiceDeck/actions/runs/51437282362) | Chrome 159 / Edge 159 | 6/6 each | 1.459 s / 1.460 s |
+| [Intel Mac](https://github.com/skanga/VoiceDeck/actions/runs/51440934142) | Safari 27.2 / Chrome 159 | 6/6 each | 1.535 s / 1.528 s |
+| [Virtual Apple M1](https://github.com/skanga/VoiceDeck/actions/runs/51444860479) | Chrome 159 | 6/6 | 1.503 s |
+| [Virtual Apple M1](https://github.com/skanga/VoiceDeck/actions/runs/51462446067) | Safari 27.2 | Blocked before speech | No timing |
+
+**Safari on Apple silicon** received the Show slides click with the presenter focused. The audience canvas was still one pixel wide when the check timed out. The cause is unresolved. Use Chrome on this configuration and verify the audience preview before sharing.
+
+### Field checks still needed
+
+- Record consenting speakers with different accents, speeds and background noise. Measure early, late and missed advances separately, including unscripted endings. Check for false advances during unrelated speech.
+- Rehearse on Windows 11 with a physical microphone and clicker. Unplug and reconnect the microphone. Confirm manual navigation and recovery without losing the current slide.
+- Use extended displays and inspect the remote participant view in Zoom, Teams and Google Meet. Share only the audience window. Verify Blank, reconnect and End, including when the presenter loses focus.
+- Check keyboard navigation, screen reader labels, focus and 200% zoom. Confirm that the microphone, Blank and exit controls remain reachable.
+- Repeat large imports on low-memory hardware. Record peak usage and memory after closing the deck. Passing the hosted import checks does not establish a minimum device specification.
+
+### Before presenting
+
+Check microphone access and recognition, open the audience window, confirm Live and compare slide one on both displays. Rehearse a transition and test Blank. Keep Page Down available for uncertain endings and short notes. A future readiness check could automate these steps.
+
+Speech recognition currently supports English. Auto-advance is experimental and requires at least eight words in a note. Slides are static. Review fonts, SmartArt and charts before presenting. Pair a slides-only PDF with the PPTX if layout fidelity matters. Animations, transitions and embedded media do not play.
+
+## Conversational speech regression
+
+**The six-advance acceptance test failed.** Stock Firefox ESR 153.8.0 on Linux ran the live build with a private seven-slide PPTX. A single conversational synthetic voice supplied 16 kHz mono audio through the microphone test adapter. The application ran its normal audio worklet, local recognizer and matching policy. This test covers a self-interruption, not a second person talking over the presenter.
+
+In a single uninterrupted run with roughly 0.4 seconds between notes, stock Firefox stayed on slide one through the entire recording. The audience matched the first slide at the beginning and end and blanked on exit. No transition succeeded. The later boundaries were never reached in that run.
+
+For diagnosis, start a fresh capture for each slide. Allow at least 2.5 seconds after the clip, then recover a missed advance manually. Measure from the last audible sample to Live. Require exactly one automatic advance per boundary in under two seconds and reject any early advance. Treat manual recovery as a miss.
+
+| Transition | Spoken variation | Automatic result |
+| --- | --- | --- |
+| 1 → 2 | Introductory filler and repeated word | 1.313 s |
+| 2 → 3 | Omitted the entire first sentence | Held |
+| 3 → 4 | Technical wording, including a UI command | Held |
+| 4 → 5 | Mid-sentence aside and a pause of about two seconds | 1.341 s |
+| 5 → 6 | Rephrased the ending | Held |
+| 6 → 7 | Spelled acronym and technical terms | Held |
+
+Two of six transitions passed. The audience image matched the slide canvas on all seven slides, including the four manual recoveries. The audience contained only the slide canvas. Presenter notes matched the source, the last slide held and End blanked the audience.
+
+A separate control with the earlier scripted synthetic recordings passed all six transitions in 1.214, 1.349, 1.531, 1.375, 1.152 and 1.206 seconds. The control used a different voice, so it establishes that the test setup can pass without isolating which speech changes caused the misses.
+
+The [advance policy](../src/lib/decks/advance.ts) requires 80% confirmed coverage and a four-word ending match. On slide two, only 12 of 17 words remained after the omission. Even perfect recognition of those words cannot reach the 14 required. On slides three and six the decoder also missed or substituted technical terms. The test cannot isolate the effect of delivery from recognition errors.
+
+For follow-up, compare the same speaker reading verbatim and conversationally. Include a negative test where unrelated speech resembles the next slide. Measure false advances before changing coverage or ending requirements. Keep the deck, speech and transcripts private.

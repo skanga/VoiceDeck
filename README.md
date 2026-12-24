@@ -99,7 +99,7 @@ See the [offline Firefox regression and benchmark guide](tests/decks/README.md) 
 
 Check fonts, clipping, charts and SmartArt in the preview. If anything differs from PowerPoint, export a slides-only PDF with one page per slide in the same order, then open it together with the PPTX. Never use a notes-page export as the audience visual. Animations, transitions, audio and video remain static. Test **Blank**, **Show slides** and Page Down in the sharing preview before admitting attendees.
 
-See [release checks and rollback](docs/RELEASE.md) and the [distributed license notices](https://skanga.github.io/VoiceDeck/THIRD-PARTY.txt).
+See [presentation readiness and browser results](docs/RELEASE.md#presentation-readiness), [conversational speech results](docs/RELEASE.md#conversational-speech-regression), [release checks and rollback](docs/RELEASE.md) and the [distributed license notices](https://skanga.github.io/VoiceDeck/THIRD-PARTY.txt).
 
 ## Credits and license
 
