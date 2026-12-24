@@ -25,16 +25,23 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
                 calls.append((r.method, r.url)) if r.url.startswith("http") else None
             ),
         )
-        page.add_init_script("""if (!window.opener) {
+        page.goto(url, timeout=90000)
+        page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
+        page.wait_for_function("!!navigator.serviceWorker.controller")
+        # No physical audio sink is required to reach the permission prompt.
+        page.evaluate("""()=>{
+            window.AudioContext=class extends OfflineAudioContext {
+              constructor(){super(1,16000,16000)}
+              async resume(){}
+              async close(){}
+            }
+            window.heldDevices=navigator.mediaDevices;
             window.requests=0;
-            navigator.mediaDevices.getUserMedia=async()=>{
+            Object.getPrototypeOf(heldDevices).getUserMedia=async()=>{
               window.requests++;
               throw new DOMException("Denied","NotAllowedError")
             }
         }""")
-        page.goto(url, timeout=90000)
-        page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
-        page.wait_for_function("!!navigator.serviceWorker.controller")
         print(page.evaluate("navigator.userAgent"), "offline", offline, flush=True)
         if not offline:
             assert not any(
@@ -60,7 +67,9 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
         assert page.evaluate("requests===0")
         button("Rehearse").click()
         button("Retry").wait_for()
-        assert len(ctx.pages) == 1 and page.evaluate("requests===1")
+        assert len(ctx.pages) == 1
+        assert page.evaluate("requests===1"), dialog.locator(".mic-error").all_text_contents()
+        assert "NotAllowedError" in dialog.get_by_role("alert").inner_text()
         button("‹ Review").click()
         with page.expect_popup() as pop:
             button("Present").click()
