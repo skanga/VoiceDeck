@@ -1,6 +1,6 @@
 # VoiceDeck
 
-**Read at your own pace and keep your notes private.** VoiceDeck is a free, voice-controlled teleprompter and slide presenter that runs in your browser. It follows your speech, scrolls your script or speaker notes, and can advance slides while you keep talking.
+**Read your slides at your own pace and keep your speaker notes private.** VoiceDeck is a free, voice-controlled teleprompter and slide presenter that runs in your browser. It follows your speech, scrolls your script or speaker notes, and can advance slides while you keep talking.
 
 **[Open VoiceDeck](https://skanga.github.io/VoiceDeck/)** · No installation or account required · English speech recognition
 
