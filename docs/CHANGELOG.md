@@ -10,7 +10,7 @@ Choose **Present** to practice privately or share slides. **Auto on** is the def
 
 ## Safari canvas capture
 
-Updated both slide canvases for readback, added a synchronous retry for InvalidStateError and switched native diagnostics to decoded pixel comparisons. [Apple silicon verification remains open](RELEASE.md#safari-canvas-follow-up).
+Updated both slide canvases for readback, added a synchronous retry for InvalidStateError and switched native diagnostics to decoded pixel comparisons. Full-size PPTX frames now copy pixels before releasing the renderer canvas. [Safari on a virtual M1](RELEASE.md#safari-canvas-follow-up) passed all six advances and seven image comparisons.
 
 ## Diagnostics after M9
 

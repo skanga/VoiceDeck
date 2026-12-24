@@ -118,4 +118,4 @@ The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed cove
 2. Preserve the next opening across an automatic move. Reject stale, revised or unrelated evidence and keep manual recovery available.
 3. Exercise [positive and negative policy cases](../tests/decks/advance.mjs). Measure the presenter move and audience acknowledgment separately using the same independently annotated recording. Compare every audience canvas and verify privacy on End.
 
-**Exit** — [All four configurations](RELEASE.md#m9-browser-results) passed six continuous advances each with no early presenter moves and all audience delays under two seconds. The Apple silicon Safari startup issue and human-speaker trials remain [open](ROADMAP.md).
+**Exit** — [All four configurations](RELEASE.md#m9-browser-results) passed six continuous advances each with no early presenter moves and all audience delays under two seconds. [Apple silicon Safari](RELEASE.md#safari-canvas-follow-up) passed a subsequent Present check. Human-speaker trials remain [open](ROADMAP.md).

@@ -141,7 +141,7 @@ Each cell below gives **presenter change / audience acknowledgment**, in millise
 
 All four runs matched the presenter and audience slide images on all seven slides. The audience contained only the slide canvas. The last slide held and End cleared the audience. The separate local Firefox microphone restart regression passed all six advances with a maximum of 1,509 ms.
 
-**Limits.** These checks used one synthetic voice and a virtual microphone input. They do not establish reliability with human speakers, physical devices or meeting software. The Safari result covers Intel only. The [earlier Apple silicon failure](#presentation-readiness) remains unresolved. See the [test protocol](../tests/decks/README.md#m9-conversational-regression) and [deployment run](https://github.com/skanga/VoiceDeck/actions/runs/51474985758).
+**Limits.** These checks used one synthetic voice and a virtual microphone input. They do not establish reliability with human speakers, physical devices or meeting software. The Safari result covers Intel only. For subsequent Apple silicon results see [Safari canvas follow-up](#safari-canvas-follow-up). See the [test protocol](../tests/decks/README.md#m9-conversational-regression) and [deployment run](https://github.com/skanga/VoiceDeck/actions/runs/51474985758).
 
 ## Safari canvas follow-up
 
@@ -152,3 +152,28 @@ The [presenter change](https://github.com/skanga/VoiceDeck/actions/runs/51522340
 The [Firefox 161 control](https://github.com/skanga/VoiceDeck/actions/runs/51527988741) on live Pages used the seven-slide AI engineering deck and one continuous synthetic recording through a simulated microphone. All six advances matched in order, zero were early and the audience matched on all seven slides. Presenter delays were 1257, 1257, 1334, 1664, 1912 and 1439 ms. Audience delays were 1287, 1290, 1364, 1694, 1942 and 1469 ms. End blanked the audience.
 
 This is a separate recording edit from the original M9 benchmark. It retains the interruption within slide four and shortens six inter-slide silences to 200 ms. End marks in milliseconds are 8499, 14516, 23398, 35612, 43684 and 52733, valid only for WAV SHA-256 `d5a0f485b0286e03914aa55dda7b3dca92aa25ba9e00c184d7da814594821e32`. The manual continuous workflow still requires the original M9 fixture.
+
+### Present on Apple silicon after the PPTX correction
+
+The [live baseline](https://github.com/skanga/VoiceDeck/actions/runs/51645262433) acknowledged all six moves on time but returned transparent pixels for both windows on every slide. [Release 35b79ac](https://github.com/skanga/VoiceDeck/actions/runs/51647252976) requests a readable PPTX canvas before rendering and snapshots full-size pixels before releasing the source iframe canvas. The test reads each window directly.
+
+[Safari 27.2 on a virtual M1](https://github.com/skanga/VoiceDeck/actions/runs/51647368951) ran Present on live Pages with `ai_engineering_deck.pptx` and the same continuous 200 ms gap recording described above. All six moves occurred in order with zero early moves. All seven 1600 × 900 images were distinct, nonblank and identical between windows byte for byte. The audience contained only a canvas. The last slide held and End closed the window.
+
+| Destination | Presenter delay (ms) | Audience delay (ms) |
+| --- | ---: | ---: |
+| 2 | 1267 | 1298 |
+| 3 | 1255 | 1263 |
+| 4 | 1338 | 1350 |
+| 5 | 1699 | 1720 |
+| 6 | 1936 | 1944 |
+| 7 | 1487 | 1497 |
+
+A [second virtual M1 on macOS 15](https://github.com/skanga/VoiceDeck/actions/runs/51647409245) matched all seven images and recorded zero premature advances. Slide 6 reached the presenter at 1958 ms and the audience at 2087 ms, failing the strict timing limit.
+
+### Present with preloaded slide pixels
+
+[Release b492d93](https://github.com/skanga/VoiceDeck/actions/runs/51648728349) uses the preloaded PPTX snapshot for both the presenter and audience when available. It avoids resizing unchanged canvases and preserves the 600 ms cancellation window and speech evidence requirements.
+
+[macOS 15.8.3, Safari 27.2, virtual M1](https://github.com/skanga/VoiceDeck/actions/runs/51648798541) passed on live Pages with the same deck and continuous speech. Presenter delays were 1257, 1254, 1347, 1686, 1914 and 1458 ms. Audience delays were 1264, 1307, 1356, 1691, 1923 and 1464 ms. All six moves matched, zero were premature and the seven distinct slides matched pixel for pixel. The final slide held until End closed the audience window.
+
+GitHub cancelled the [macOS 26 repeat](https://github.com/skanga/VoiceDeck/actions/runs/51648823301) in the queue. The macOS 26 pass above applies to 35b79ac.

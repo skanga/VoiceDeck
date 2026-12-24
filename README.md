@@ -48,7 +48,7 @@ Use **Page Down** for notes shorter than eight words or if VoiceDeck misses the 
 3. Use **Blank** to hide the slide while navigating privately. Select **Show slides** to resume. To switch from private practice without leaving the current slide, choose **Open audience window**, then **Show slides**.
 4. Select **End presentation** to close the audience window, release the microphone and return to the deck.
 
-If the audience window disconnects, select **Retry audience**, check which window you’re sharing and choose **Show slides** again. On Apple silicon Macs, [Safari audience verification is still open](docs/RELEASE.md#safari-canvas-follow-up). Rehearse on your presenting device and check the shared image.
+If the audience window disconnects, select **Retry audience**, check which window you’re sharing and choose **Show slides** again. Rehearse on your presenting device and check the shared image.
 
 ## Work offline and manage saved copies
 
