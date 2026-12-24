@@ -23,4 +23,6 @@ These are proposed priorities. Each row describes the evidence needed to close t
 
 The [Apple silicon Safari failure](https://github.com/skanga/VoiceDeck/actions/runs/51462446067) occurred before speech playback. The click arrived, but the initial audience image was blank at timeout. Its cause remains unresolved. Intel Safari passed M9. Chrome on Apple silicon passed an earlier restart test only. Rehearse on the intended device and verify the audience view before relying on it.
 
+The [generated-deck smoke test](https://github.com/skanga/VoiceDeck/actions/runs/51516884572) reproduced this on a virtual M1 without speech. Investigate presenter canvas readback first. The trace showed `InvalidStateError` before any frame was sent, followed by `BLANK`.
+
 Use Page Down for an uncertain ending. Keep original files and a slides-only PDF available. Static rendering can change fonts, charts or SmartArt. English-only recognition, one saved presentation per browser profile and the absence of native PowerPoint animation or embedded media playback are current scope limits. No delivery date is committed for expanding them.

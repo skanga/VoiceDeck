@@ -2,6 +2,10 @@
 
 [M9 browser results](#m9-browser-results) · [Open issues](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
+## On-demand verification
+
+Use the [manual diagnostics](../tests/decks/README.md#manual-cross-browser-diagnostics) on main to test the live deployment separately from publication. Pin the expected Pages revision when checking a release. Record each browser and architecture, fixture mode and run link. A smoke pass covers manual navigation and audience privacy only. Keep speech timings separate from smoke and memory results.
+
 ## Publish
 
 Use [Deploy VoiceDeck to Pages](https://github.com/skanga/VoiceDeck/actions/workflows/pages.yml) on main. Choose **Run workflow**, leave the rollback field empty and keep script-only mode off. An explicitly requested release can also use a main commit whose subject starts with `[release] `. Ordinary commits run checks without changing Pages.
@@ -63,6 +67,8 @@ This table covers the **pre-M9 microphone restart tests** on [the earlier build]
 | [Virtual Apple M1](https://github.com/skanga/VoiceDeck/actions/runs/51462446067) | Safari 27.2 | Blocked before speech | No timing |
 
 **Safari on Apple silicon** received the Show slides click with the presenter focused. The audience canvas was still one pixel wide when the check timed out. The cause is unresolved. Use Chrome on this configuration and verify the audience preview before sharing.
+
+A [separate smoke test](https://github.com/skanga/VoiceDeck/actions/runs/51516884572) using generated slides on a virtual M1 recorded `InvalidStateError` before the first audience frame and then `BLANK`. This narrows the investigation to the initial frame capture path. It does not establish the root cause or measure speech latency.
 
 ### Field checks still needed
 

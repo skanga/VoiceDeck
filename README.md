@@ -94,6 +94,8 @@ Speech recognition runs locally. Audio is not stored. On the first visit the bro
 
 ## Check a change
 
+Run [Cross-browser diagnostics](https://github.com/skanga/VoiceDeck/actions/workflows/diagnostics.yml) manually from **main**. The default smoke check uses generated slides on Firefox, Chrome, Edge and native Safari on Intel and Apple silicon. See the [diagnostic guide](tests/decks/README.md#manual-cross-browser-diagnostics) for private speech fixtures and individual targets. This workflow does not publish a release.
+
 After the production build, run the following from the repository root. The speech test uses [the JFK recording](https://github.com/ggml-org/whisper.cpp/raw/master/samples/jfk.wav) as audio input.
 
 ```sh

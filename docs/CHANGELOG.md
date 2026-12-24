@@ -4,6 +4,10 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## Diagnostics after M9
+
+Consolidated browser verification and memory experiments under [tests/decks](../tests/decks/README.md). Added a read-only manual workflow for generated slide checks, continuous speech and microphone restart tests. Native Safari has separate Intel and Apple silicon targets with architecture checks and frame diagnostics.
+
 ## M9 · Conversational slide advancement
 
 - Added recovery for skipped introductions, repetitions, brief interruptions and partial paraphrases when the next note supplies supporting evidence. The stricter rule remains in place when speech stops.

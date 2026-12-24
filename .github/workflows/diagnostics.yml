@@ -1,0 +1,91 @@
+name: Cross-browser diagnostics
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        description: Browser and platform
+        options: [all, firefox, chrome, edge, safari-intel, safari-arm]
+        default: all
+      mode:
+        type: choice
+        description: Smoke uses generated slides. Speech modes require fixture secrets.
+        options: [smoke, continuous, restart]
+        default: smoke
+      revision:
+        description: Optional full deployed commit SHA
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      revision: ${{ steps.plan.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tests/decks/runner/requirements.txt
+      - run: python tests/decks/runner/test_inputs.py
+      - id: plan
+        env:
+          EXPECTED: ${{ inputs.revision }}
+          TARGET: ${{ inputs.target }}
+        run: python tests/decks/runner/plan.py
+  verify:
+    needs: plan
+    name: ${{ matrix.target }} / ${{ inputs.mode }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r tests/decks/runner/requirements.txt
+      - name: Check Safari hardware and enable native driver
+        if: matrix.browser == 'safari'
+        run: |
+          sw_vers
+          uname -m
+          sysctl -n machdep.cpu.brand_string
+          if [[ "${{ matrix.target }}" == safari-arm ]]; then
+            test "$(uname -m)" = arm64
+            test "$(sysctl -n hw.optional.arm64)" = 1
+          else
+            test "$(uname -m)" = x86_64
+          fi
+          sudo safaridriver --enable
+          safaridriver --version
+      - name: Check installed Windows browser
+        if: runner.os == 'Windows'
+        run: |
+          if [[ "${{ matrix.browser }}" == chrome ]]; then
+            test -f "/c/Program Files/Google/Chrome/Application/chrome.exe" || python -m playwright install chrome
+          else
+            test -f "/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" || python -m playwright install msedge
+          fi
+      - name: Verify live slides and audience
+        env:
+          MODE: ${{ inputs.mode }}
+          VD_FIXTURE_URL: ${{ inputs.mode != 'smoke' && secrets.VD_FIXTURE_URL || '' }}
+          VD_FIXTURE_KEY: ${{ inputs.mode != 'smoke' && secrets.VD_FIXTURE_KEY || '' }}
+        run: python -u tests/decks/runner/verify.py "${{ matrix.browser }}" "$MODE" --revision "${{ needs.plan.outputs.revision }}"

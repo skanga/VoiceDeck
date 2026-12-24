@@ -1,6 +1,49 @@
 # VoiceDeck presentation tests
 
-[M9 regression](#m9-conversational-regression) · [Measured results](../../docs/RELEASE.md#m9-browser-results) · [Open field checks](../../docs/ROADMAP.md)
+[Run diagnostics](#manual-cross-browser-diagnostics) · [M9 regression](#m9-conversational-regression) · [Measured results](../../docs/RELEASE.md#m9-browser-results) · [Open field checks](../../docs/ROADMAP.md)
+
+## Manual cross-browser diagnostics
+
+Open [Cross-browser diagnostics](https://github.com/skanga/VoiceDeck/actions/workflows/diagnostics.yml), choose **Run workflow**, select **main**, then choose a target and mode. Leave the revision empty to pin the current deployed Pages commit, or paste its full SHA from [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt). The [workflow](../../.github/workflows/diagnostics.yml) has read-only repository access and never deploys. Selecting a different branch skips the plan.
+
+| Target | Test host |
+| --- | --- |
+| `firefox` | Stock Firefox via Selenium on Ubuntu |
+| `chrome`, `edge` | Installed branded browsers via Playwright on Windows Server 2025 |
+| `safari-intel` | Native SafariDriver on macOS 15, verified x86_64 |
+| `safari-arm` | Native SafariDriver on macOS 26, verified arm64 hardware support |
+| `all` | Five independent jobs. A failure on one platform does not cancel the others. |
+
+**Start with smoke.** This generates seven numbered slides and private note markers in memory. It opens the actual live app, waits for the offline engine, imports the deck, checks the audience image and private notes for each manual move, and confirms End clears the audience. It requires no secrets and makes no speech timing claims.
+
+For Safari, check the architecture line and initial audience trace. FRAME records the frame number and dimensions. PAINTED confirms the audience reply. A one-pixel canvas is blank. On timeout, compare visibility, retry controls and the frame trace with the Intel run. A job that never starts supplies no compatibility evidence.
+
+### Private speech modes
+
+Use trusted inputs with seven included slides and notes. Choose **continuous** for the original M9 short-gap WAV or **restart** for seven ordered WAVs, one per slide. The first mode checks the recording checksum against its fixed end marks. The second measures the last audible sample of each clip and verifies that Pause stops each track. Both require six synchronized advances under two seconds. See [the M9 protocol](#m9-conversational-regression) for acceptance criteria.
+
+For a local run, install the selected browser, its driver where required, and the [runner dependencies](runner/requirements.txt). From the repository root run
+
+```sh
+python -m pip install -r tests/decks/runner/requirements.txt
+python tests/decks/runner/test_inputs.py
+python tests/decks/runner/verify.py firefox smoke
+python tests/decks/runner/verify.py chrome continuous /private/deck.pptx /private/short.wav
+```
+
+The local browser names are `firefox`, `chrome`, `msedge` and `safari`. Run Safari on the intended Mac with remote automation enabled. Use the Firefox latency script below for a different continuous recording with its own timestamps.
+
+For authorized GitHub-hosted speech tests, use a private directory outside the checkout. The [packing tool](runner/inputs.py) creates a new directory and key for each package. Choose one command. The combined limit is 48 MiB.
+
+```sh
+python tests/decks/runner/inputs.py continuous /private/m9-run /private/deck.pptx /private/short.wav
+python tests/decks/runner/inputs.py restart /private/restart-run /private/deck.pptx /private/1.wav /private/2.wav /private/3.wav /private/4.wav /private/5.wav /private/6.wav /private/7.wav
+```
+
+1. Put only `fixture.enc` in private storage. Generate a short-lived direct HTTPS download URL that permits one download per selected runner. Allow time for the macOS queue.
+2. Under **Settings → Secrets and variables → Actions**, set repository secrets `VD_FIXTURE_URL` to that URL and `VD_FIXTURE_KEY` to the contents of the separate `key` file. Never paste either into workflow inputs or commit them. Grant access only if the repository and its workflows are trusted.
+3. Dispatch the matching mode. Each runner authenticates the package before opening it in memory. Do not rotate the pair until all jobs finish. Missing credentials, a mode mismatch or a changed deployment should fail the check.
+4. Remove both secrets, revoke the URL and remove the temporary package and key after testing. Do not publish decks, recordings, screenshots, transcripts or browser profiles.
 
 ## Repeat the offline Firefox test
 
@@ -139,7 +182,7 @@ python tests/decks/latency.py https://skanga.github.io/VoiceDeck/ \
 4. Compare each presenter slide canvas with the audience canvas, including slide one. Check the presenter notes against the original PPTX. Confirm the audience contains only the canvas, slide seven holds, and End blanks it.
 5. Report the full run even if a slide stalls. Use separate per-slide trials to diagnose missed boundaries. Count manual recoveries separately. Test unrelated speech, weak endings, lost readiness and revised hypotheses with the policy suite.
 
-**Other browsers.** The command above drives stock Firefox only. The [Windows diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477904682) used Playwright with installed Chrome and Edge channels. The [Intel Mac diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477911149) used SafariDriver with native Safari. These were separate one-time jobs outside the standard Pages workflow. For a new authorized run, stage the same inputs securely, verify the audio checksum and deployed revision, and apply the same timing and privacy assertions. Do not reuse old keys, publish private inputs or log transcripts. Record OS, CPU architecture, browser version and whether the microphone was simulated. Report Intel and Apple silicon separately.
+**Other browsers.** The command above drives stock Firefox only. The [Windows diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477904682) used Playwright with installed Chrome and Edge channels. The [Intel Mac diagnostics](https://github.com/skanga/VoiceDeck/actions/runs/51477911149) used SafariDriver with native Safari. Those runs predate the shared [manual workflow](#manual-cross-browser-diagnostics). For a new authorized run, stage the same inputs securely, verify the audio checksum and deployed revision, and apply the same timing and privacy assertions. Do not reuse old keys, publish private inputs or log transcripts. Record OS, CPU architecture, browser version and whether the microphone was simulated. Report Intel and Apple silicon separately.
 
 ### Microphone restart latency
 
@@ -185,6 +228,18 @@ done
 Each run uses a fresh profile and reloads the same tab for 30 imports. Pass `--reuse` to close the review between imports without reloading. The test waits for speech readiness and a rendered slide, checks canvas size and counts renderer frames. It samples proportional set size (PSS) across child processes including the driver. Compare the first, highest and final checkpoints, then the sample six seconds later. These measurements include browser caches and exclude transient peaks between samples. Keep the browser build, fixture and host load consistent when comparing revisions.
 
 For the continuous speech test, set `BROWSER=chromium` or `BROWSER=webkit` before running continuous.py. The default is Playwright Firefox. Use latency.py for stock Firefox timing.
+
+### Memory investigation controls
+
+Use [memory.py](memory.py) on Linux with installed Chrome or Edge, psutil and Playwright. Generate the pinned sample with `python tests/decks/sample.py`. Serve the local production build at `http://127.0.0.1:4173/` with `python -m http.server 4173 --bind 127.0.0.1 --directory build`. Run each experiment separately.
+
+```sh
+python tests/decks/memory.py chrome control --cycles 30
+python tests/decks/memory.py chrome import --cycles 30
+python tests/decks/memory.py msedge direct --cycles 30
+```
+
+Compare the file-read control with repeated imports and the direct reuse of a single File. Inspect PSS, JS heap, backing storage and DOM counts at the same checkpoints. Use `--help` for renderer, reload and cleanup variants. Measurements after forced garbage collection or simulated pressure are diagnostic only. The `native` mode delegates to the standalone release check below using a temporary copy of the build. It runs 100 cycles with its own server.
 
 ## Standalone Chrome and Edge release checks
 
