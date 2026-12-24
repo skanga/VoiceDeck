@@ -51,6 +51,10 @@ const open = async (data: Blob, ratio: number): Promise<Engine> => {
       const longest = Math.min(width, 2048)
       canvas.width = Math.max(1, Math.round(longest * Math.min(1, ratio)))
       canvas.height = Math.max(1, Math.round(longest / Math.max(1, ratio)))
+      // The first context request sets the backing store for the viewer.
+      // Full slides are read back across the iframe before it releases them.
+      if (!canvas.getContext("2d", { willReadFrequently: true }))
+        throw Error("Slide canvas unavailable")
       await viewer.renderSlide(index, canvas)
       await document.fonts.ready
       return canvas

@@ -142,14 +142,11 @@ class Native:
           const {width:w,height:h}=p;
           if (w<=1 || h<=1 || a.width!==w || a.height!==h)
             return {error:'dimensions'};
-          const copy=document.createElement('canvas');
-          copy.width=w;copy.height=h;
+          // Read each actual backing store. A scratch drawImage can itself
+          // lose the frame on WebKit, making two blank copies look equal.
           try {
-            const ctx=copy.getContext('2d',{willReadFrequently:true});
             function pixels(source) {
-              ctx.clearRect(0,0,w,h);
-              ctx.drawImage(source,0,0);
-              return ctx.getImageData(0,0,w,h).data;
+              return source.getContext('2d').getImageData(0,0,w,h).data;
             }
             const expected=pixels(p), actual=pixels(a);
             let different=0, maxDelta=0, alpha=0, presenterInk=0, audienceInk=0;
@@ -163,11 +160,12 @@ class Native:
               if(i%4===3) alpha++;
               maxDelta=Math.max(maxDelta,Math.abs(expected[i]-actual[i]));
             }
-            return {different,alpha,maxDelta,presenterInk,audienceInk};
+            const colors=new Uint32Array(expected.buffer);
+            const varied=colors.some(pixel=>pixel!==colors[0]);
+            return {different,alpha,maxDelta,presenterInk,audienceInk,varied};
           } catch(e) {return {error:e.name}}
-          finally {copy.width=copy.height=0}
         """)
-        if result.get("different") != 0 or not result["presenterInk"]:
+        if result.get("different") != 0 or not result["presenterInk"] or not result["varied"]:
             print("Audience mismatch", result, flush=True)
             raise AssertionError("Audience pixels or privacy check failed")
 

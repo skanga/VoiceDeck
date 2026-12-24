@@ -103,7 +103,21 @@ export class Frames {
         )
         copy.width = Math.max(1, Math.round(result.width * scale))
         copy.height = Math.max(1, Math.round(result.height * scale))
-        copy.getContext("2d")!.drawImage(result, 0, 0, copy.width, copy.height)
+        const snapshot =
+          !small && scale === 1 && result.ownerDocument !== document
+        const target = copy.getContext("2d", { willReadFrequently: snapshot })!
+        if (snapshot) {
+          // Snapshot before releasing the source. On WebKit a deferred
+          // cross-document draw can otherwise leave an empty slide.
+          const source = result.getContext("2d")!
+          target.putImageData(
+            source.getImageData(0, 0, copy.width, copy.height),
+            0,
+            0,
+          )
+        } else {
+          target.drawImage(result, 0, 0, copy.width, copy.height)
+        }
         if (small) this.thumbs.set(page, copy)
         else if (Math.abs(this.focus - page) <= 1) this.cache.set(page, copy)
         return copy
