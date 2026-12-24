@@ -76,8 +76,8 @@ function connect(event: MessageEvent) {
           width,
           height,
         )
-        screenCanvas.width = width
-        screenCanvas.height = height
+        if (screenCanvas.width !== width) screenCanvas.width = width
+        if (screenCanvas.height !== height) screenCanvas.height = height
         context.putImageData(image, 0, 0)
       }
       ack()

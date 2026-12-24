@@ -54,6 +54,15 @@ export async function openPowerPoint(
 // Serialize calls into the renderer. A foreground request supersedes queued
 // previews. Cache only the selected page and immediate neighbours.
 export class Frames {
+  // Keep at most one transferable snapshot, keyed by the exact cached
+  // canvas. A retry or a different page falls back to normal capture.
+  private prepared?: { frame: HTMLCanvasElement; image: ImageData }
+  takeSnapshot(frame: HTMLCanvasElement) {
+    if (this.prepared?.frame !== frame) return
+    const { image } = this.prepared
+    this.prepared = undefined
+    return image
+  }
   private cache = new Map<number, HTMLCanvasElement>()
   private thumbs = new Map<number, HTMLCanvasElement>()
   private queue = Promise.resolve()
@@ -63,6 +72,7 @@ export class Frames {
   constructor(private engine: Engine) {}
   dispose() {
     this.closed = true
+    this.prepared = undefined
     this.active?.abort()
     for (const canvas of [...this.thumbs.values(), ...this.cache.values()])
       canvas.width = canvas.height = 0
@@ -110,11 +120,9 @@ export class Frames {
           // Snapshot before releasing the source. On WebKit a deferred
           // cross-document draw can otherwise leave an empty slide.
           const source = result.getContext("2d")!
-          target.putImageData(
-            source.getImageData(0, 0, copy.width, copy.height),
-            0,
-            0,
-          )
+          const image = source.getImageData(0, 0, copy.width, copy.height)
+          target.putImageData(image, 0, 0)
+          this.prepared = { frame: copy, image }
         } else {
           target.drawImage(result, 0, 0, copy.width, copy.height)
         }

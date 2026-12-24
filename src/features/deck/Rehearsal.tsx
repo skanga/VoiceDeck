@@ -121,10 +121,10 @@ export function Rehearsal({
   const [link] = useState(() => new AudienceLink(setAudience))
   const visual = useRef<HTMLCanvasElement | null>(null)
   const painted = useCallback(
-    (page: number, canvas: HTMLCanvasElement) => {
+    (page: number, canvas: HTMLCanvasElement, image?: ImageData) => {
       visual.current = canvas
       setReady(page)
-      link.frame(canvas)
+      link.frame(canvas, image)
     },
     [link],
   )

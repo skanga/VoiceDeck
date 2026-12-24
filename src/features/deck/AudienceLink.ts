@@ -117,11 +117,11 @@ export class AudienceLink {
     this.sharing = true
     this.frame(canvas)
   }
-  frame(canvas: HTMLCanvasElement) {
+  frame(canvas: HTMLCanvasElement, image?: ImageData) {
     if (!this.port || !this.sharing) return
     try {
       const { width, height } = canvas
-      const pixels = capture(canvas)
+      const pixels = image?.data.buffer ?? capture(canvas)
       this.report("sending")
       this.port.postMessage(
         {

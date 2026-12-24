@@ -12,7 +12,7 @@ export function Preview({
   page: number
   small?: boolean
   retry?: () => void
-  onReady?: (page: number, canvas: HTMLCanvasElement) => void
+  onReady?: (page: number, canvas: HTMLCanvasElement, image?: ImageData) => void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading")
@@ -29,13 +29,19 @@ export function Preview({
         .request(page, small, active.signal)
         .then(frame => {
           if (active.signal.aborted) return
-          element.width = frame.width
-          element.height = frame.height
-          element
-            .getContext("2d", { willReadFrequently: !!onReady })!
-            .drawImage(frame, 0, 0)
+          const image = onReady && frames.takeSnapshot(frame)
+          if (element.width !== frame.width) element.width = frame.width
+          if (element.height !== frame.height) element.height = frame.height
+          const ctx = element.getContext("2d", {
+            willReadFrequently: !!onReady,
+          })!
+          if (image) ctx.putImageData(image, 0, 0)
+          else {
+            ctx.clearRect(0, 0, frame.width, frame.height)
+            ctx.drawImage(frame, 0, 0)
+          }
           setState("ready")
-          onReady?.(page, element)
+          onReady?.(page, element, image)
         })
         .catch(() => {
           if (!active.signal.aborted) setState("failed")
