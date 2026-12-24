@@ -118,7 +118,7 @@ with sync_playwright() as pw:
     t.get_by_text("Edit notes", exact=True).click()
     t.get_by_label("Slide notes", exact=True).fill(marker + " " + notes[0])
     t.locator("dialog[open]").get_by_text("Done", exact=True).click()
-    t.get_by_text("Rehearse", exact=True).click()
+    t.get_by_text("Present", exact=True).click()
     button = lambda name: t.locator(".practice").get_by_role(
         "button", name=name, exact=True
     )

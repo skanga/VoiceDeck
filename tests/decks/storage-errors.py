@@ -56,7 +56,7 @@ with sync_playwright() as p:
     )
     t = start()
     load(t)
-    btn(t, "Rehearse").click()
+    btn(t, "Present").click()
     t.locator(".reading").wait_for()
     print("Session usable without presentation storage")
     b.close()

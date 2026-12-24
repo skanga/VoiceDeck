@@ -4,6 +4,10 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## Presenter defaults
+
+Choose **Present** to practice privately or share slides. **Auto on** is the default for new and resumed presentations. Listening and sharing still start separately.
+
 ## Safari canvas capture
 
 Updated both slide canvases for readback, added a synchronous retry for InvalidStateError and switched native diagnostics to decoded pixel comparisons. [Apple silicon verification remains open](RELEASE.md#safari-canvas-follow-up).
@@ -29,7 +33,7 @@ Added release verification, revision tracking, rollback and a script-only recove
 
 ## M6 · Optional automatic advancement
 
-Added a cancellable warning, ending confirmation and continuous capture across slide boundaries. Manual navigation remains the default.
+Added a cancellable warning, ending confirmation and continuous capture across slide boundaries. Manual navigation was the default at this milestone.
 
 ## M5 · Saved presentations
 

@@ -41,7 +41,7 @@ class Native:
                 label,
             )
         )
-        if label in ("Show slides", "Auto off"):
+        if label == "Show slides":
             self.js("arguments[0].click()", button)
         else:
             button.click()
@@ -87,7 +87,7 @@ class Native:
                 "return !!document.querySelector('.frame[data-state=ready]')"
             )
         )
-        self.click("Rehearse")
+        self.click("Present")
         presenter = d.current_window_handle
         self.js("""
         window.trace=[];
@@ -128,10 +128,9 @@ class Native:
         self.js("outputWindow.addEventListener('error',()=>window.errorsSeen++)")
         if not speech:
             return
-        self.click("Auto off")
         self.wait(
             lambda _: self.js(
-                """return !!document.querySelector('.practice .bottom button[aria-pressed=true]')"""
+                """return document.querySelector('.practice .bottom button[aria-pressed=true]')?.textContent === 'Auto on'"""
             )
         )
         self.live()

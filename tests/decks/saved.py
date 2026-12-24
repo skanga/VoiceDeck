@@ -62,7 +62,7 @@ with sync_playwright() as pw:
                         .text_content()
                         .startswith("One two three")
                     )
-                btn("Rehearse").click()
+                btn("Present").click()
                 dialog.locator(".reading").wait_for()
                 if not offline:
                     dialog.locator("[data-word]").nth(4).click()

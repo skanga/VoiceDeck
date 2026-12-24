@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
-    t.get_by_text("Rehearse", exact=True).click()
+    t.get_by_text("Present", exact=True).click()
     stage = t.locator(".practice")
     button = lambda name: stage.get_by_role("button", name=name, exact=True)
     box = stage.locator(".reading")
@@ -46,7 +46,7 @@ with sync_playwright() as pw:
         button("Open audience window").click()
     a = popup.value
     button("Show slides").click()
-    button("Auto off").click()
+    assert button("Auto on").get_attribute("aria-pressed") == "true"
 
     def verify(i):
         stage.get_by_text("Live", exact=True).wait_for()

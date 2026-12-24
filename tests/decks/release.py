@@ -50,8 +50,12 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
             button("Save on this device").click()
             button("Prepare offline").click()
             dialog.get_by_text("Presentation ready offline").wait_for(timeout=120000)
-        button("Rehearse").click()
-        button("Auto off").wait_for()
+        button("Present").click()
+        assert button("Auto on").get_attribute("aria-pressed") == "true"
+        button("Auto on").click()
+        assert button("Auto off").get_attribute("aria-pressed") == "false"
+        button("Auto off").click()
+        button("Auto on").wait_for()
         button("Start").wait_for()
         assert len(ctx.pages) == 1
         with page.expect_popup() as pop:

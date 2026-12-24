@@ -156,7 +156,7 @@ export function Rehearsal({
   const [hidden, setHidden] = useState(false)
   const enabled = ready === slide.page && scripted
 
-  const [automatic, setAutomatic] = useState(false)
+  const [automatic, setAutomatic] = useState(true)
   const [held, setHeld] = useState(false)
   const [armed, setArmed] = useState(false)
   const wordIndices = useMemo(

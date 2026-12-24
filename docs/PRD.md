@@ -6,7 +6,7 @@
 
 A speaker should be able to open a local presentation, rehearse from its notes, and deliver it without showing the audience a script. VoiceDeck owns the slideshow in the browser. This allows a translucent prompt over a slide in the presenter window and a second, clean window for sharing. It does not place a transparent Firefox window over desktop PowerPoint.
 
-The current build supports standalone scripts, static PPTX and PDF slides, paired visual and note sources, editable notes, rehearsal, audience sharing, local resume and opt-in automatic advancement. The [architecture](ARCHITECTURE.md) describes current behavior. The [roadmap](ROADMAP.md) separates unresolved issues and future work from the requirements below.
+The current build supports standalone scripts, static PPTX and PDF slides, paired visual and note sources, editable notes, rehearsal, audience sharing, local resume and automatic advancement enabled by default. The [architecture](ARCHITECTURE.md) describes current behavior. The [roadmap](ROADMAP.md) separates unresolved issues and future work from the requirements below.
 
 ## Who this serves
 
@@ -28,7 +28,7 @@ In exploratory headless Firefox 153 tests, PptxViewJS 1.2.0 rendered all seven s
 1. Choose **Add text script** or **Open slide deck**. Drop a PPTX, a PDF, or both. Show a local processing indicator with Cancel. Leave the previous session intact until the new import is accepted.
 2. Review slide thumbnails alongside editable notes. See the counts of missing notes, hidden slides and potential rendering issues. Inspect a full-sized preview. Choose which slides to include.
 3. For a pair, verify the proposed mapping. Confirm the first, middle and final pairings and review any changes. Import only after every included slide has one visual.
-4. Choose **Rehearse**, then **Open audience window** if sharing. The audience starts blank. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
+4. Choose **Present**, then **Open audience window** if sharing. The audience starts blank. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
 5. Share only the window titled **VoiceDeck Audience**. Select **Show slides** independently of **Start**. Read, pause, navigate and correct position as necessary.
 6. **End presentation** blanks the audience, stops the timer, releases audio, and returns to review. The user can resume a saved talk, restart it, replace it, or clear local content.
 
@@ -56,7 +56,7 @@ These are acceptance criteria. See the [release record](RELEASE.md) for measured
 | P3 | Show slide count, elapsed time, listening state, audience connection and advance mode privately. Support timer start, pause and reset separately from microphone state. | A discussion pause or microphone retry need not reset the talk timer. |
 | P4 | Next, Previous, jump by thumbnail and Restart work without audio. In deck mode use arrows and Page Up/Down for slides, Space for listening and Escape to leave fullscreen. Avoid shortcuts in editors and dialogs. | A clicker sending Page Down advances exactly one slide. Going back resets tracking on the selected slide. No wrap at the ends. |
 | P5 | English speech follows only the current slide. Distinguish provisional from confirmed matches. Support manual word selection and pause. | A late recognition result from slide 4 cannot highlight slide 5. Microphone denial leaves manual presentation available. |
-| P6 | Manual advance is the default. Optional automatic advance requires a confirmed ending, a visible cancellable delay and a ready next slide. | Interim speech, silence, an aside, a repeated phrase, a short or empty note and the final slide never advance by themselves. |
+| P6 | Automatic advance starts on. Speakers can turn it off. Each automatic move requires a confirmed ending, a visible cancellable delay and a ready next slide. | Interim speech, silence, an aside, a repeated phrase, a short or empty note and the final slide never advance by themselves. |
 | P7 | Keep current visuals until the next slide renders. Offer a plain cut by default. A short crossfade is optional and respects reduced motion. | A slow next page cannot flash a blank frame or expose stale canvas contents. |
 
 ### M9 advance policy

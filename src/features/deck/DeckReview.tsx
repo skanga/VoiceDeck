@@ -397,7 +397,7 @@ export function DeckReview({
                   }
                   onClick={() => setRehearsing(true)}
                 >
-                  Rehearse
+                  Present
                 </button>
                 {deck.pptx && (
                   <button

@@ -94,11 +94,13 @@ with sync_playwright() as pw:
     t.get_by_text("Open slide deck", exact=True).click()
     t.locator("input[type=file]").set_input_files(deck)
     t.locator(".frame[data-state=ready]").wait_for()
-    t.get_by_text("Rehearse", exact=True).click()
+    t.get_by_text("Present", exact=True).click()
     stage = t.locator(".practice")
     button = lambda name: stage.get_by_role("button", name=name, exact=True)
     box = stage.locator(".reading")
     box.wait_for()
+    button("Auto on").click()
+    button("Auto off").wait_for()
     button("Start timer").click()
     for i, text in enumerate(notes):
         if i:
@@ -154,7 +156,7 @@ with sync_playwright() as pw:
     t.get_by_text("Edit notes", exact=True).click()
     t.get_by_label("Slide notes", exact=True).fill("")
     t.locator("dialog[open]").get_by_text("Done", exact=True).click()
-    t.get_by_text("Rehearse", exact=True).click()
+    t.get_by_text("Present", exact=True).click()
     stage.locator(".hold").wait_for()
     assert button("Start").is_disabled()
     t.keyboard.press("ArrowLeft")

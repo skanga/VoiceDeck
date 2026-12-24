@@ -2,7 +2,7 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Implementation status** — M0 through M9 shipped. Automatic advancement remains opt-in. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md#m9-browser-results) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
+**Implementation status** — M0 through M9 shipped. Automatic advancement starts on in presenter view. Microphone access still requires **Start**. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md#m9-browser-results) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
 
 ## Delivery sequence
 
@@ -96,7 +96,7 @@ Use a pure state machine with a fake clock for tests. Manual mode bypasses all a
 | Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty or short notes. |
 | Last slide | Eligible ending | Stay on the slide. Only the presenter can end the talk. |
 
-The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed coverage from cursor position. M9 extends this state machine with a conversational recovery path. Keep automatic advancement off by default.
+The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed coverage from cursor position. M9 extends this state machine with a conversational recovery path. Start each presentation with automatic advancement on and allow manual override.
 
 ## M7 · Release and rollback
 

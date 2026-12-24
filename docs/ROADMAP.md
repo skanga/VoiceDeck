@@ -4,7 +4,7 @@
 
 ## Current position
 
-M0 through M9 shipped. Static PPTX and PDF presentation, private notes, offline English recognition and a separate audience window are available. Automatic advance remains experimental and off by default. The M9 regression passed 24 of 24 transitions across four browser configurations with one synthetic voice. Human delivery and Apple silicon Safari remain open.
+M0 through M9 shipped. Static PPTX and PDF presentation, private notes, offline English recognition and a separate audience window are available. Automatic advance is experimental and starts on by default. The M9 regression passed 24 of 24 transitions across four browser configurations with one synthetic voice. Human delivery and Apple silicon Safari remain open.
 
 ## Priorities after M9
 

@@ -80,12 +80,12 @@ with webdriver.Firefox(service=Service(os.getenv("GECKODRIVER")), options=opts) 
     click("Open slide deck")
     b.find_element(By.CSS_SELECTOR, "input[type=file]").send_keys(file)
     until('document.querySelector(".frame[data-state=ready]")')
-    click("Rehearse")
+    click("Present")
     main = b.current_window_handle
     click("Open audience window")
     click("Show slides")
     aud = next(x for x in b.window_handles if x != main)
-    click("Auto off")
+    until('document.querySelector(".practice .bottom button[aria-pressed=true]")?.textContent === "Auto on"')
     js(code)
     js(
         """ window.times=[];window.moves=[];let previous=1;

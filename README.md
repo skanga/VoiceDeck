@@ -26,11 +26,11 @@ Choose **Open slide deck** and drop in your files. If you already have a script 
 
 **For the closest match to PowerPoint**, export a slides-only PDF with one page per slide. Never use a notes-page export for the audience. Slides are static. Fonts, charts and SmartArt may look different, and animations, transitions and embedded media do not play. Save older `.ppt` files as `.pptx` first.
 
-### Rehearse and advance slides
+### Present and advance slides
 
-Select **Rehearse**, then **Start**. The underline follows your place in the notes. Click a word to reposition, use **Space** to pause or resume listening, and press **Page Up** or **Page Down** to change slides.
+Select **Present** to open the presenter view. Choose **Start** when you want VoiceDeck to listen. The underline follows your place in the notes. Click a word to reposition, use **Space** to pause or resume listening, and press **Page Up** or **Page Down** to change slides.
 
-To go hands-free, select **Auto off** to turn on experimental voice-driven advancement. Read through the end of each note and continue into the next one without pausing. If you paraphrase, try to keep the last few words of the note. Click the **Next slide** warning to cancel a pending change.
+**Auto on** is the default each time you enter presenter view. Select it to switch to manual slide changes. With Auto on, VoiceDeck uses your speech to advance slides. Read through the end of each note and continue into the next one without pausing. If you paraphrase, try to keep the last few words of the note. Click the **Next slide** warning to cancel a pending change.
 
 Use **Page Down** for notes shorter than eight words or if VoiceDeck misses the ending. An empty note stops listening. Move to a slide with notes and resume. The last slide stays on screen until you finish.
 

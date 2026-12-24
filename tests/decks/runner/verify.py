@@ -75,7 +75,7 @@ def run(pw, brand, revision, bundle, deck, clips):
                 )
             )
             t.locator(".frame[data-state=ready]").wait_for()
-            t.get_by_text("Rehearse", exact=True).click()
+            t.get_by_text("Present", exact=True).click()
             stage = t.locator(".practice")
 
             def click(name):
@@ -87,7 +87,7 @@ def run(pw, brand, revision, bundle, deck, clips):
             a.on("pageerror", lambda e: errors.append(type(e).__name__))
             click("Show slides")
             if clips:
-                click("Auto off")
+                stage.get_by_role("button", name="Auto on", exact=True).wait_for()
             stage.get_by_text("Live", exact=True).wait_for()
         t.evaluate("""()=>{
           window.begin=0;window.cuts=[]; window.moves=[]; let seen=1
