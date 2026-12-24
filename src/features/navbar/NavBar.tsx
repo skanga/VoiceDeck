@@ -99,7 +99,7 @@ export const NavBar = ({ openDeck }: { openDeck?: () => void }) => {
         : !running
           ? "Ready"
           : listening
-            ? "Listening offline"
+            ? "Listening"
             : "Waiting for microphone…"
   return (
     <header

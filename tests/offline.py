@@ -94,7 +94,7 @@ def check(browser, url, audio):
         page.wait_for_function("!!document.fullscreenElement")
     page.locator('button[title="Start"], button[title="Resume"]').click()
     try:
-        page.get_by_text("Listening offline", exact=False).wait_for(timeout=185000)
+        page.get_by_text("Listening", exact=True).wait_for(timeout=185000)
         print("Listening",flush=True)
         if fullscreen:
             hidden = "getComputedStyle(document.querySelector('header')).opacity === '0'"
@@ -114,7 +114,7 @@ def check(browser, url, audio):
         page.get_by_title("Stop", exact=True).click()
         assert page.evaluate("(fixture.mic.stream || fixture.mic).getTracks()[0].readyState") == "ended"
         page.locator('button[title="Start"], button[title="Resume"]').click()
-        page.get_by_text("Listening offline", exact=True).wait_for(timeout=5000)
+        page.get_by_text("Listening", exact=True).wait_for(timeout=5000)
         assert page.workers == [model]
         page.get_by_title("Stop", exact=True).click()
         assert not errors, errors
