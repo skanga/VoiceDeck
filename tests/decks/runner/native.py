@@ -140,11 +140,43 @@ class Native:
         self.js("""document.querySelector('[aria-label="Next slide"]').click()""")
 
     def check(self):
-        assert self.js(
-            """const b=outputWindow.document.body;
-  return b.firstElementChild?.width > 1 && b.children.length===1 && b.firstElementChild.tagName==='CANVAS' && !b.textContent.trim() &&
-  b.firstElementChild.toDataURL()===document.querySelector('.practice .frame canvas').toDataURL()"""
-        )
+        # Compare RGBA, since PNG encoders can differ across backing stores.
+        result = self.js("""
+          const b=outputWindow.document.body, a=b.firstElementChild,
+            p=document.querySelector('.practice .frame canvas');
+          if (b.children.length!==1 || a?.tagName!=='CANVAS' || b.textContent.trim())
+            return {error:'audience content'};
+          const {width:w,height:h}=p;
+          if (w<=1 || h<=1 || a.width!==w || a.height!==h)
+            return {error:'dimensions'};
+          const copy=document.createElement('canvas');
+          copy.width=w;copy.height=h;
+          try {
+            const ctx=copy.getContext('2d',{willReadFrequently:true});
+            function pixels(source) {
+              ctx.clearRect(0,0,w,h);
+              ctx.drawImage(source,0,0);
+              return ctx.getImageData(0,0,w,h).data;
+            }
+            const expected=pixels(p), actual=pixels(a);
+            let different=0, maxDelta=0, alpha=0, presenterInk=0, audienceInk=0;
+            for(let i=0;i<expected.length;i++){
+              if(i%4===3){
+                if(expected[i]) presenterInk++;
+                if(actual[i]) audienceInk++;
+              }
+              if(expected[i]===actual[i]) continue;
+              different++;
+              if(i%4===3) alpha++;
+              maxDelta=Math.max(maxDelta,Math.abs(expected[i]-actual[i]));
+            }
+            return {different,alpha,maxDelta,presenterInk,audienceInk};
+          } catch(e) {return {error:e.name}}
+          finally {copy.width=copy.height=0}
+        """)
+        if result.get("different") != 0 or not result["presenterInk"]:
+            print("Audience mismatch", result, flush=True)
+            raise AssertionError("Audience pixels or privacy check failed")
 
     def blank(self):
         self.wait(

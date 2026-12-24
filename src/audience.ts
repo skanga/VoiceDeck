@@ -1,6 +1,10 @@
 // This entry deliberately has no presenter dependencies or persistence.
 const screenCanvas = document.querySelector("canvas")!
-const context = screenCanvas.getContext("2d", { alpha: false })!
+// Keep the audience surface readable on WebKit, like the rehearsal preview.
+const context = screenCanvas.getContext("2d", {
+  alpha: false,
+  willReadFrequently: true,
+})!
 const nonce = crypto.randomUUID()
 let channel: MessagePort | undefined
 let session = ""
