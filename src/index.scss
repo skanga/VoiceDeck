@@ -1,4 +1,10 @@
-$mint: #57e4c0;
+:root {
+  --accent: #ff737d;
+  --accent-soft: #ffa7ad;
+  --accent-surface: #461f29;
+  --primary: #d52235;
+  --primary-hover: #bc1629;
+}
 $line: #263039;
 * {
   box-sizing: border-box;
@@ -55,7 +61,7 @@ button:hover {
 }
 button:focus-visible,
 input:focus-visible {
-  outline: 2px solid $mint;
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 button i {
@@ -71,13 +77,13 @@ nav {
 }
 .primary,
 .stop {
-  background: $mint;
-  color: #08231e;
+  background: var(--primary);
+  color: #fff;
   padding-inline: 21px;
 }
 .primary:hover {
-  background: #85efcf;
-  color: #071714;
+  background: var(--primary-hover);
+  color: #fff;
 }
 .stop {
   background: #ff8787;
@@ -103,8 +109,8 @@ nav {
   flex: none;
 }
 .ready:before {
-  background: $mint;
-  box-shadow: 0 0 10px #57e4c044;
+  background: #75da83;
+  box-shadow: 0 0 10px #75da8344;
 }
 .failed:before {
   background: #ff8787;
@@ -124,7 +130,7 @@ nav {
   overflow: auto;
   background: radial-gradient(
     ellipse 450px 300px at 50% 39%,
-    #10383266,
+    #65152455,
     transparent
   );
 }
@@ -135,7 +141,7 @@ nav {
 }
 .wave b {
   width: 4px;
-  background: $mint;
+  background: var(--accent);
   border-radius: 5px;
 }
 h1 {
@@ -169,7 +175,7 @@ p {
   resize: none;
   outline: none;
   padding-block: 4vh;
-  caret-color: $mint;
+  caret-color: var(--accent);
 }
 .content::placeholder {
   color: #81919e;
@@ -179,7 +185,7 @@ p {
 }
 .interim-transcript,
 .content span:hover {
-  color: $mint;
+  color: var(--accent);
 }
 .content span {
   cursor: pointer;
@@ -207,13 +213,13 @@ label {
 }
 output {
   float: right;
-  color: $mint;
+  color: var(--accent);
 }
 input {
   display: block;
   width: 100%;
   margin: 10px 0;
-  accent-color: $mint;
+  accent-color: var(--accent);
 }
 .mirror {
   justify-content: space-between;
@@ -222,8 +228,8 @@ input {
   padding-inline: 10px;
 }
 [aria-pressed="true"] {
-  background: #20403b;
-  color: $mint;
+  background: var(--accent-surface);
+  color: var(--accent);
 }
 table {
   font-size: 14px;

@@ -1,6 +1,6 @@
 .welcome .open-deck {
   margin-top: 10px;
-  color: #a9d9cd;
+  color: var(--accent-soft);
 }
 .deck-review {
   width: min(1280px, 96vw);
@@ -85,9 +85,9 @@
     font-size: 13px;
   }
   [aria-current] {
-    color: #57e4c0;
-    background: #20403b;
-    border-color: #57e4c0 !important;
+    color: var(--accent);
+    background: var(--accent-surface);
+    border-color: var(--accent) !important;
   }
   section,
   .frame,
@@ -101,7 +101,7 @@
   }
   section button {
     padding-inline: 6px;
-    color: #57e4c0;
+    color: var(--accent);
   }
   .deck-notes,
   textarea {
@@ -246,11 +246,11 @@
 }
 .save-controls button {
   min-height: 32px;
-  color: #75e9d3;
-  background: #203237;
+  color: var(--accent-soft);
+  background: var(--accent-surface);
 }
 .save-message {
   font-size: 14px;
-  color: #a9d9cd;
+  color: var(--accent-soft);
   margin-bottom: 6px;
 }

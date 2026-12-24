@@ -37,12 +37,12 @@
     opacity: 0.52;
   }
   .interim {
-    color: #84efd9;
+    color: var(--accent-soft);
   }
   [data-current] {
     text-decoration: underline;
     text-underline-offset: 0.16em;
-    text-decoration-color: #55e7ca;
+    text-decoration-color: var(--accent);
   }
   .practice-bar,
   .practice-panel,
@@ -124,7 +124,7 @@
     gap: 18px;
   }
   input {
-    accent-color: #55e7ca;
+    accent-color: var(--accent);
   }
   .strip {
     bottom: calc(1.5dvh + 60px);
@@ -170,7 +170,7 @@
     color: #fff;
   }
   .top small {
-    color: #57e4c0;
+    color: var(--accent);
   }
   @media (max-width: 940px) {
     .top button {
@@ -210,8 +210,8 @@
   }
 }
 .practice-bar button[aria-pressed="true"] {
-  background: #1d4a45;
-  color: #91ffe0;
+  background: var(--accent-surface);
+  color: var(--accent-soft);
 }
 .practice .auto-hold {
   position: absolute;

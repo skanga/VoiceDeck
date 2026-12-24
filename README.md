@@ -31,7 +31,7 @@ Select **Prepare offline** while online and wait for **Presentation ready offlin
 
 ### Rehearse with your notes
 
-Select **Rehearse** after reviewing the slides. For a paired PDF, confirm the mapping first. Choose **Start** to allow microphone access and read the current note aloud. The underline follows the latest word, provisional matches appear in mint and confirmed words dim. Click a word to reposition. Use **Display** to adjust the prompt independently of the slide.
+Select **Rehearse** after reviewing the slides. For a paired PDF, confirm the mapping first. Choose **Start** to allow microphone access and read the current note aloud. The underline follows the latest word, provisional matches appear in light red and confirmed words dim. Click a word to reposition. Use **Display** to adjust the prompt independently of the slide.
 
 - **Space** pauses or resumes listening. The timer has separate controls.
 - **Arrow keys** or **Page Up / Page Down** move one slide. **Slides** opens thumbnail navigation. **Restart** returns to the first included slide.
