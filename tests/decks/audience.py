@@ -129,7 +129,17 @@ with sync_playwright() as pw:
     t.evaluate("()=>{window.open=nativeOpen}")
     a = popup("Retry audience")
     print("Blocked popup and blank start passed")
+    t.evaluate("""()=>{
+      const ctx=document.querySelector('.practice .frame canvas').getContext('2d')
+      window.captureRetries=0
+      ctx.getImageData=()=>{
+        delete ctx.getImageData
+        window.captureRetries++
+        throw new DOMException("Readback unavailable","InvalidStateError")
+      }
+    }""")
     button("Show slides").click()
+    assert t.evaluate("captureRetries===1")
     button("Start").click()
     button("Pause").wait_for(timeout=180000)
     t.evaluate(

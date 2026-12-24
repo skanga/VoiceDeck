@@ -97,11 +97,11 @@ class Native:
             trace.push([m.type,m.sequence,m.width||0,m.height||0]);
             if(!this.seen){this.seen=true;this.addEventListener('message',e=>{if(trace.length<20)trace.push([e.data.type,e.data.sequence||0])})}
           }
-          try{return send.call(this,m,...rest)}catch(e){trace.push(e.name);throw e}
+          try{return send.call(this,m,...rest)}catch(e){trace.push(["post",e.name]);throw e}
         };
         const read=CanvasRenderingContext2D.prototype.getImageData;
         CanvasRenderingContext2D.prototype.getImageData=function(...args){
-          try{return read.apply(this,args)}catch(e){trace.push(e.name);throw e}
+          try{return read.apply(this,args)}catch(e){trace.push(["read",e.name,this.canvas.width,this.canvas.height,this.canvas.isConnected]);throw e}
         }
         """)
         self.click("Open audience window")

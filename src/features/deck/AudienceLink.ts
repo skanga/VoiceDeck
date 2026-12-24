@@ -7,6 +7,28 @@ export type AudienceState =
   | "live"
   | "disconnected"
 
+// Safari can reject readback from the composited preview. Retry once on
+// a fresh, detached surface, keeping Blank and End synchronous.
+function capture(canvas: HTMLCanvasElement) {
+  const { width, height } = canvas
+  try {
+    return canvas.getContext("2d")!.getImageData(0, 0, width, height).data.buffer
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "InvalidStateError"))
+      throw error
+    const copy = document.createElement("canvas")
+    try {
+      copy.width = width
+      copy.height = height
+      const context = copy.getContext("2d", { willReadFrequently: true })!
+      context.drawImage(canvas, 0, 0)
+      return context.getImageData(0, 0, width, height).data.buffer
+    } finally {
+      copy.width = copy.height = 0
+    }
+  }
+}
+
 // The only visual input is the unadorned slide canvas. Never capture the window.
 export class AudienceLink {
   private popup?: Window
@@ -92,8 +114,7 @@ export class AudienceLink {
     if (!this.port || !this.sharing) return
     try {
       const { width, height } = canvas
-      const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height)
-        .data.buffer
+      const pixels = capture(canvas)
       this.report("sending")
       this.port.postMessage(
         {

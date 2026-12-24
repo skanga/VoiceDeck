@@ -31,7 +31,9 @@ export function Preview({
           if (active.signal.aborted) return
           element.width = frame.width
           element.height = frame.height
-          element.getContext("2d")!.drawImage(frame, 0, 0)
+          element
+            .getContext("2d", { willReadFrequently: !!onReady })!
+            .drawImage(frame, 0, 0)
           setState("ready")
           onReady?.(page, element)
         })
