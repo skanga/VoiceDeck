@@ -1,6 +1,8 @@
 # VoiceDeck
 
-VoiceDeck is a browser-based presentation project for speakers who want to keep their place without touching a scroll wheel. The current build includes an English voice-following teleprompter and local PowerPoint and PDF slides with editable speaker notes and a separate audience window.
+VoiceDeck is a voice-controlled teleprompter and slide presenter that runs in your browser. As you speak, it scrolls your script or speaker notes and can automatically advance your PowerPoint or PDF slides. Your audience sees only the slides in a separate window.
+
+Speech recognition runs locally in English. After the initial setup, you can rehearse and present offline.
 
 [Architecture](docs/ARCHITECTURE.md) · [Roadmap and open issues](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md)
 
