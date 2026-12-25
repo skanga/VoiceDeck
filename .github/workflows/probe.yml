@@ -1,0 +1,12 @@
+name: Exercise reusable live tests
+on:
+  push:
+    branches: [test/pages-regression]
+permissions:
+  contents: read
+jobs:
+  live:
+    uses: ./.github/workflows/live-speech.yml
+    with:
+      revision: fd3116da46a97284429b3ab756d3d0e56c0580b4
+      wrapper_sha: ea908a7db7cbda3c84a112092c9a043697f3a8c9c7ebe140397672b3084c3c09
