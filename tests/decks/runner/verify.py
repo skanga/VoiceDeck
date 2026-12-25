@@ -34,7 +34,7 @@ def deployed(expected):
     return revision, bundle.group()
 
 
-def run(pw, brand, revision, bundle, deck, clips, private=False):
+def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
     notes = [
         s.notes_slide.notes_text_frame.text
         for s in Presentation(io.BytesIO(deck)).slides
@@ -208,7 +208,6 @@ def run(pw, brand, revision, bundle, deck, clips, private=False):
                     )
             assert all(0 <= lag < 2000 for lag in lags)
         else:
-            ends = M9_ENDS
             with wave.open(io.BytesIO(clips[0])) as w:
                 duration = w.getnframes() / 16
             wait_for("x=>begin>0", 1)

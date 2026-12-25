@@ -1,17 +1,200 @@
 name: Sherpa upgrade
 on:
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
   push:
     branches: [test/sherpa-source]
 permissions:
   contents: read
+concurrency:
+  group: sherpa-upgrade-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  compile:
+  discover:
+    runs-on: ubuntu-24.04
+    outputs:
+      pin: ${{ steps.detect.outputs.pin }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: detect
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node tests/sherpa.mjs
+          node sherpa.mjs --stage
+          if ! git diff --quiet -- sherpa.json; then
+            echo "pin=$(jq -c . sherpa.json)" >> "$GITHUB_OUTPUT"
+          fi
+  build:
+    needs: discover
+    if: needs.discover.outputs.pin != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - env:
+          PIN: ${{ needs.discover.outputs.pin }}
+        run: echo "$PIN" | jq . > sherpa.json
+      - uses: mymindstorm/setup-emsdk@v14
+        if: fromJSON(needs.discover.outputs.pin).kind == 'source'
+        with:
+          version: 4.0.23
+      - run: npm ci --legacy-peer-deps
+      - run: python -m pip install numpy==1.26.4 onnxruntime==1.17.1 -r tests/decks/runner/requirements.txt
+      - run: npm run setup:offline
+      - run: npm run build
+      - run: |
+          echo "$GITHUB_SHA" > build/revision.txt
+          tar -cf site.tar -C build .
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng sox
+          python tests/decks/runner/generated.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: |
+            site.tar
+            speech/
+          retention-days: 2
+  checks:
+    needs: build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: mymindstorm/setup-emsdk@v14
+      - uses: actions/setup-node@v4
         with:
-          version: 4.0.23
-      - run: bash build-sherpa.sh
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+      - run: |
+          mkdir -p site/VoiceDeck
+          tar -xf site.tar -C site/VoiceDeck
+          ln -s site/VoiceDeck build
+          npm ci --legacy-peer-deps
+          npm test
+          python tests/decks/static.py
+          node --experimental-strip-types tests/decks/advance.mjs
+          python -m pip install -r tests/decks/runner/requirements.txt
+          python tests/decks/runner/test_inputs.py
+          python -m playwright install --with-deps firefox
+          python tests/decks/fixtures.py
+          python tests/decks/firefox.py --suite tests/decks/generated
+          python tests/persistence.py
+          python tests/pwa.py
+          python -m http.server 4173 --bind 127.0.0.1 --directory site &
+          trap 'kill $!' EXIT
+          python tests/decks/release.py http://127.0.0.1:4173/VoiceDeck/ tests/decks/generated/business.pptx
+  speech:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {browser: firefox, os: ubuntu-24.04}
+          - {browser: chrome, os: windows-2025}
+          - {browser: msedge, os: windows-2025}
+          - {browser: safari, os: macos-26}
+          - {browser: safari, os: macos-15-intel}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+      - if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - run: |
+          mkdir -p site/VoiceDeck
+          tar -xf site.tar -C site/VoiceDeck
+          python -m pip install -r tests/decks/runner/requirements.txt
+          python -u tests/decks/runner/candidate.py "${{ matrix.browser }}" "$GITHUB_SHA"
+  imports:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [google-chrome, microsoft-edge]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          path: ${{ runner.temp }}/pages
+      - name: Prepare isolated browser test
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          tar -xf "$RUNNER_TEMP/pages/site.tar" -C "$RUNNER_TEMP/release"
+          python -m pip install psutil==7.0.0 -r tests/decks/requirements.txt
+          if ! command -v ${{ matrix.browser }} >/dev/null; then
+            if [ "${{ matrix.browser }}" = google-chrome ]; then
+              python -m playwright install chrome
+            else
+              python -m playwright install msedge
+            fi
+          fi
+          if [ "${{ matrix.browser }}" = microsoft-edge ]; then
+            # The hosted image can strip the setuid bit from Edge's helper.
+            helper=/opt/microsoft/msedge/msedge-sandbox
+            test -f "$helper" && test ! -L "$helper" || exit 1
+            test "$(stat -c %u "$helper")" = 0
+            sudo chmod 4755 "$helper"
+          fi
+          python tests/decks/sample.py
+      - name: Check 100 consecutive large imports
+        run: python -u tests/decks/standalone.py ${{ matrix.browser }} "$RUNNER_TEMP/release"
+  promote:
+    needs: [discover, build, checks, imports, speech]
+    if: success() && github.ref == 'refs/heads/main' && needs.discover.outputs.pin != ''
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - env:
+          PIN: ${{ needs.discover.outputs.pin }}
+        run: |
+          echo "$PIN" | jq . > sherpa.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sherpa.json
+          git commit -m "Pin tested sherpa-onnx $(jq -r .version sherpa.json)"
+          git push origin HEAD:main

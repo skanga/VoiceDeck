@@ -101,11 +101,11 @@ async function prepare({ pdf, pptx }, upgrading = false) {
   if (upgrading) return true
   const assets = new URL("sherpa/", root).href
   const speech = await caches.open(
-    "voicedeck-model:" + assets + ":v1.12.29-" + model.id,
+    "voicedeck-model:" + assets + ":" + model.version + "-" + model.id,
   )
   for (const [ext, size] of [
     ["data", model.size],
-    ["wasm", 11548181],
+    ["wasm", model.wasmSize],
   ]) {
     const hit = await speech.match(
       assets + "sherpa-onnx-wasm-main-asr." + ext + "?model=" + model.id,
