@@ -73,16 +73,16 @@ Each value is the **slowest audience update in milliseconds** across six advance
 
 | Browser | Paused speech | Continuous speech |
 | --- | ---: | ---: |
-| Firefox · Linux | 1,261.5 | 1,301.9 |
-| Chrome · Windows | 1,238.9 | 1,294.8 |
-| Edge · Windows | 1,233.7 | 1,283.4 |
-| Safari · Intel Mac, macOS 15 | 1,356.3 | 1,322.9 |
-| Safari · Apple silicon, macOS 15 | 1,237.5 | 1,283.9 |
-| Safari · Apple silicon, macOS 26 | 1,249.5 | 1,317.9 |
+| Firefox · Linux | 1,295.5 | 1,322.9 |
+| Chrome · Windows | 1,239.1 | 1,298.8 |
+| Edge · Windows | 1,245.0 | 1,295.7 |
+| Safari · Intel Mac, macOS 15 | 1,258.5 | 1,324.9 |
+| Safari · Apple silicon, macOS 15 | 1,255.3 | 1,323.9 |
+| Safari · Apple silicon, macOS 26 | 1,239.5 | 1,290.9 |
 
 The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
 
-[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51848252921) · [Release `fd3116da`](https://github.com/skanga/VoiceDeck/commit/fd3116da46a97284429b3ab756d3d0e56c0580b4) · sherpa-onnx v2.0.4
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51858560400) · [Release `00047d0f`](https://github.com/skanga/VoiceDeck/commit/00047d0f61cb0a99342fae355d130a110dd578a2) · sherpa-onnx v2.0.4
 <!-- live-speech:end -->
 
 ## More information
