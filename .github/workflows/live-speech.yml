@@ -1,0 +1,66 @@
+name: Verify live VoiceDeck speech
+on:
+  push:
+    branches: [test/live-fd3116da]
+permissions:
+  contents: read
+  actions: read
+env:
+  RELEASE: fd3116da46a97284429b3ab756d3d0e56c0580b4
+jobs:
+  published:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Wait for the production release and speech engine
+        run: |
+          url=https://skanga.github.io/VoiceDeck
+          for i in {1..120}; do
+            if [[ "$(curl -fsSL --max-time 10 "$url/revision.txt?check=$RELEASE-$i")" == "$RELEASE" ]]; then
+              curl -fsSL --retry 3 "$url/sherpa/sherpa-onnx-asr.js?check=$RELEASE" -o wrapper
+              head -1 wrapper
+              grep -q '"version":"v2.0.4"' wrapper && exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+  live:
+    needs: published
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: firefox, os: ubuntu-24.04 }
+          - { browser: chrome, os: windows-2025 }
+          - { browser: msedge, os: windows-2025 }
+          - { browser: safari, os: macos-15-intel }
+          - { browser: safari, os: macos-15 }
+          - { browser: safari, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          run-id: 51833692672
+          path: fixtures
+          github-token: ${{ github.token }}
+      - name: Install test dependencies
+        run: |
+          python -m pip install -r tests/decks/runner/requirements.txt
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            sw_vers
+            uname -m
+            sudo safaridriver --enable
+          fi
+      - name: Test paused and continuous speech on GitHub Pages
+        run: python -u tests/decks/runner/live.py "${{ matrix.browser }}" "$RELEASE"

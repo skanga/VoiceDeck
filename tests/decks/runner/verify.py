@@ -165,6 +165,7 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
             assert a.evaluate(
                 "document.body.firstElementChild?.width>1 && document.body.children.length===1 && document.body.firstElementChild.tagName==='CANVAS' && !document.body.textContent.trim()"
             )
+            assert t.evaluate("""()=>{const p=document.querySelector('.practice .frame canvas');const pixels=new Uint32Array(p.getContext("2d").getImageData(0,0,p.width,p.height).data.buffer);return pixels.some(c=>c!==pixels[0])}""")
             assert t.evaluate(
                 "document.querySelector('.practice .frame canvas').toDataURL()"
             ) == a.evaluate("document.querySelector('canvas').toDataURL()")
@@ -201,6 +202,7 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                 assert t.evaluate("results.some(r=>r.final)&&results.some(r=>!r.final)")
                 cuts = t.evaluate("cuts")
                 assert [c["n"] for c in cuts] == list(range(2, min(i + 2, 7) + 1))
+                assert [m[0] for m in t.evaluate("moves")] == [c["n"] for c in cuts]
                 verify(min(i + 1, 6))
                 click("Pause")
                 assert t.evaluate(
@@ -215,7 +217,8 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                         brand,
                         "slide",
                         i + 2,
-                        "sync ms",
+                        "presenter and audience ms",
+                        round(presenter[1] - end, 1),
                         round(lags[-1], 1),
                         "matched, private, stopped",
                         flush=True,
