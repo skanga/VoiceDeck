@@ -1,6 +1,7 @@
 """Run the same speech assertions against the isolated build, without secrets."""
 
 import json
+from contextlib import nullcontext
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -24,7 +25,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     verify.site = f"http://127.0.0.1:{server.server_port}/VoiceDeck/"
     _, bundle = verify.deployed(revision)
     failures = []
-    with sync_playwright() as pw:
+    driver = nullcontext() if browser in ("firefox", "safari") else sync_playwright()
+    with driver as pw:
         for audio in ([], clips, [continuous]):
             try:
                 verify.run(pw, browser, revision, bundle, deck, audio, ends=ends)

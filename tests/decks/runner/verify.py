@@ -103,10 +103,21 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
         def prepare_audio(clip):
             with wave.open(io.BytesIO(clip)) as w:
                 seconds = w.getnframes() // 16000 + 7
-            t.evaluate(
-                "([wav,seconds])=>{window.wav=wav;window.seconds=seconds;window.results=[];window.begin=0}",
-                ["data:audio/wav;base64," + base64.b64encode(clip).decode(), seconds],
-            )
+            encoded = "data:audio/wav;base64," + base64.b64encode(clip).decode()
+            if brand == "safari":
+                # SafariDriver can truncate a large JSON argument. Stage each
+                # clip before the playback clock starts, including on Resume.
+                t.evaluate("()=>{window.wav=''}")
+                for start in range(0, len(encoded), 16384):
+                    chunk = encoded[start:start + 16384]
+                    length = t.evaluate("part=>(window.wav+=part).length", chunk)
+                    assert length == start + len(chunk)
+                t.evaluate("s=>{window.seconds=s;window.results=[];window.begin=0}", seconds)
+            else:
+                t.evaluate(
+                    "([wav,seconds])=>{window.wav=wav;window.seconds=seconds;window.results=[];window.begin=0}",
+                    [encoded, seconds],
+                )
 
         t.evaluate("flag=>{window.rehearsing=flag}", private)
         if clips:
