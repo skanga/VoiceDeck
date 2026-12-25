@@ -1,0 +1,134 @@
+"""Deterministic worker events for races that real audio cannot time reliably."""
+
+import io
+import time
+from pptx import Presentation
+
+
+def fixture(deck):
+    doc = Presentation(io.BytesIO(deck))
+    doc.slides[0].notes_slide.notes_text_frame.text = "The sun is rising high."
+    doc.slides[4].notes_slide.notes_text_frame.text = "Next slide is a phrase in this script."
+    doc.slides[5].notes_slide.notes_text_frame.text = "Next morning we slide down the hill."
+    output = io.BytesIO()
+    doc.save(output)
+    return output.getvalue()
+
+
+def install(t):
+    # The playback worklet renders ahead. Observe the real capture session
+    # changes, including resets, and inject at the existing decoder boundary.
+    t.evaluate("""()=>{
+      const send=Worker.prototype.postMessage, port=MessagePort.prototype.postMessage
+      Worker.prototype.postMessage=function(data,...rest){
+        if(!data.samples) return send.call(this,data,...rest)
+        if(!window.decoder){window.decoder=this;window.currentSession=data.session}
+        return send.call(this,data,...rest)
+      }
+      MessagePort.prototype.postMessage=function(data,...rest){
+        if(typeof data==="number") window.currentSession=data
+        return port.call(this,data,...rest)
+      }
+      window.say=(text,final=true,session=currentSession)=>{
+        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session}}))
+      }
+    }""")
+
+
+def check(t, wait, verify, notes):
+    wait("x=>!!window.decoder", 1)
+
+    def say(text, final=True):
+        t.evaluate("([text,final])=>say(text,final)", [text, final])
+
+    def state():
+        return t.evaluate("""[parseInt(document.querySelector('[aria-label="Slide position"]').textContent),
+          document.querySelector('.reading [data-current]')?.textContent||'',
+          document.querySelectorAll('.reading .spoken').length]""")
+
+    def status(text):
+        wait("s=>document.querySelector('.command-status')?.textContent.includes(s)", text)
+
+    def go(phrase, target):
+        say(phrase)
+        verify(target - 1)
+
+    # The first instruction goes through the actual worklet and offline ASR.
+    status("Q&A")
+    assert t.evaluate("results.some(x=>x.final)") and state() == [1, "", 0]
+    say("resume the presentation")
+    wait("x=>!document.querySelector('.command-status')", 1)
+    print("PASS spoken Q&A entry with no transcript progress", flush=True)
+
+    for phrase in ("On the next slide we will see", "The previous slide showed",
+                   "Don't go to the next slide", "As you can see on slide five",
+                   "next", "go to slide ninety nine"):
+        say(phrase)
+    say("next slide", False)
+    say("next slide is just a phrase")
+    assert not t.evaluate("moves.length")
+    go("go to slide five", 5)
+    say("next slide")
+    wait("x=>document.querySelectorAll('.spoken').length===2", 1)
+    assert state() == [5, "slide", 2]
+    go("voice deck next slide", 6)
+    say("next", False)
+    say("next slide", False)
+    assert state() == [6, "", 0]
+    t.evaluate("""()=>{const id=currentSession;say('next slide');say('next slide',true,id)}""")
+    verify(6)
+    go("previous slide", 6)
+    go("first slide", 1)
+    go("last slide", 7)
+    go("go back two slides", 5)
+    go("skip ahead two slides", 7)
+    go("return to where we were", 5)
+    go("first slide", 1)
+    say("the sun is rising")
+    wait("x=>document.querySelectorAll('.spoken').length===4", 1)
+    before = state()
+    say("pause scrolling")
+    status("Resume scrolling")
+    say(notes[0])
+    assert state() == before
+    say("resume scrolling")
+    say("auto advance off")
+    wait("x=>document.querySelector('.bottom button').textContent==='Auto off'", 1)
+    say("let's take some questions")
+    status("Q&A")
+    say(notes[0])
+    assert state() == before
+    go("last slide", 7)
+    say("let's take some questions")
+    say(notes[6])
+    assert state() == [7, "", 0]
+    go("let's resume the presentation", 1)
+    assert state() == before and t.evaluate("document.querySelector('.bottom button').textContent==='Auto off'")
+    say("auto advance on")
+    say("hold this slide")
+    status("Slide held")
+    say("high")
+    time.sleep(0.85)
+    assert state() == [1, "high", 5]
+    go("next slide", 2)
+    wait("x=>document.querySelector('.bottom button').textContent==='Auto on'", 1)
+    time.sleep(0.4)
+    t.evaluate("text=>{say(text);say('cancel',false)}", notes[1])
+    time.sleep(0.8)
+    say("cancel advance")
+    status("Slide held")
+    assert state()[0] == 2
+    go("first slide", 1)
+    time.sleep(0.4)
+    t.evaluate("text=>{say(text);say('next slide')}", notes[0])
+    verify(1)
+    time.sleep(0.85)
+    assert state() == [2, "", 0]
+    say(notes[1])
+    wait("x=>parseInt(document.querySelector('.bottom strong').textContent)===3", 1)
+    say("next slide")
+    verify(2)
+    time.sleep(0.8)
+    assert state() == [3, "", 0]
+    assert [move[0] for move in t.evaluate("moves")] == [5,6,7,6,1,7,5,7,5,1,7,1,2,1,2,3]
+    print("PASS all 16 commands, Q&A restore, false activations, duplicate advances and transcript isolation", flush=True)

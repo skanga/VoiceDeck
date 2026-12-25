@@ -91,6 +91,7 @@ jobs:
           npm test
           python tests/decks/static.py
           node --experimental-strip-types tests/decks/advance.mjs
+          node --experimental-strip-types tests/decks/commands.mjs
           python -m pip install -r tests/decks/runner/requirements.txt
           python tests/decks/runner/test_inputs.py
           python -m playwright install --with-deps firefox

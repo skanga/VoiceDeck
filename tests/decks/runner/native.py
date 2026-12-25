@@ -146,9 +146,21 @@ class Native:
           // lose the frame on WebKit, making two blank copies look equal.
           try {
             function pixels(source) {
-              return source.getContext('2d').getImageData(0,0,w,h).data;
+              return new Uint8ClampedArray(source.getContext('2d').getImageData(0,0,w,h).data);
             }
             const expected=pixels(p), actual=pixels(a);
+            // Each 32-bit word covers all four RGBA bytes. Use local views
+            // of both buffers to avoid millions of cross-window reads while
+            // the next utterance is playing. Keep byte diagnostics on failure.
+            const colors=new Uint32Array(expected.buffer);
+            const audience=new Uint32Array(actual.buffer);
+            let varied=false, ink=false, equal=true;
+            for(let i=0;i<colors.length;i++){
+              if(colors[i]!==audience[i]) { equal=false; break; }
+              if(colors[i]!==colors[0]) varied=true;
+              if(!ink && expected[4*i+3]) ink=true;
+            }
+            if(equal) return {different:0,presenterInk:ink,varied};
             let different=0, maxDelta=0, alpha=0, presenterInk=0, audienceInk=0;
             for(let i=0;i<expected.length;i++){
               if(i%4===3){
@@ -160,8 +172,7 @@ class Native:
               if(i%4===3) alpha++;
               maxDelta=Math.max(maxDelta,Math.abs(expected[i]-actual[i]));
             }
-            const colors=new Uint32Array(expected.buffer);
-            const varied=colors.some(pixel=>pixel!==colors[0]);
+            varied=colors.some(pixel=>pixel!==colors[0]);
             return {different,alpha,maxDelta,presenterInk,audienceInk,varied};
           } catch(e) {return {error:e.name}}
         """)

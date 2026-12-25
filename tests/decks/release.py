@@ -146,8 +146,8 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
             button("Present").click()
             button("Retry audience").wait_for()
             dialog.locator(".hold").wait_for()
-            assert button("Start").is_disabled()
-            assert page.evaluate("requests===2")
+            button("Retry").wait_for()
+            assert page.evaluate("requests===3")
             page.evaluate("()=>{window.open=window.realOpen}")
             with page.expect_popup() as retry:
                 button("Retry audience").click()
@@ -158,7 +158,7 @@ with TemporaryDirectory() as profile, sync_playwright() as pw:
             assert retry.value.evaluate("document.querySelector('canvas').toDataURL()") == refs[2]
             with retry.value.expect_event("close"):
                 button("End presentation").click()
-            assert page.evaluate("requests===2")
+            assert page.evaluate("requests===3")
         assert all(m == "GET" and u.startswith(url.split("?")[0]) for m, u in calls)
         assert not errors, errors
         ctx.close()

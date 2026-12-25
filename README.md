@@ -41,7 +41,9 @@ The underline follows your place in the notes. Click a word to reposition, use *
 
 **Auto on** starts each presentation. When the underline reaches the last word of the note as you speak, the next slide follows automatically. You can pause or keep speaking. Select **Cancel advance** during the brief countdown to stay on the slide. Press **Page Down** or click **→** once when you’re ready to move on.
 
-Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place, click a word to resume tracking there. A slide with no notes pauses listening, and the last slide stays on screen until you finish.
+Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place, click a word to resume tracking there. Slides without notes listen for commands when enabled. The last slide stays on screen until you finish.
+
+**[Voice commands](docs/VOICE_COMMANDS.md)** work in Present and Rehearse. Say “next slide”, “go to slide five” or “let’s take some questions”. Say “let’s resume the presentation” to return to your place after Q&A. Choose Natural, VoiceDeck prefix or Off under Display. Pause scrolling keeps the microphone listening for commands. Press Space to stop listening.
 
 ### Show only the slides
 
