@@ -1,3 +1,9 @@
+import {
+  destination,
+  classify,
+  type Command,
+  type Mode,
+} from "../../lib/decks/commands"
 import { Evidence, policy } from "../../lib/decks/advance"
 import type { Reading } from "../../lib/decks/saved"
 import { AudienceLink, type AudienceState } from "./AudienceLink"
@@ -18,6 +24,14 @@ import { computeSpeechRecognitionTokenIndex as match } from "../../lib/speech-ma
 import { Preview } from "./Preview"
 import "./rehearsal.scss"
 
+type Bookmark = {
+  index: number
+  cursor: number
+  confirmed: number
+  automatic: boolean
+  held: boolean
+  paused: boolean
+}
 type Slide = { source: number; page: number; text: string; failed: boolean }
 type Props = {
   launch: RefObject<((share: boolean) => void) | null>
@@ -165,15 +179,39 @@ export function Rehearsal({
   const [panel, setPanel] = useState<"Slides" | "Display" | null>(null)
   const [style, setStyle] = useState({ ...defaults, ...initial.style })
   const [mirror, setMirror] = useState(initial.mirror ?? false)
-  const position = confirmed.current
+  const [mode, setMode] = useState<Mode>(() => {
+    try {
+      const value = localStorage.getItem("voicedeck:commands")
+      if (value === "VoiceDeck prefix" || value === "Off") return value
+    } catch {
+      /* Preferences are optional. */
+    }
+    return "Natural"
+  })
+  const [paused, setPaused] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [qa, setQA] = useState<Bookmark | null>(null)
+  const history = useRef<Bookmark | null>(null)
+  const candidate = useRef(false)
+  const lastAuto = useRef(-Infinity)
+  const [notice, notify] = useState("")
   useEffect(() => {
-    progress({ source: slide.source, position, style, mirror })
-  }, [slide.source, position, style, mirror])
+    if (!notice) return
+    const id = setTimeout(() => notify(""), 2000)
+    return () => clearTimeout(id)
+  }, [notice])
+  const position = qa?.confirmed ?? confirmed.current
+  const source = slides[qa?.index ?? index].source
+  useEffect(() => {
+    progress({ source, position, style, mirror })
+  }, [source, position, style, mirror])
   const prompt = useRef<HTMLDivElement>(null)
   const [full, setFull] = useState(!!document.fullscreenElement)
   const [hidden, setHidden] = useState(false)
   const enabled = ready === slide.page && scripted
 
+  const listeningAllowed = scripted || mode !== "Off"
+  const followingNotes = scripted && !paused && !qa
   const [automatic, setAutomatic] = useState(true)
   const [armed, setArmed] = useState(false)
   const wordIndices = useMemo(
@@ -189,6 +227,8 @@ export function Rehearsal({
   const preloaded = useRef(false)
   const permitted =
     automatic &&
+    followingNotes &&
+    !held &&
     enabled &&
     index + 1 < slides.length &&
     words.length > 0 &&
@@ -203,10 +243,12 @@ export function Rehearsal({
     setArmed(false)
   }
   function cancelAdvance() {
+    setHeld(true)
     evidence.current.cancel()
     clearTimer()
   }
   function resetEvidence(pos = confirmed.current + 1) {
+    candidate.current = false
     clearTimer()
     evidence.current = new Evidence(words)
     evidence.current.seek(wordIndices.filter(i => i < pos).length)
@@ -214,6 +256,7 @@ export function Rehearsal({
   function safe() {
     return (
       !!mic.current &&
+      !candidate.current &&
       canAdvance.current &&
       preloaded.current &&
       (!sharingNow.current || link.synchronized())
@@ -238,6 +281,7 @@ export function Rehearsal({
         if (gate !== evidence.current || mic.current !== audio) return
         clearTimer()
         if (!gate.commit(performance.now(), safe())) return
+        lastAuto.current = performance.now()
         evidence.current = gate.advance(nextWords)
         confirmed.current = -1
         setCursor(-1)
@@ -252,7 +296,10 @@ export function Rehearsal({
     canAdvance.current = permitted
     preloaded.current = false
     const controller = new AbortController()
-    if (!scripted && mic.current) pause()
+    if (!listeningAllowed && mic.current) pause()
+    if (mic.current)
+      mic.current.shortCue =
+        !followingNotes || !automatic || words.length < policy.recoverableCue
     if (!permitted && evidence.current.armed) {
       evidence.current.disarm()
       clearTimer()
@@ -274,7 +321,16 @@ export function Rehearsal({
       controller.abort()
       canAdvance.current = false
     }
-  }, [index, permitted, audience, scripted, frames])
+  }, [
+    index,
+    permitted,
+    audience,
+    listeningAllowed,
+    followingNotes,
+    automatic,
+    mode,
+    frames,
+  ])
   useLayoutEffect(() => {
     if (mic.current) listen(mic.current)
   })
@@ -287,7 +343,7 @@ export function Rehearsal({
     setError(message)
   }
   useImperativeHandle(launch, () => (share: boolean) => {
-    if (scripted) startListening()
+    if (listeningAllowed) startListening()
     if (share) {
       firstFrame.current = true
       link.open()
@@ -295,7 +351,7 @@ export function Rehearsal({
   })
   function toggle() {
     if (mic.current) return pause()
-    if (enabled) startListening()
+    if (listeningAllowed && ready === slide.page) startListening()
   }
   function startListening() {
     setError("")
@@ -308,14 +364,103 @@ export function Rehearsal({
         if (mic.current === audio) pause(reason)
       },
     )
-    audio.shortCue = words.length < policy.recoverableCue
+    audio.shortCue =
+      !followingNotes || !automatic || words.length < policy.recoverableCue
     mic.current = audio
     listen(audio)
     void audio.start(status === "Resume")
   }
+  function bookmark(): Bookmark {
+    return {
+      index,
+      cursor,
+      confirmed: confirmed.current,
+      automatic,
+      held,
+      paused,
+    }
+  }
+  function restore(saved: Bookmark) {
+    jump(saved.index)
+    confirmed.current = saved.confirmed
+    setCursor(saved.cursor)
+    const target = tokenize(slides[saved.index].text)
+    evidence.current.seek(
+      target.filter(t => t.type === "TOKEN" && t.index <= saved.confirmed)
+        .length,
+    )
+    setAutomatic(saved.automatic)
+    setPaused(saved.paused)
+    setHeld(saved.held)
+  }
+  function setAuto(value: boolean) {
+    resetEvidence()
+    mic.current?.resetStream()
+    setHeld(false)
+    setAutomatic(value)
+  }
+  function execute(command: Command) {
+    const action = command.action
+    if (
+      action === "next" &&
+      performance.now() - lastAuto.current < 2000 &&
+      cursor < 0
+    ) {
+      // A late endpoint for the spoken next belongs to the automatic cut.
+      resetEvidence()
+      mic.current?.resetStream()
+      return
+    }
+    lastAuto.current = -Infinity
+    switch (action) {
+      case "questions":
+        if (!qa) setQA(bookmark())
+        break
+      case "present":
+        if (qa) {
+          restore(qa)
+          setQA(null)
+          return
+        }
+        break
+      case "pause":
+      case "resume":
+        if (!qa) setPaused(action === "pause")
+        break
+      case "hold":
+      case "cancel":
+        if (!qa) setHeld(true)
+        break
+      case "on":
+      case "off":
+        if (!qa) return setAuto(action === "on")
+        break
+      case "back":
+        if (history.current) {
+          const saved = history.current
+          history.current = null
+          restore(saved)
+          return
+        }
+        notify("No saved jump")
+        break
+      default: {
+        const target = destination(command, index, slides)
+        if (target >= 0 && target < slides.length && target !== index) {
+          if (action !== "next" && action !== "previous")
+            history.current = bookmark()
+          jump(target)
+          return
+        }
+        notify(target === index ? "Already here" : "Slide unavailable")
+      }
+    }
+    resetEvidence()
+    mic.current?.resetStream()
+  }
   function listen(audio: OfflineRecognizer) {
     audio.onquiet = () => {
-      if (mic.current !== audio || !automatic) return
+      if (mic.current !== audio || !followingNotes || !automatic) return
       evidence.current.setQuiet(true)
       if (enabled) track()
     }
@@ -324,6 +469,20 @@ export function Rehearsal({
     }
     audio.onresult((final, interim) => {
       if (mic.current !== audio) return
+      const command = classify(
+        final || interim,
+        !!final,
+        mode,
+        followingNotes ? [slide.text, following] : [],
+      )
+      candidate.current = command === "pending"
+      if (command === "pending") {
+        evidence.current.disarm()
+        clearTimer()
+        return
+      }
+      if (command) return execute(command)
+      if (!followingNotes) return
       if (automatic) {
         evidence.current.update(final || interim, !!final)
         if (enabled) track()
@@ -344,6 +503,7 @@ export function Rehearsal({
     [],
   )
   function seek(pos: number) {
+    lastAuto.current = -Infinity
     resetEvidence(pos)
     mic.current?.resetStream()
     confirmed.current = Math.max(-1, pos - 1)
@@ -351,8 +511,12 @@ export function Rehearsal({
   }
   function jump(next: number) {
     if (next < 0 || next >= slides.length) return
+    lastAuto.current = -Infinity
+    setHeld(false)
     if (mic.current)
       mic.current.shortCue =
+        !followingNotes ||
+        !automatic ||
         wordsOf(slides[next].text).length < policy.recoverableCue
     seek(-1)
     if (next !== index) {
@@ -499,7 +663,10 @@ export function Rehearsal({
                           ? "interim"
                           : ""
                     }
-                    onClick={() => seek(t.index)}
+                    onClick={() => {
+                      setHeld(false)
+                      seek(t.index)
+                    }}
                   >
                     {t.value}
                   </span>
@@ -511,7 +678,8 @@ export function Rehearsal({
           </div>
         ) : (
           <div className="hold">
-            {slide.failed ? "Notes unavailable" : "No notes"} · Manual advance
+            {slide.failed ? "Notes unavailable" : "No notes"} ·{" "}
+            {status === "Pause" ? "Voice navigation" : "Manual advance"}
           </div>
         ))}
       <div className="practice-bar top">
@@ -593,15 +761,37 @@ export function Rehearsal({
           Cancel advance
         </button>
       )}
+      {(notice ||
+        qa ||
+        paused ||
+        held ||
+        (!scripted && status === "Pause")) && (
+        <div className="command-status" role="status">
+          {qa ? (
+            <button onClick={() => execute({ action: "present" })}>
+              Q&amp;A · Resume presentation
+            </button>
+          ) : paused ? (
+            <button onClick={() => execute({ action: "resume" })}>
+              Resume scrolling
+            </button>
+          ) : held ? (
+            <button onClick={() => setAuto(true)}>
+              Slide held · Enable Auto
+            </button>
+          ) : null}
+          {!followingNotes && status === "Pause" && mode !== "Off" && (
+            <span>Commands only</span>
+          )}
+          {notice}
+        </div>
+      )}
       <div className="practice-bar bottom">
         <button
           aria-pressed={automatic}
           title="Advance after the last word of the note"
-          onClick={() => {
-            resetEvidence()
-            mic.current?.resetStream()
-            setAutomatic(!automatic)
-          }}
+          disabled={!!qa}
+          onClick={() => setAuto(!automatic)}
         >
           {automatic ? "Auto on" : "Auto off"}
         </button>
@@ -626,7 +816,7 @@ export function Rehearsal({
         </button>
         <button
           className="primary"
-          disabled={!enabled && !mic.current}
+          disabled={(!listeningAllowed || ready !== slide.page) && !mic.current}
           onClick={toggle}
         >
           {status}
@@ -648,6 +838,27 @@ export function Rehearsal({
       )}
       {panel === "Display" && (
         <div className="practice-panel sliders">
+          <label>
+            Voice commands
+            <select
+              value={mode}
+              onChange={event => {
+                const value = event.target.value as Mode
+                setMode(value)
+                resetEvidence()
+                mic.current?.resetStream()
+                try {
+                  localStorage.setItem("voicedeck:commands", value)
+                } catch {
+                  /* Session only. */
+                }
+              }}
+            >
+              <option>Natural</option>
+              <option>VoiceDeck prefix</option>
+              <option>Off</option>
+            </select>
+          </label>
           {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (
             <label key={k}>
               {k}

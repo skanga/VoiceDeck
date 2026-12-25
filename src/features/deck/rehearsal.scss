@@ -213,3 +213,19 @@
   background: var(--accent-surface);
   color: var(--accent-soft);
 }
+
+.practice .command-status {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(1.5dvh + 58px);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: max-content;
+  max-width: 95vw;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: #101920f5;
+  color: var(--accent);
+}

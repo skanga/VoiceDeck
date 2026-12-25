@@ -161,7 +161,7 @@ with sync_playwright() as pw:
     t.locator("dialog[open]").get_by_text("Done", exact=True).click()
     t.get_by_text("Rehearse", exact=True).click()
     stage.locator(".hold").wait_for()
-    assert button("Start").is_disabled()
+    button("Retry").wait_for()
     t.keyboard.press("ArrowLeft")
     box.wait_for()
     assert box.text_content() == notes[0]

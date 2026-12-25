@@ -45,7 +45,7 @@ These are acceptance criteria. See the [release record](RELEASE.md) for measured
 | I3 | Offer PPTX static preview and a fidelity warning. Flag detected timing, media and SmartArt. Allow PDF replacement of visuals without losing edited notes. | A broken slide shows its number and retry, replace or exclude actions. No unattended blank slide reaches the audience. |
 | I4 | One PDF page corresponds to one visual. PDF-only opens with empty note editors. Paired mode uses PPTX notes and PDF visuals. | A PDF exported as notes pages would expose private content. Show a warning and require a slides-only preview check before sharing. |
 | I5 | Default to excluding hidden PPTX slides. Show source numbers and included ordinals. Offer manual mapping when counts differ or order differs. Never silently zip unmatched arrays. | With 10 slides, two hidden and eight PDF pages, show the eight proposed matches. An extra page requires explicit exclusion or remapping. |
-| I6 | Edit text per slide without altering source files. Explicitly distinguish unscripted slides from failed note extraction. | Clearing one note resets its word position only. A slide with no notes is held for manual advance. |
+| I6 | Edit text per slide without altering source files. Explicitly distinguish unscripted slides from failed note extraction. | Clearing one note resets its word position only. A slide with no notes waits for manual navigation or a voice command. |
 
 ### Presenting and voice tracking
 
@@ -58,6 +58,7 @@ These are acceptance criteria. See the [release record](RELEASE.md) for measured
 | P5 | English speech follows only the current slide. Distinguish provisional from confirmed matches. Support manual word selection and pause. | A late recognition result from slide 4 cannot highlight slide 5. Microphone denial leaves manual presentation available. |
 | P6 | Auto starts on. Speaking the last word starts a cancellable countdown. | No click, pause or next opening is required. Manual mode, empty notes and the last slide hold. |
 | P7 | Keep current visuals until the next slide renders. Offer a plain cut by default. A short crossfade is optional and respects reduced motion. | A slow next page cannot flash a blank frame or expose stale canvas contents. |
+| P8 | Support the [16 voice commands](VOICE_COMMANDS.md) independently of Auto. Keep control phrases out of note tracking. | Q&A permits browsing, then restores the original slide and word. A spoken next at an automatic cut never skips a slide. |
 
 ### M9 advance policy
 

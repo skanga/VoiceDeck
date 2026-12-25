@@ -2,6 +2,10 @@
 
 [Run diagnostics](#manual-cross-browser-diagnostics) · [M9 regression](#m9-conversational-regression) · [Measured results](../../docs/RELEASE.md#m9-browser-results) · [Open field checks](../../docs/ROADMAP.md)
 
+## Voice commands
+
+Run `node --experimental-strip-types tests/decks/commands.mjs` for grammar and mode checks. The candidate and live browser runners start with a synthesized “Let’s take some questions” through the real offline model. They then inject controlled partial and final decoder results for all 16 actions, including stale events and races with Auto. The assertions check the exact slide history, word cursor, confirmed words, Q&A restoration and private audience pixels. The paused and continuous audio runs use fresh browser sessions.
+
 ## Manual cross-browser diagnostics
 
 The runner clicks **Present** once and checks automatic listening, display and audience closure. Add `--rehearse` to the local runner command to verify the same notes privately with a single browser window. In that mode the second timing measures note readiness instead of audience acknowledgment. The smoke fixture simulates denied microphone permission and checks manual navigation.

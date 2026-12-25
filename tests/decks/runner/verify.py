@@ -34,7 +34,10 @@ def deployed(expected):
     return revision, bundle.group()
 
 
-def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
+def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, commands=False):
+    if commands:
+        import commands as controls
+        deck = controls.fixture(deck)
     timings = []
     notes = [
         s.notes_slide.notes_text_frame.text
@@ -123,6 +126,8 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
         t.evaluate("flag=>{window.rehearsing=flag}", private)
         if clips:
             prepare_audio(clips[0])
+            if commands:
+                controls.install(t)
         else:
             t.evaluate("""()=>{
               window.seconds=1
@@ -176,7 +181,9 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
             ) == a.evaluate("document.querySelector('canvas').toDataURL()")
 
         verify(0)
-        if not clips:
+        if commands:
+            controls.check(t, wait_for, verify, notes)
+        elif not clips:
             for i in range(1, 7):
                 if native:
                     t.next_slide()
