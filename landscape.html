@@ -1,0 +1,77 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+*{margin:0;overflow:hidden}
+svg{width:100%;height:100%;position:absolute}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="#f48678"/><stop offset=".57" stop-color="#ffbc8b"/><stop offset="1" stop-color="#ffe7ad"/>
+  </linearGradient>
+  <linearGradient id="water" x2="0" y2="1">
+    <stop stop-color="#fbd1a4"/><stop offset="1" stop-color="#de7776"/>
+  </linearGradient>
+  <radialGradient id="light">
+   <stop stop-color="#ffe892"/><stop offset="1" stop-color="#ffdd86" stop-opacity="0"/>
+  </radialGradient>
+  <g id="bird"><path d="M-26 -4 Q-9 -7 0 2 Q10 -10 24 -10 Q10 -6 0 8 Q-8 -1 -26 -4" fill="#2b2545"/></g>
+ </defs>
+ <path fill="url(#sky)" d="M0 0H1600V680H0Z"/>
+ <circle r="450" cx="1248" cy="372" fill="url(#light)"/>
+ <circle r="176" cx="1248" cy="372" fill="#fff2c6"/>
+ <g opacity=".55" fill="#fff2c6">
+  <path d="M1296 318Q1320 313 1360 313Q1395 306 1428 309Q1453 289 1480 293Q1512 282 1545 295Q1590 289 1610 292V318Z"/>
+  <path d="M770 389Q802 384 836 383Q860 371 900 380Q918 374 945 382L1072 389Z"/>
+  <path d="M1410 353L1550 346L1610 346V353Z"/>
+  <path d="M898 401L1127 399L1144 402Z"/>
+ </g>
+ <use href="#bird" transform="translate(931,240) rotate(13) scale(.78)"/>
+ <use href="#bird" transform="translate(1026,203) rotate(-6) scale(1.04)"/>
+ <use href="#bird" transform="translate(1053,270) rotate(6) scale(.61)"/>
+ <path fill="#e88572" d="M0 445L126 490 201 481 425 560 528 504 650 528 720 493 798 484 850 457 882 460 901 453 964 485 1010 493 1085 531 1193 497 1218 493 1279 469 1337 482 1393 461 1530 432 1600 444V671H0Z"/>
+ <path fill="#c45e66" d="M0 513L135 546 401 571 579 540 653 534 694 522 744 531 827 506 877 518 934 514 1024 549 1095 556 1157 541 1268 493 1343 486 1405 448 1445 444 1510 403 1600 380V671H0Z"/>
+ <path fill="#954d66" d="M0 491L89 523 146 523 261 566 452 593 501 574 565 578 633 564 680 566 722 550 764 548 831 561 900 580 975 584 1058 605 1137 595 1202 573 1266 564 1378 531 1452 522 1538 491 1600 483V671H0Z"/>
+ <path fill="#643e62" d="M0 507L100 528 167 552 240 557 302 582 355 575 398 581 446 573 511 563 612 576 733 609 814 643 886 647 1001 660 1105 632 1138 636 1205 608 1270 599 1323 566 1399 564 1430 538 1494 542 1600 493V674H0Z"/>
+ <path fill="#403459" d="M0 457L75 501 158 568 275 602 421 614 506 633 605 641 733 656 787 667 923 675 1177 664 1320 618 1466 584 1600 596V686H0Z"/>
+ <path fill="url(#water)" d="M0 674H1600V900H0Z"/>
+ <g id="ripples"></g>
+ <g fill="#37294d">
+  <path d="M0 669L470 660 929 680 699 688 457 690 363 718 0 715Z"/>
+  <path d="M1600 582L1495 631 1389 649 1301 673 1191 686 1114 693 1394 697 1600 731Z"/>
+ </g>
+ <g id="pine"></g>
+ <path fill="#201f3b" d="M0 569L160 630 250 689 420 715 504 737 613 759 755 778 845 790 690 792 430 821 20 862 0 868Z"/>
+ <path fill="#191c36" d="M0 730L200 783 400 787 589 840 700 850 789 871 838 877 940 900H0Z M1600 657L1420 747 1365 783 1183 812 1118 842 958 854 865 895 722 900H1600Z"/>
+ <text x="118" y="156" fill="#4c2735" font-family="Arial,sans-serif" font-weight="700" font-size="28" letter-spacing="7">PUBLIC SPEAKING</text>
+ <text x="107" y="313" fill="#241e38" font-family="Liberation Serif,serif" font-size="149" letter-spacing="-6">The power<tspan x="112" dy="142">of a </tspan><tspan font-style="italic">pause</tspan></text>
+</svg>
+<script>
+let seed=41;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+let lines=''
+for(let i=0;i<135;i++){
+ const x=rand()*1600,y=673+rand()*216,w=11+rand()*180
+ lines+='<path d="M'+x+' '+y+'h'+w+'l-'+w*.64+' '+(rand()*4)+'Z" opacity=".53" fill="'+(rand()>.5?'#fff0b9':'#bf5860')+'"/>'
+}
+for(let i=0;i<52;i++){
+ const x=1210+rand()*55,y=673+rand()*147,w=11+rand()*140
+ lines+='<path d="M'+(x-w/2)+' '+y+'h'+w+'l-'+w*.5+' '+(rand()*5)+'Z" fill="#ffefbb"/>'
+}
+document.getElementById('ripples').innerHTML=lines
+let trees=''
+function pine(x,y,h,fill){
+ let d='M0 -100'
+ for(let i=0;i<9;i++)d+=' L'+(4+i*1.64)+' '+(-79+i*9.2)+' l-'+(2+i*.88)+' -2'
+ d+='L0 0'
+ for(let i=8;i>=0;i--)d+=' L-'+(2+i*.8)+' '+(-81+i*9.2)+' l-'+(2+i*.81)+' 2'
+ trees+='<path transform="translate('+x+','+y+')scale('+h/100+')" d="'+d+'Z" fill="'+fill+'"/>'
+}
+for(let j=0;j<160;j++){
+ const x=rand()*715
+ pine(x,574+Math.sqrt(x)*8.1,(.24+rand())*(145-x*.18),'#201f3b')
+ const r=rand()*510
+ pine(1600-r,644+Math.sqrt(r)*9.3,(.14+rand())*(190-r*.34),'#191c36')
+}
+for(const [x,y,h] of [[28,717,309],[107,728,184],[270,751,120],[1480,758,265],[1545,744,383],[1413,780,176],[1376,783,133],[1291,810,115]])pine(x,y,h,'#191c36')
+document.getElementById('pine').innerHTML=trees
+</script>
