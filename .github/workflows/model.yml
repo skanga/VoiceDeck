@@ -1,0 +1,33 @@
+name: Compile pinned speech model
+on:
+  push:
+    branches: [test/voice-commands]
+    paths: [.github/workflows/model.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 4.0.23
+      - run: npm ci --legacy-peer-deps
+      - run: python -m pip install numpy==1.26.4 onnxruntime==1.17.1 -r tests/decks/runner/requirements.txt
+      - run: npm run setup:offline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: public/sherpa/
+          retention-days: 2
