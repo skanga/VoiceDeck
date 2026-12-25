@@ -16,6 +16,22 @@ The workflow tests one candidate build before changing main. It runs the type, s
 
 Only the final job can write to main. It commits just the tested pin after every required job passes. A concurrent main update rejects the push. Inspect failed jobs before retrying. Publication remains a separate release action.
 
+### December 25, 2026 · sherpa-onnx v2.0.4
+
+The [candidate run](https://github.com/skanga/VoiceDeck/actions/runs/51833692672) compiled the tagged source with the original English INT8 ONNX graphs. The earlier ORT-format candidate could not initialize. The working build contains 43,649,301 bytes of model data and 14,747,639 bytes of WASM. Firefox offline checks and 100 consecutive imports each on Chrome and Edge passed.
+
+GitHub canceled the queued macOS 26 job, so the parent run shows a cancellation. The [separate ARM64 job](https://github.com/skanga/VoiceDeck/actions/runs/51836151568) asserted macOS 26 and arm64 before testing the exact same artifact. The pin was committed after verifying both runs. These are pre-publication checks with synthetic audio. Each row passed six transitions per speech mode, with no early advances and matching audience images. The table gives maximum audience delay in milliseconds.
+
+| Browser | Restarted microphone | Continuous |
+| --- | ---: | ---: |
+| Firefox 161 on Linux | 1278 | 1312 |
+| Chrome 159 on Windows | 1245 | 1293 |
+| Edge 159 on Windows | 1236 | 1285 |
+| Safari 27.2 on Intel macOS 15 | 1283 | 1335 |
+| Safari 27.2 on ARM64 macOS 26 | 1259 | 1295 |
+
+Timing varies with the host. During troubleshooting, local Firefox trials with a manually repackaged runtime exceeded two seconds. Stock Firefox 162.0.2 passed with the final downloaded candidate artifact, with a maximum continuous audience delay of 1,636 ms.
+
 ## Publish
 
 Use [Deploy VoiceDeck to Pages](https://github.com/skanga/VoiceDeck/actions/workflows/pages.yml) on main. Choose **Run workflow**, leave the rollback field empty and keep script-only mode off. An explicitly requested release can also use a main commit whose subject starts with `[release] `. Ordinary commits run checks without changing Pages.
