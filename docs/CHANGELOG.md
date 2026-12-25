@@ -6,7 +6,7 @@ Milestones are listed newest first. They describe capability changes. The releas
 
 ## Short cues during continuous speech
 
-Short initial notes now warm the decoder before capture. VoiceDeck handles split compounds, carries unconsumed words into the next cue and can recover when the presenter speaks during the warning. Clicking the warning still cancels the move.
+Opening cues of one to five words now warm the decoder before capture. VoiceDeck handles split compounds, carries unconsumed words into the next cue and can recover when the presenter speaks during the warning. Clicking the warning still cancels the move.
 
 ## Automatic advance after a pause
 

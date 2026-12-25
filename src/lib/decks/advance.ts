@@ -2,6 +2,8 @@
 // stable ending AND independent evidence that the next note has begun.
 export const policy = {
   longNote: 8,
+  // Only the shortest cues lack enough closing words to recover a clipped start.
+  recoverableCue: 6,
   coverage: 0.8,
   ending: 4,
   delay: 600,
@@ -213,7 +215,7 @@ export class Evidence {
     // consecutive literal closing words, including a distinctive word.
     if (
       !cut &&
-      this.words.length >= 6 &&
+      this.words.length >= policy.recoverableCue &&
       !endOf(target, 1) &&
       !endOf(target, 2)
     ) {

@@ -318,7 +318,7 @@ export function Rehearsal({
         if (mic.current === audio) pause(reason)
       },
     )
-    audio.shortCue = words.length < policy.longNote
+    audio.shortCue = words.length < policy.recoverableCue
     mic.current = audio
     listen(audio)
     void audio.start(status === "Resume")
@@ -362,7 +362,8 @@ export function Rehearsal({
   function jump(next: number) {
     if (next < 0 || next >= slides.length) return
     if (mic.current)
-      mic.current.shortCue = wordsOf(slides[next].text).length < policy.longNote
+      mic.current.shortCue =
+        wordsOf(slides[next].text).length < policy.recoverableCue
     seek(-1)
     if (next !== index) {
       evidence.current = new Evidence(
