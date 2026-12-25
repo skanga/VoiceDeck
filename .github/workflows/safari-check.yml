@@ -1,4 +1,4 @@
-name: Safari candidate diagnostics
+name: Safari macOS 26 candidate check
 on:
   push:
     branches: [test/sherpa-safari]
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -26,6 +26,9 @@ jobs:
           run-id: 51833692672
           github-token: ${{ github.token }}
       - run: |
+          sw_vers
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          test "$(uname -m)" = arm64
           sudo safaridriver --enable
           mkdir -p site/VoiceDeck
           tar -xf site.tar -C site/VoiceDeck
