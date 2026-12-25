@@ -1,12 +1,18 @@
-import { pin } from "./sherpa.mjs"
+import { pin, useOrt } from "./sherpa.mjs"
 import { readFileSync, readdirSync, writeFileSync } from "node:fs"
 
 // Keep notices alongside distributed code, including assets copied outside Rollup.
+const speechInfo = JSON.parse(
+  readFileSync("build/sherpa/sherpa-onnx-asr.js", "utf8")
+    .split(";")[0]
+    .split(" = ")[1],
+)
+const ort = speechInfo.ortVersion || (useOrt ? "1.17.1" : "")
 const notices = [
   readFileSync("LICENSE", "utf8"),
   `Speech engine: sherpa-onnx ${pin.version} (Apache-2.0)\nhttps://github.com/k2-fsa/sherpa-onnx/tree/${pin.version}\nVoiceDeck configures the wrapper for English and repackages the model.`,
-  "Streaming Zipformer 20M (Apache-2.0), converted to ORT format\nhttps://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small",
-  "ONNX Runtime 1.17.1 (MIT)\nCopyright (c) Microsoft Corporation. All rights reserved.\nhttps://github.com/microsoft/onnxruntime/tree/v1.17.1",
+  `Streaming Zipformer 20M (Apache-2.0)${useOrt ? ", converted to ORT format" : ", INT8 ONNX"}\nhttps://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small`,
+  `ONNX Runtime${ort ? " " + ort : ""} (MIT)\nCopyright (c) Microsoft Corporation. All rights reserved.\nhttps://github.com/microsoft/onnxruntime${ort ? "/tree/v" + ort : ""}`,
 ]
 const packages = [
   "@fortawesome/fontawesome-free",

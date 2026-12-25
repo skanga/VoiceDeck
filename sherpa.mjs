@@ -5,6 +5,8 @@ import { pathToFileURL } from "node:url"
 export const pin = JSON.parse(
   readFileSync(new URL("./sherpa.json", import.meta.url)),
 )
+// The 2.x WebAssembly runtime cannot initialize VoiceDeck's ORT-format graphs.
+export const useOrt = pin.version.startsWith("v1.")
 const stable = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 export const runtime = version =>
   `sherpa-onnx-wasm-simd-${version}-en-asr-zipformer`

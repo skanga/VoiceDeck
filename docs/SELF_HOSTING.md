@@ -20,7 +20,7 @@ npm run preview
 
 Open the localhost address printed by Vite. For development, run `npm run dev` after setup. The production build in `build/` includes the service worker. Host it on HTTPS or localhost. The manual Pages workflow requires GitHub Pages configured for GitHub Actions.
 
-The installer verifies the upstream archives, converts the English Zipformer 20M INT8 networks to ORT format and packages the sherpa-onnx WASM runtime. For a rebuild with existing archives, use `npm run setup:offline -- runtime.tar.bz2 model.tar.bz2`. For a source pin the first archive is the tagged source tar.gz instead. Generated binaries stay out of Git. Rerun setup after a pin change so the loader and model metadata match.
+The installer verifies the upstream archives, uses the English Zipformer 20M INT8 networks and packages the sherpa-onnx WASM runtime. The 1.x runtime uses converted ORT graphs. The 2.x runtime loads the original INT8 ONNX graphs because it failed to initialize the converted graphs. For a rebuild with existing archives, use `npm run setup:offline -- runtime.tar.bz2 model.tar.bz2`. For a source pin the first archive is the tagged source tar.gz instead. Generated binaries stay out of Git. Rerun setup after a pin change so the loader and model metadata match.
 
 ## Self-host the production build
 

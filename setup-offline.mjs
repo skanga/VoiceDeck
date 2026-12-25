@@ -13,7 +13,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pipeline } from "node:stream/promises"
 
-import { pin, runtime, source } from "./sherpa.mjs"
+import { pin, runtime, source, useOrt } from "./sherpa.mjs"
 const { version, kind, sha256 } = pin
 const model = "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
 const temp = await mkdtemp(join(tmpdir(), "teleprompter-"))
@@ -51,7 +51,12 @@ try {
     "9c559283e8498d3fe95913c79ca1cb454bb26281ac2b102b41306c7d752765d9",
     process.argv[3],
   )
-  execFileSync(process.env.PYTHON || "python", ["optimize-model.py", modelDir])
+  if (useOrt)
+    execFileSync(process.env.PYTHON || "python", [
+      "optimize-model.py",
+      modelDir,
+    ])
+  const suffix = useOrt ? ".ort" : "-epoch-99-avg-1.int8.onnx"
   const dest = "public/sherpa"
   await mkdir(dest, { recursive: true })
   const base = "sherpa-onnx-wasm-main-asr"
@@ -62,7 +67,7 @@ try {
   for (const part of ["decoder", "encoder", "joiner", "tokens"]) {
     const tokens = part === "tokens"
     const data = await readFile(
-      join(modelDir, tokens ? "tokens.txt" : part + ".ort"),
+      join(modelDir, tokens ? "tokens.txt" : part + suffix),
     )
     const start = end
     end += data.length
@@ -74,7 +79,14 @@ try {
     buffers.push(data)
   }
   let runtimeDir = directory
+  let ortVersion
   if (fromSource) {
+    const cmake = await readFile(
+      join(directory, "cmake/onnxruntime-wasm-simd.cmake"),
+      "utf8",
+    )
+    ortVersion = cmake.match(/releases\/download\/v(\d+\.\d+\.\d+)\//)?.[1]
+    if (!ortVersion) throw Error("Unknown WebAssembly ONNX Runtime dependency")
     // Compile with the optimized model already present. Emscripten supplies
     // the matching byte offsets, so no generated loader patch is needed.
     const assets = join(directory, "wasm/asr/assets")
@@ -122,6 +134,7 @@ try {
   const info = {
     version,
     size: data.length,
+    ortVersion,
     wasmSize: wasm.length,
     id: hash.digest("hex").slice(0, 16),
   }

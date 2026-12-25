@@ -16,7 +16,9 @@ deck = (folder / "test.pptx").read_bytes()
 clips = [(folder / f"{n}.wav").read_bytes() for n in range(7)]
 continuous = (folder / "continuous.wav").read_bytes()
 ends = json.loads((folder / "ends.json").read_text())
-assert len(ends) == 6 and __debug__
+if not __debug__:
+    sys.exit("Assertions are required")
+assert len(ends) == 6
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="site")) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     verify.site = f"http://127.0.0.1:{server.server_port}/VoiceDeck/"
