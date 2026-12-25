@@ -84,7 +84,7 @@ See the [roadmap](ROADMAP.md) for priorities and completion criteria.
 
 Check microphone access and recognition, open the audience window, confirm Live and compare slide one on both displays. Rehearse a transition and test Blank. Keep Page Down available for uncertain endings and short notes. A future readiness check could automate these steps.
 
-Speech recognition currently supports English. Auto-advance is experimental and requires at least eight words in a note. Slides are static. Review fonts, SmartArt and charts before presenting. Pair a slides-only PDF with the PPTX if layout fidelity matters. Animations, transitions and embedded media do not play.
+Speech recognition currently supports English. Auto-advance is experimental and requires a nonempty note. [Short cues and paused endings](PRD.md#m9-advance-policy) have separate safeguards. Slides are static. Review fonts, SmartArt and charts before presenting. Pair a slides-only PDF with the PPTX if layout fidelity matters. Animations, transitions and embedded media do not play.
 
 ## Conversational speech regression
 

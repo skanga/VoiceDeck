@@ -192,7 +192,7 @@ export function Rehearsal({
     automatic &&
     enabled &&
     index + 1 < slides.length &&
-    words.length >= policy.minimum &&
+    words.length > 0 &&
     (audience === "off" || audience === "live")
   const canAdvance = useRef(false)
   const sharingNow = useRef(false)
@@ -323,7 +323,13 @@ export function Rehearsal({
     void audio.start(status === "Resume")
   }
   function listen(audio: OfflineRecognizer) {
+    audio.onquiet = () => {
+      if (mic.current !== audio || !automatic) return
+      evidence.current.setQuiet(true)
+      if (enabled && evidence.current.previewing) track()
+    }
     audio.onvoice = () => {
+      evidence.current.setQuiet(false)
       if (pending.current !== undefined && !evidence.current.continuous)
         cancelAdvance()
     }

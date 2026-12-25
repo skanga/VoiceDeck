@@ -37,9 +37,9 @@ Both modes start listening when the slide has notes. Allow microphone access whe
 
 The underline follows your place in the notes. Click a word to reposition, use **Space** to pause or resume listening, and press **Page Up** or **Page Down** to change slides.
 
-**Auto on** is the default each time you enter presenter view. Select it to switch to manual slide changes. With Auto on, VoiceDeck uses your speech to advance slides. Read through the end of each note and continue into the next one without pausing. If you paraphrase, try to keep the last few words of the note. Click the **Next slide** warning to cancel a pending change.
+**Auto on** is the default each time you enter presenter view. Select it to switch to manual slide changes. With Auto on, VoiceDeck uses your speech to advance slides. You can continue straight into the next note or pause after the last word. A brief silence can confirm a strong ending. Pausing mid-sentence won’t advance the slide on its own. If you paraphrase, try to keep the last few words of the note. Click the **Next slide** warning to cancel a pending change.
 
-Use **Page Down** for notes shorter than eight words or if VoiceDeck misses the ending. An empty note stops listening. Move to a slide with notes and resume. The last slide stays on screen until you finish.
+For notes of one to seven words, read the entire cue exactly. One- and two-word cues need a finalized recognition result or confirmation from the next note. Press **Page Down** if VoiceDeck misses the ending. An empty note stops listening. Move to a slide with notes and resume. The last slide stays on screen until you finish.
 
 ### Show only the slides
 

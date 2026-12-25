@@ -4,6 +4,10 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## Automatic advance after a pause
+
+Auto now supports exact short cues and can use a quiet microphone to confirm an ending. A pause alone cannot trigger a move. The 600 ms cancellation window still applies.
+
 ## Presenter defaults
 
 Choose **Present** to practice privately or share slides. **Auto on** is the default for new and resumed presentations. Present opens and shows the audience slide. Rehearse keeps it private. Both start listening when notes are available.

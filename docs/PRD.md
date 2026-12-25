@@ -61,11 +61,14 @@ These are acceptance criteria. See the [release record](RELEASE.md) for measured
 
 ### M9 advance policy
 
-P6 applies only when automatic advance is enabled, the current note has at least eight tokens and another included slide exists. Count each matched reference word once in script order. Repetition and manual seeking cannot manufacture coverage.
+P6 applies only when automatic advance is enabled, the current note has at least one token and another included slide exists. Count each matched reference word once in script order. Repetition and manual seeking cannot manufacture coverage.
 
 | Evidence | Required before a move |
 | --- | --- |
-| Finalized ending | At least 80% coverage and the final four tokens in sequence, with the finalized utterance ending at the match. |
+| Short note (1–7 words) | Match every token exactly from the start. Require a final result or corroborating next opening for one or two words. Longer cues can also use a pause. |
+| Pause (8+ words) | At least 700 ms of captured quiet after speech, more than two-thirds coverage, at least seven matches, an exact anchor and the final three tokens in sequence. Reject trailing speech. |
+| Finalized ending (8+ words) | At least 80% coverage and the final four tokens in sequence, with the finalized utterance ending at the match. |
+| Possible final-word recognition error | After the same pause, require 85% coverage before the last word and four consecutive matches leading into it. Require one remaining spoken token with the same first three letters and length as the expected word (at least five letters). |
 | Continuous speech | A confirmed ending and evidence from the next note. A strong ending can be followed by a distinctive phrase after a skipped introduction. |
 | Conversational recovery | At least 55% coverage rounded up, at least seven matches, the last three tokens in sequence and a substantial exact match. Require corroboration from the next opening. Silence alone is insufficient. |
 

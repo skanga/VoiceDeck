@@ -1,7 +1,7 @@
 // Only confirmed decoder output counts. For continuous speech, require a
 // stable ending AND independent evidence that the next note has begun.
 export const policy = {
-  minimum: 8,
+  longNote: 8,
   coverage: 0.8,
   ending: 4,
   delay: 600,
@@ -110,6 +110,10 @@ export class Evidence {
   private stable = 0
   private boundary = 0
   private deadline = 0
+  private quiet = false
+  setQuiet(value: boolean) {
+    this.quiet = value
+  }
   private previewCut = -1
   private previewStart = 0
   get previewing() {
@@ -186,14 +190,14 @@ export class Evidence {
     const match = align(remaining, heard)
     const confirmed = align(remaining, heard.slice(0, this.stable))
     const enough = (confirmed: ReturnType<typeof align>) =>
-      this.words.length >= policy.minimum &&
+      this.words.length >= policy.longNote &&
       confirmed.at + this.start === this.words.length &&
       confirmed.count >= Math.ceil(policy.coverage * this.words.length) &&
       confirmed.tail >= policy.ending
-    // Recovery requires independent next-slide evidence. A pause alone
-    // must never promote a weak ending or a skipped sentence.
+    // Continuous recovery needs next-slide evidence. The pause path below
+    // also requires higher coverage and no trailing speech.
     const recoverable = (m: ReturnType<typeof align>) =>
-      this.words.length >= policy.minimum &&
+      this.words.length >= policy.longNote &&
       m.at + this.start === this.words.length &&
       m.count >=
         Math.max(
@@ -202,8 +206,33 @@ export class Evidence {
         ) &&
       m.tail >= policy.recoveryEnding &&
       m.anchor
-    const ending = enough(confirmed)
-    const cut = confirmed.end
+    const short = this.words.length > 0 && this.words.length < policy.longNote
+    // A brief cue must match verbatim, from the beginning of a fresh note.
+    const exact =
+      short && this.start === 0 && this.words.every((w, i) => heard[i] === w)
+    const exactEnd = exact && heard.length === this.words.length
+    const ending =
+      enough(confirmed) || (exact && this.stable >= this.words.length)
+    // The decoder can retain its last word as a partial throughout a pause.
+    // Only use an actual quiet microphone and a match ending at the last token.
+    // One substituted final word is different from stopping one word early.
+    // Require a spoken token, strong coverage and a contiguous lead-in.
+    const substitution =
+      this.words.length >= policy.longNote &&
+      match.at === this.words.length - 1 &&
+      match.count >= Math.ceil(this.words.length * 0.85) &&
+      match.end + 1 === heard.length &&
+      this.words[match.at].length >= 5 &&
+      heard[match.end].length === this.words[match.at].length &&
+      heard[match.end].slice(0, 3) === this.words[match.at].slice(0, 3) &&
+      align(remaining, heard.slice(0, match.end)).tail >= 4
+    const paused =
+      this.quiet &&
+      match.end === heard.length &&
+      ((exactEnd && this.words.length >= 3) ||
+        (recoverable(match) && match.count * 3 > this.words.length * 2))
+    const silentEnd = paused || (this.quiet && substitution)
+    const cut = silentEnd ? heard.length : confirmed.end
     const completed = cut === heard.length && cut === this.finals.length
     const opening = align(
       this.next.slice(0, 6),
@@ -290,8 +319,10 @@ export class Evidence {
       growing ||
       (crossing && opening.first === 0 && after[0] === first)
     return {
-      preview:
-        (enough(match) || recoverable(match)) && heard.length - match.end <= 8
+      preview: substitution
+        ? heard.length
+        : (exact || enough(match) || recoverable(match)) &&
+            heard.length - match.end <= 8
           ? match.end
           : -1,
       completed,
@@ -299,6 +330,7 @@ export class Evidence {
       position: this.start + confirmed.at - 1,
       cut,
       eligible:
+        silentEnd ||
         (ending && (completed || crossing || skippedOpening)) ||
         ((ending || recoverable(confirmed)) && corroborated),
     }

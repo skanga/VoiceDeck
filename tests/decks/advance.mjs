@@ -64,12 +64,15 @@ for (const reason of [
   "disconnect",
   "interruption",
   "not ready",
-  "short",
+  "incomplete cue",
   "revision",
 ]) {
-  const words = vocabulary.slice(0, reason === "short" ? 7 : 12)
+  const words = vocabulary.slice(0, reason === "incomplete cue" ? 7 : 12)
   const gate = new Evidence(words, vocabulary.slice(12))
-  gate.update(words.join(" "), reason !== "revision")
+  gate.update(
+    (reason === "incomplete cue" ? words.slice(1) : words).join(" "),
+    reason !== "revision",
+  )
   gate.evaluate(0, reason !== "not ready")
   if (reason === "cancel") gate.cancel()
   if (reason === "interruption") {
@@ -193,4 +196,102 @@ for (const [suffix, expected] of [
   gate.update(skipped + suffix, false)
   gate.evaluate(700, true)
   assert.equal(gate.commit(1400, true), expected, suffix)
+}
+
+// Exact short cues work at a decoder endpoint. One and two words must
+// not fire on a tentative transcript, even if the microphone goes quiet.
+for (let size = 1; size < 8; size++) {
+  const cue = vocabulary.slice(0, size)
+  for (const final of [true, false]) {
+    const gate = new Evidence(cue, next)
+    gate.update(cue.join(" "), final)
+    gate.evaluate(0, true)
+    gate.setQuiet(true)
+    gate.evaluate(750, true)
+    assert.equal(gate.commit(800, true), final || size >= 3)
+  }
+  for (const wrong of [cue.slice(1), ["aside", ...cue], [...cue, "extra"]]) {
+    const gate = new Evidence(cue, next)
+    gate.update(wrong.join(" "), true)
+    gate.setQuiet(true)
+    gate.evaluate(1, true)
+    assert.equal(gate.commit(1000, true), false)
+  }
+}
+for (const action of [
+  "allow",
+  "resume",
+  "disconnect",
+  "cancel",
+  "revision",
+  "missing",
+  "aside",
+]) {
+  const gate = new Evidence(script, next)
+  gate.update(
+    action === "missing"
+      ? script.slice(0, -1).join(" ")
+      : action === "aside"
+        ? ending + " aside"
+        : ending,
+    false,
+  )
+  gate.evaluate(10, true)
+  assert.equal(gate.armed, false)
+  gate.setQuiet(true)
+  gate.evaluate(710, true)
+  if (action === "resume") gate.setQuiet(false)
+  if (action === "cancel") gate.cancel()
+  if (action === "revision") gate.update("a correction", false)
+  assert.equal(
+    gate.commit(720, action !== "disconnect"),
+    action === "allow",
+    action,
+  )
+}
+
+// A pause after a skipped introduction is insufficient. A spoken final
+// token with a strong lead-in can recover a single recognition error.
+for (const [spoken, expected] of [
+  [skipped, false],
+  [current.slice(0, -1).join(" "), false],
+  [current.slice(0, -1).join(" ") + " watar", true],
+  [current.slice(0, -1).join(" ") + " other", false],
+  [current.slice(0, -1).join(" ") + " weather please", false],
+  [current.slice(0, -1).join(" ") + " a", false],
+  [current.slice(-5).join(" "), false],
+]) {
+  const gate = new Evidence(current, next)
+  gate.update(spoken, false)
+  gate.setQuiet(true)
+  gate.evaluate(100, true)
+  assert.equal(gate.commit(699, true), false)
+  assert.equal(gate.commit(700, true), expected)
+}
+
+// A short note can hand off directly to a confirmed next opening.
+for (const count of [1, 2, 4, 7]) {
+  const cue = vocabulary.slice(0, count)
+  const gate = new Evidence(cue, next)
+  gate.update([...cue, ...next.slice(0, 2)].join(" "), true)
+  gate.evaluate(10, true)
+  assert.equal(gate.commit(610, true), true)
+  assert.equal(gate.advance(next, []).inspect().cursor, 1)
+}
+
+// With a quiet microphone, 11 of 16 plus the full ending is sufficient.
+// Less coverage, an interruption, or an incomplete ending must hold.
+for (const [from, to, allowed] of [
+  [5, 16, true],
+  [6, 16, false],
+  [5, 15, false],
+]) {
+  const words = vocabulary.slice(0, 16)
+  const gate = new Evidence(words, next)
+  gate.update(words.slice(from, to).join(" "), false)
+  gate.evaluate(10, true)
+  assert.equal(gate.armed, false)
+  gate.setQuiet(true)
+  gate.evaluate(750, true)
+  assert.equal(gate.commit(800, true), allowed)
 }

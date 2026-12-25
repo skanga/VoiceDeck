@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=6")
+  const worker = new Worker("./decode.js?v=7")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -83,6 +83,7 @@ export class OfflineRecognizer {
   private capture?: AudioWorkletNode
   private mic?: MediaStream
   private timeout?: number
+  onquiet?: () => void
   onvoice?: () => void
   private subscriber?: (final: string, interim: string) => void
 
@@ -103,8 +104,18 @@ export class OfflineRecognizer {
   modelFailed() {
     this.fail("Offline model unavailable. Press Play to retry.")
   }
-  result(data: { session: number; final: boolean; text: string }) {
+  result(data: {
+    session: number
+    final: boolean
+    text: string
+    quiet?: boolean
+  }) {
     if (data.session !== this.session) return
+    if (data.quiet !== undefined) {
+      if (data.quiet) this.onquiet?.()
+      else this.onvoice?.()
+      return
+    }
     if (data.final) this.subscriber?.(data.text, "")
     else this.subscriber?.("", data.text)
   }
@@ -162,11 +173,6 @@ export class OfflineRecognizer {
       this.capture = capture
       capture.port.onmessage = ({ data }) => {
         if (this.worker === worker && data.session === this.session) {
-          if (this.onvoice) {
-            let energy = 0
-            for (const sample of data.samples) energy += sample * sample
-            if (energy > data.samples.length * 0.0004) this.onvoice()
-          }
           worker.postMessage(
             {
               session: this.session,

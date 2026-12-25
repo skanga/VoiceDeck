@@ -85,11 +85,15 @@ async function boot() {
       const model = createOnlineRecognizer(self.Module)
       let stream
       let previous = ""
+      let quietSamples = 0,
+        spoke = false
       self.onmessage = ({ data }) => {
         if (data.stop) {
           stream?.free()
           stream = undefined
           previous = ""
+          quietSamples = 0
+          spoke = false
           return
         }
         if (!stream) {
@@ -102,6 +106,21 @@ async function boot() {
             data.rate,
             new Float32Array(Math.round(data.rate * seconds)),
           )
+        }
+        // Measure contiguous quiet audio on the same timeline as recognition.
+        // A stalled microphone cannot create a pause by elapsed time alone.
+        let energy = 0
+        for (const sample of data.samples) energy += sample * sample
+        if (energy > data.samples.length * 0.000004) {
+          quietSamples = 0
+          spoke = true
+          postMessage({ session: data.session, quiet: false })
+        } else if (spoke) {
+          quietSamples += data.samples.length
+          if (quietSamples >= data.rate * 0.7) {
+            spoke = false
+            postMessage({ session: data.session, quiet: true })
+          }
         }
         stream.acceptWaveform(data.rate, data.samples)
         while (model.isReady(stream)) model.decode(stream)

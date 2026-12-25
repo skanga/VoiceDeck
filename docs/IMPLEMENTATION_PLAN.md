@@ -90,10 +90,10 @@ Use a pure state machine with a fake clock for tests. Manual mode bypasses all a
 |---|---|---|
 | Tracking | Confirmed ordered matches | Update coverage for the current generation only. |
 | Tracking | Likely ending and next frame ready | Start a cancellable 600 ms preview while waiting for confirmation. |
-| Preview | Confirmed ending or confirmed crossing | Arm one move for the remaining preview time. A preview alone cannot advance. |
+| Preview | Confirmed ending, qualified pause or confirmed crossing | Arm one move for the remaining preview time. A preview alone cannot advance. |
 | Armed | Unconfirmed new utterance, pause, seek, edit, manual move, disconnect or error | Cancel and invalidate the pending timer. |
 | Armed | Timer expires | Recheck generation, eligibility, audience readiness if sharing, and target. Commit exactly one move. |
-| Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty or short notes. |
+| Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty notes. |
 | Last slide | Eligible ending | Stay on the slide. Only the presenter can end the talk. |
 
 The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed coverage from cursor position. M9 extends this state machine with a conversational recovery path. Start each presentation with automatic advancement on and allow manual override.
