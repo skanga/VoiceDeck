@@ -44,6 +44,54 @@ def verify(page, deck, expected):
     )
 
 
+def check_last_word(page, deck):
+    """Drive the actual presenter with deterministic results at the worker boundary."""
+    page.evaluate("""() => {
+        window.AudioContext = class extends OfflineAudioContext {
+          constructor(){super(1,16000,16000)}
+          async resume(){}
+          async close(){}
+          createMediaStreamSource(){return this.createBufferSource()}
+        }
+        const devices = window.devices = navigator.mediaDevices
+        Object.getPrototypeOf(devices).getUserMedia = async () => {
+          const track = {stop(){}}
+          return {getTracks:()=>[track],getAudioTracks:()=>[track]}
+        }
+    }""")
+    page.get_by_text("Open slide deck", exact=True).click()
+    page.locator("input[type=file]").set_input_files(deck)
+    page.locator(".frame[data-state=ready]").wait_for()
+    page.get_by_text("Edit notes", exact=True).click()
+    page.get_by_label("Slide notes", exact=True).fill(
+        "Morning waves break softly along this distant shore while birds gather near."
+    )
+    page.locator("dialog[open]").get_by_text("Done", exact=True).click()
+    page.get_by_text("Rehearse", exact=True).click()
+    stage = page.locator(".practice")
+    stage.get_by_role("button", name="Pause", exact=True).wait_for()
+    position = stage.get_by_label("Slide position")
+    cancel = stage.get_by_role("button", name="Cancel advance", exact=True)
+
+    def speak(text):
+        page.evaluate("""text => window.decoder.dispatchEvent(new MessageEvent(
+            'message', {data:{text,session:window.captureSession,final:true}}
+        ))""", text)
+
+    # Only 7/12 words, no wait for silence or the next opening.
+    speak("Morning waves along distant shore while near")
+    cancel.wait_for(timeout=4000)
+    stage.get_by_text("2 / 4", exact=True).wait_for(timeout=4000)
+    stage.locator(".reading").wait_for()
+    speak("Slide two explain revenue")
+    cancel.click(timeout=4000)
+    page.wait_for_timeout(850)
+    assert position.inner_text() == "2 / 4"
+    stage.get_by_role("button", name="Next slide", exact=True).click()
+    assert position.inner_text() == "3 / 4"
+    print("Last word advanced, cancel held, and Next moved once", flush=True)
+
+
 def run(profile, pw, paths, suite):
     with ThreadingHTTPServer(
         ("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="build")
@@ -52,10 +100,27 @@ def run(profile, pw, paths, suite):
         url = f"http://127.0.0.1:{server.server_port}/"
         ctx = pw.firefox.launch_persistent_context(profile, headless=True)
         page = ctx.new_page()
+        if suite:
+            page.add_init_script("""
+                window.Worker = class extends Worker {
+                  constructor(...args){
+                    super(...args)
+                    if(String(args[0]).includes("decode.js")) window.decoder=this
+                  }
+                }
+                window.AudioWorkletNode = class extends AudioWorkletNode {
+                  constructor(context,name,options) {
+                    super(context,name,options)
+                    window.captureSession=options.processorOptions.session
+                  }
+                }
+            """)
         page.goto(url)
         page.wait_for_function("!!navigator.serviceWorker.controller", timeout=60000)
         page.get_by_text("Ready", exact=True).wait_for(timeout=180000)
         print(page.evaluate("navigator.userAgent"))
+        if suite:
+            check_last_word(page, suite / "business.pptx")
         ctx.close()
         server.shutdown()
     with pw.firefox.launch_persistent_context(

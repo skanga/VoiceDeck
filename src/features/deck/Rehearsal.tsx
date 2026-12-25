@@ -175,7 +175,6 @@ export function Rehearsal({
   const enabled = ready === slide.page && scripted
 
   const [automatic, setAutomatic] = useState(true)
-  const [held, setHeld] = useState(false)
   const [armed, setArmed] = useState(false)
   const wordIndices = useMemo(
     () => tokens.filter(t => t.type === "TOKEN").map(t => t.index),
@@ -184,7 +183,7 @@ export function Rehearsal({
   const words = useMemo(() => wordsOf(slide.text), [slide.text])
   const following = slides[index + 1]?.text ?? ""
   const nextWords = useMemo(() => wordsOf(following), [following])
-  const [initialGate] = useState(() => new Evidence(words, nextWords))
+  const [initialGate] = useState(() => new Evidence(words))
   const evidence = useRef(initialGate)
   const pending = useRef<number | undefined>(undefined)
   const preloaded = useRef(false)
@@ -209,8 +208,7 @@ export function Rehearsal({
   }
   function resetEvidence(pos = confirmed.current + 1) {
     clearTimer()
-    setHeld(false)
-    evidence.current = new Evidence(words, nextWords)
+    evidence.current = new Evidence(words)
     evidence.current.seek(wordIndices.filter(i => i < pos).length)
   }
   function safe() {
@@ -230,17 +228,9 @@ export function Rehearsal({
     if (cursor >= 0) setCursor(cursor)
     if (!gate.armed) {
       if (pending.current !== undefined) clearTimer()
-      setArmed(gate.previewing)
-      setHeld(
-        canAdvance.current &&
-          result.completed &&
-          result.position === words.length - 1 &&
-          !result.eligible,
-      )
       return
     }
     if (pending.current !== undefined) return
-    setHeld(false)
     setArmed(true)
     const audio = mic.current
     pending.current = window.setTimeout(
@@ -248,10 +238,7 @@ export function Rehearsal({
         if (gate !== evidence.current || mic.current !== audio) return
         clearTimer()
         if (!gate.commit(performance.now(), safe())) return
-        evidence.current = gate.advance(
-          nextWords,
-          wordsOf(slides[index + 2]?.text ?? ""),
-        )
+        evidence.current = gate.advance(nextWords)
         confirmed.current = -1
         setCursor(-1)
         setReady(-1)
@@ -266,7 +253,10 @@ export function Rehearsal({
     preloaded.current = false
     const controller = new AbortController()
     if (!scripted && mic.current) pause()
-    if (!permitted && evidence.current.previewing) cancelAdvance()
+    if (!permitted && evidence.current.armed) {
+      evidence.current.disarm()
+      clearTimer()
+    }
     if (permitted) {
       frames
         .request(slides[index + 1].page, false, controller.signal)
@@ -327,10 +317,10 @@ export function Rehearsal({
     audio.onquiet = () => {
       if (mic.current !== audio || !automatic) return
       evidence.current.setQuiet(true)
-      if (enabled && evidence.current.previewing) track()
+      if (enabled) track()
     }
     audio.onvoice = () => {
-      if (evidence.current.resumeSpeech()) clearTimer()
+      evidence.current.setQuiet(false)
     }
     audio.onresult((final, interim) => {
       if (mic.current !== audio) return
@@ -366,10 +356,7 @@ export function Rehearsal({
         wordsOf(slides[next].text).length < policy.recoverableCue
     seek(-1)
     if (next !== index) {
-      evidence.current = new Evidence(
-        wordsOf(slides[next].text),
-        wordsOf(slides[next + 1]?.text ?? ""),
-      )
+      evidence.current = new Evidence(wordsOf(slides[next].text))
       setReady(-1)
     }
     setIndex(next)
@@ -443,6 +430,11 @@ export function Rehearsal({
           )
         )
           return
+        if (e.key === "Escape" && evidence.current.armed) {
+          e.preventDefault()
+          cancelAdvance()
+          return
+        }
         if (e.key === "Escape" && !document.fullscreenElement) {
           e.preventDefault()
           if (panel) {
@@ -592,24 +584,19 @@ export function Rehearsal({
           {error}
         </div>
       )}
-      {automatic && held && !armed && (
-        <div className="auto-hold" role="status">
-          Ending unconfirmed · Advance manually
-        </div>
-      )}
       {armed && (
         <button
           style={{ animationDuration: policy.delay + "ms" }}
           className="advance-warning"
           onClick={cancelAdvance}
         >
-          Next slide · Cancel
+          Cancel advance
         </button>
       )}
       <div className="practice-bar bottom">
         <button
           aria-pressed={automatic}
-          title="Advance when the ending is confirmed or speech flows into the next note"
+          title="Advance after the last word of the note"
           onClick={() => {
             resetEvidence()
             mic.current?.resetStream()

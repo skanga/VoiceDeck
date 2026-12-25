@@ -1,15 +1,9 @@
-// Only confirmed decoder output counts. For continuous speech, require a
-// stable ending AND independent evidence that the next note has begun.
+// The underline and Auto share one word alignment. Once the last word
+// is in place the presenter gets a full cancellation window.
 export const policy = {
   longNote: 8,
-  // Only the shortest cues lack enough closing words to recover a clipped start.
   recoverableCue: 6,
-  coverage: 0.8,
-  ending: 4,
   delay: 600,
-  recoveryCoverage: 0.55,
-  recoveryEnding: 3,
-  recoveryMinimum: 7,
 }
 
 function same(a: string, b: string) {
@@ -40,14 +34,12 @@ function split(text: string) {
 
 // Bounded lookahead keeps skips local. Count each reference word at most
 // once, including when a spoken compound arrives as two or more tokens.
-function align(words: string[], heard: string[], start = 0) {
+function align(words: string[], heard: string[]) {
   let at = 0,
     count = 0,
     tail = 0,
-    end = start,
-    anchor = false,
-    first = -1
-  for (let i = start; i < heard.length && at < words.length; i++) {
+    end = 0
+  for (let i = 0; i < heard.length && at < words.length; i++) {
     let found = false
     // Resynchronize after an omitted introduction only on two whole
     // words. Prefer the earliest occurrence when a phrase repeats.
@@ -87,8 +79,6 @@ function align(words: string[], heard: string[], start = 0) {
         last - i + 1 === word.length &&
         [...part].filter((c, k) => c !== word[k]).length <= 1
       if (!same(part, word) && !overlap && !spelled) continue
-      if (first < 0) first = j
-      if (part === word && word.length >= 4) anchor = true
       tail = j === at ? tail + 1 : 1
       at = j + 1
       count++
@@ -99,46 +89,33 @@ function align(words: string[], heard: string[], start = 0) {
     }
     if (!found) tail = 0
   }
-  return { at, count, tail, end, anchor, first }
+  return { at, count, tail, end }
 }
 
 export class Evidence {
   private words: string[]
-  private next: string[]
   private finals: string[] = []
   private partial: string[] = []
-  private previous: string[] = []
   private offset = 0
   private stable = 0
   private boundary = 0
   private deadline = 0
   private quiet = false
-  private awaitOpening = false
-  // Voice activity can precede the next transcript. Withdraw the timer,
-  // keeping the warning and requiring a corroborated crossing to rearm.
-  resumeSpeech() {
-    this.quiet = false
-    if (!this.armed || this.continuous) return false
-    this.deadline = 0
-    this.awaitOpening = true
-    return true
-  }
   setQuiet(value: boolean) {
     this.quiet = value
   }
-  private previewCut = -1
-  private previewStart = 0
-  get previewing() {
-    return this.previewCut >= 0 && !this.blocked
+  // A correction or a temporarily unavailable frame can recover. Only
+  // an explicit Cancel holds the slide until navigation or a new seek.
+  disarm() {
+    this.deadline = 0
   }
   remaining(now: number) {
     return Math.max(0, this.deadline - now)
   }
   private blocked = false
   private start = 0
-  constructor(words: string[], next: string[] = []) {
+  constructor(words: string[]) {
     this.words = words
-    this.next = next
   }
   seek(start: number) {
     this.start = start
@@ -146,25 +123,16 @@ export class Evidence {
   get armed() {
     return this.deadline > 0
   }
-  get continuous() {
-    return (
-      this.boundary > 0 &&
-      this.boundary < this.finals.length + this.partial.length
-    )
-  }
   cancel() {
     this.deadline = 0
     this.blocked = true
   }
   // Carry the unconsumed prefix, even across a decoder endpoint or a slow paint.
-  advance(words: string[], next: string[]) {
-    const gate = new Evidence(words, next)
+  advance(words: string[]) {
+    const gate = new Evidence(words)
     gate.finals = this.finals.slice(this.boundary)
     gate.offset = this.offset + Math.max(0, this.boundary - this.finals.length)
     gate.partial = this.partial.slice(
-      Math.max(0, this.boundary - this.finals.length),
-    )
-    gate.previous = this.previous.slice(
       Math.max(0, this.boundary - this.finals.length),
     )
     gate.stable = Math.max(0, this.stable - this.boundary)
@@ -177,7 +145,6 @@ export class Evidence {
       this.cancel()
       return
     }
-    this.previous = final ? [] : this.partial
     if (final) {
       this.finals.push(...tokens)
       this.offset = 0
@@ -198,7 +165,8 @@ export class Evidence {
   }
   // Measure the cut in decoder tokens. A compound such as "every one"
   // can use two tokens, both of which must be retired on the next slide.
-  private inspectCue(heard: string[], cursor: number, position: number) {
+  private cueEnd(heard: string[]) {
+    if (!this.words.length) return 0
     const target = this.words.join("")
     const endOf = (text: string, from: number) => {
       let prefix = ""
@@ -209,8 +177,7 @@ export class Evidence {
       }
       return 0
     }
-    const exact = endOf(target, 0)
-    let cut = exact
+    let cut = endOf(target, 0)
     // Tolerate up to two opening errors. Require at least four
     // consecutive literal closing words, including a distinctive word.
     if (
@@ -227,67 +194,22 @@ export class Evidence {
         }
       }
     }
-    const matched = cut > 0 && this.start === 0
-    const completed =
-      matched && cut === heard.length && cut === this.finals.length
-    const paused = this.quiet && cut === heard.length && this.words.length >= 3
-    const opening = heard.slice(cut, cut + 3).join("")
-    const next = this.next.join("")
-    const prefix = next.slice(0, 5)
-    const crossing =
-      this.stable >= cut &&
-      ((prefix.length === 5 &&
-        opening.startsWith(prefix) &&
-        (opening.startsWith(this.next[0]) || next.startsWith(opening))) ||
-        (next.length > 0 &&
-          next.length < 5 &&
-          opening === next &&
-          this.stable === heard.length))
-    return {
-      cursor,
-      position,
-      completed,
-      cut,
-      preview: matched ? cut : -1,
-      eligible:
-        matched &&
-        (crossing ||
-          (!this.awaitOpening && (paused || (exact > 0 && completed)))),
-    }
+    return cut
   }
   inspect() {
     const heard = this.finals.concat(this.partial)
     const remaining = this.words.slice(this.start)
     const match = align(remaining, heard)
     const confirmed = align(remaining, heard.slice(0, this.stable))
-    if (this.words.length > 0 && this.words.length < policy.longNote)
-      return this.inspectCue(
-        heard,
-        this.start + match.at - 1,
-        this.start + confirmed.at - 1,
-      )
-    const enough = (confirmed: ReturnType<typeof align>) =>
-      this.words.length >= policy.longNote &&
-      confirmed.at + this.start === this.words.length &&
-      confirmed.count >= Math.ceil(policy.coverage * this.words.length) &&
-      confirmed.tail >= policy.ending
-    // Continuous recovery needs next-slide evidence. The pause path below
-    // also requires higher coverage and no trailing speech.
-    const recoverable = (m: ReturnType<typeof align>) =>
-      this.words.length >= policy.longNote &&
-      m.at + this.start === this.words.length &&
-      m.count >=
-        Math.max(
-          policy.recoveryMinimum,
-          Math.ceil(this.words.length * policy.recoveryCoverage),
-        ) &&
-      m.tail >= policy.recoveryEnding &&
-      m.anchor
-    const ending = enough(confirmed)
-    // The decoder can retain its last word as a partial throughout a pause.
-    // Only use an actual quiet microphone and a match ending at the last token.
-    // One substituted final word is different from stopping one word early.
-    // Require a spoken token, strong coverage and a contiguous lead-in.
+    const cue =
+      !this.start && this.words.length < policy.longNote
+        ? this.cueEnd(heard)
+        : 0
+    // No coverage quota, pause or next-slide phrase is needed. A seek
+    // alone never completes a note. At least one word must be spoken.
+    const reached = match.end > 0 && match.at === remaining.length
+    // Keep the pause fallback for a misheard last word after an unusually
+    // strong lead-in. Stopping one word early must never trigger it.
     const substitution =
       this.words.length >= policy.longNote &&
       match.at === this.words.length - 1 &&
@@ -297,139 +219,32 @@ export class Evidence {
       heard[match.end].length === this.words[match.at].length &&
       heard[match.end].slice(0, 3) === this.words[match.at].slice(0, 3) &&
       align(remaining, heard.slice(0, match.end)).tail >= 4
-    const paused =
-      this.quiet &&
-      match.end === heard.length &&
-      recoverable(match) &&
-      match.count * 3 > this.words.length * 2
-    const silentEnd = paused || (this.quiet && substitution)
-    const cut = silentEnd ? heard.length : confirmed.end
-    const completed = cut === heard.length && cut === this.finals.length
-    const opening = align(
-      this.next.slice(0, 6),
-      heard.slice(0, Math.min(this.stable, cut + 8)),
-      cut,
-    )
-    // Confirm a distinctive opening before waiting for a third complete
-    // word. Require a stable first word and agreement with the next prefix,
-    // or a long second word with corroborating sounds from the first.
-    const [first = "", second = ""] = this.next
-    const after = heard.slice(cut, cut + 3)
-    const firstMatch =
-      first.length >= 5 &&
-      after[0] === first &&
-      this.stable > cut &&
-      !!after[1] &&
-      second.startsWith(after[1]) &&
-      (after[1].length >= 2 || /^[^aeiou]{3,}$/.test(second))
-    const secondMatch =
-      first.length >= 4 &&
-      second.length >= 8 &&
-      [1, 2].some(i => {
-        const lead = after.slice(0, i).join("")
-        const fragment = after[i] ?? ""
-        if (this.stable < cut + i || !second.startsWith(fragment)) return false
-        // A split first word needs a substantial overlap in both words.
-        if (i === 2)
-          return (
-            lead.endsWith(first.slice(-4)) &&
-            Math.abs(lead.length - first.length) <= 1 &&
-            fragment.length >= 7
-          )
-        return (
-          fragment === second &&
-          (lead === first ||
-            lead.endsWith(first.slice(-3)) ||
-            (lead.length >= 4 &&
-              Math.abs(lead.length - first.length) <= 1 &&
-              lead.startsWith(first.slice(0, 2))))
-        )
-      })
-    const crossing =
-      opening.first >= 0 &&
-      opening.first <= 1 &&
-      opening.anchor &&
-      opening.count >= 2 &&
-      opening.end - cut <= opening.count + 3
-    const lead = after[0] ?? ""
-    const prior = this.previous[cut - this.finals.length] ?? ""
-    // A distinctive first word can finish across two decoder updates.
-    const growing =
-      first.length >= 5 &&
-      lead === first &&
-      !this.words.includes(first) &&
-      prior.length >= 3 &&
-      prior.length < first.length &&
-      first.startsWith(prior) &&
-      after.length === 1
-    const splitLead =
-      first.length >= 5 &&
-      !!after[1] &&
-      lead + after[1] === first &&
-      this.stable > cut &&
-      (after[2]?.length ?? 0) >= 3 &&
-      second.startsWith(after[2])
-    const skippedOpening =
-      ending &&
-      this.stable > cut &&
-      !!after[1] &&
-      after[1].length >= 4 &&
-      this.next
-        .slice(1, 9)
-        .some(
-          (word, i) =>
-            word === lead &&
-            word.length >= 4 &&
-            this.next[i + 2]?.startsWith(after[1]) &&
-            !this.words.includes(this.next[i + 2]),
-        )
-    const corroborated =
-      firstMatch ||
-      secondMatch ||
-      splitLead ||
-      growing ||
-      (crossing && opening.first === 0 && after[0] === first)
+    const cut =
+      cue ||
+      (reached ? match.end : this.quiet && substitution ? heard.length : 0)
     return {
-      preview: substitution
-        ? heard.length
-        : (enough(match) || recoverable(match)) && heard.length - match.end <= 8
-          ? match.end
-          : -1,
-      completed,
-      cursor: this.start + match.at - 1,
+      cursor: cue ? this.words.length - 1 : this.start + match.at - 1,
       position: this.start + confirmed.at - 1,
       cut,
-      eligible:
-        (silentEnd && !this.awaitOpening) ||
-        (ending &&
-          ((completed && !this.awaitOpening) || crossing || skippedOpening)) ||
-        ((ending || recoverable(confirmed)) && corroborated),
+      eligible: cut > 0,
     }
   }
   evaluate(now: number, ready: boolean) {
     const result = this.inspect()
-    // Overlap the presenter's cancellation window with decoder confirmation.
-    // A tentative match only starts the warning. It cannot schedule a move.
-    const preview = ready && !this.blocked ? result.preview : -1
-    if (preview !== this.previewCut) {
-      this.previewCut = preview
-      this.previewStart = now
-    }
-    if (!ready || !result.eligible || this.blocked) {
-      if (this.armed) this.cancel()
-      return result
-    }
-    if (!this.armed) {
-      this.boundary = result.cut
-      this.deadline =
-        (result.cut === preview ? this.previewStart : now) + policy.delay
-    } else if (result.cut !== this.boundary) this.cancel()
+    if (!ready || !result.eligible || this.blocked) this.disarm()
+    else if (!this.armed) this.deadline = now + policy.delay
     return result
   }
   commit(now: number, ready: boolean) {
     if (!this.armed || now < this.deadline) return false
+    this.disarm()
+    if (!ready || this.blocked) return false
+    // The decoder may have revised word breaks or started the next note
+    // during the countdown. Consume exactly the current ending.
     const check = this.inspect()
-    this.cancel()
-    return ready && check.eligible && check.cut === this.boundary
+    if (!check.eligible) return false
+    this.boundary = check.cut
+    this.blocked = true
+    return true
   }
 }

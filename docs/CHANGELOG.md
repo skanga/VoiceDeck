@@ -4,6 +4,10 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## Hands-free slide endings
+
+With Auto on, reaching the final word starts a 600 ms countdown. **Cancel advance** keeps the current slide. Speakers can pause or continue without waiting for the previous coverage and next-note checks.
+
 ## Short cues during continuous speech
 
 Opening cues of one to five words now warm the decoder before capture. VoiceDeck handles split compounds, carries unconsumed words into the next cue and can recover when the presenter speaks during the warning. Clicking the warning still cancels the move.

@@ -19,7 +19,7 @@ Keep every milestone independently testable. Protect unfinished presentation con
 | M6 Automatic advance | M3, M4 | Optional, measured voice-driven slide changes | P5–P7 |
 | M7 Release | M0–M6 | Verified Pages build and user guide | All gates |
 | M8 Import memory | M7 | Smaller static previews and renderer cleanup | 30 large imports per engine |
-| M9 Conversational speech | M6, M8 | Recover skipped openings, repeats, interruptions and partial paraphrases using the next note | Six consecutive synchronized advances in under two seconds each, none early |
+| M9 Conversational speech | M6, M8 | Recover skipped openings, repeats, interruptions and partial paraphrases while tracking the current ending | Six consecutive synchronized advances in under two seconds each, none early |
 
 ## Architecture and ownership
 
@@ -89,9 +89,9 @@ Use a pure state machine with a fake clock for tests. Manual mode bypasses all a
 | State | Event | Result |
 |---|---|---|
 | Tracking | Confirmed ordered matches | Update coverage for the current generation only. |
-| Tracking | Likely ending and next frame ready | Start a cancellable 600 ms preview while waiting for confirmation. |
-| Preview | Confirmed ending, qualified pause or confirmed crossing | Arm one move for the remaining preview time. A preview alone cannot advance. |
-| Armed | Unconfirmed new utterance, pause, seek, edit, manual move, disconnect or error | Cancel and invalidate the pending timer. |
+| Tracking | Last word matched or pause fallback satisfied, next frame ready | Start one cancellable 600 ms countdown. Carry on tracking speech. |
+| Armed | Recognition retracts ending or audience becomes unavailable | Withdraw the countdown. Reevaluate on recovery. |
+| Armed | Explicit Cancel, pause, seek, manual move or Auto off | Invalidate the timer. Explicit Cancel keeps the current slide until navigation or a tracking reset. |
 | Armed | Timer expires | Recheck generation, eligibility, audience readiness if sharing, and target. Commit exactly one move. |
 | Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty notes. |
 | Last slide | Eligible ending | Stay on the slide. Only the presenter can end the talk. |
@@ -114,7 +114,7 @@ The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed cove
 
 ## M9 · Conversational speech recovery
 
-1. Recognize ordered evidence across repetitions, skipped introductions, brief interruptions and technical word splits. Use the [P6 thresholds](PRD.md#m9-advance-policy). Keep the stronger finalized rule when the next opening is absent.
+1. Recognize ordered evidence across repetitions, skipped introductions, brief interruptions and technical word splits. Use the [P6 advance policy](PRD.md#m9-advance-policy). Start the same countdown whether the speaker pauses or continues.
 2. Preserve the next opening across an automatic move. Reject stale, revised or unrelated evidence and keep manual recovery available.
 3. Exercise [positive and negative policy cases](../tests/decks/advance.mjs). Measure the presenter move and audience acknowledgment separately using the same independently annotated recording. Compare every audience canvas and verify privacy on End.
 
