@@ -295,3 +295,54 @@ for (const [from, to, allowed] of [
   gate.evaluate(750, true)
   assert.equal(gate.commit(800, true), allowed)
 }
+
+// A resumed voice withdraws the timer. Only a real crossing can rearm
+// it. Explicit cancellation, unrelated speech and revisions must hold.
+for (const action of ["cross", "aside", "cancel", "repeat"]) {
+  const g = new Evidence(["good", "morning"], ["wonderful"])
+  g.update("good morning", true)
+  g.evaluate(10, true)
+  assert.equal(g.resumeSpeech(), true)
+  assert.equal(g.commit(750, true), false)
+  if (action === "cancel") g.cancel()
+  g.update(
+    action === "aside"
+      ? "wait please"
+      : action === "repeat"
+        ? "good morning"
+        : "wonderful",
+    true,
+  )
+  g.evaluate(800, true)
+  assert.equal(g.commit(810, true), action === "cross")
+}
+const compounds = new Evidence(
+  ["everyone", "is", "here"],
+  ["today", "we", "begin"],
+)
+compounds.update("every one is here to day we", true)
+compounds.evaluate(10, true)
+assert.equal(compounds.commit(610, true), true)
+const following = compounds.advance(["today", "we", "begin"], [])
+following.update("begin", true)
+following.evaluate(900, true)
+assert.equal(following.commit(1500, true), true)
+
+const phrase = "explorers discover ancient trees near rivers".split(" ")
+for (const text of [
+  "ancient trees near rivers",
+  "many find ancient trees near",
+  "many find ancient trees near rivers aside",
+  "many find ancient trees near rivers",
+]) {
+  const g = new Evidence(phrase)
+  g.update(text, true)
+  g.evaluate(0, true)
+  assert.equal(g.armed, false)
+  g.setQuiet(true)
+  g.evaluate(700, true)
+  assert.equal(
+    g.commit(710, true),
+    text === "many find ancient trees near rivers",
+  )
+}

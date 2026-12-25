@@ -4,6 +4,10 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## Short cues during continuous speech
+
+Short initial notes now warm the decoder before capture. VoiceDeck handles split compounds, carries unconsumed words into the next cue and can recover when the presenter speaks during the warning. Clicking the warning still cancels the move.
+
 ## Automatic advance after a pause
 
 Auto now supports exact short cues and can use a quiet microphone to confirm an ending. A pause alone cannot trigger a move. The 600 ms cancellation window still applies.

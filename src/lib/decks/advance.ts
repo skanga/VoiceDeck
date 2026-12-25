@@ -111,6 +111,16 @@ export class Evidence {
   private boundary = 0
   private deadline = 0
   private quiet = false
+  private awaitOpening = false
+  // Voice activity can precede the next transcript. Withdraw the timer,
+  // keeping the warning and requiring a corroborated crossing to rearm.
+  resumeSpeech() {
+    this.quiet = false
+    if (!this.armed || this.continuous) return false
+    this.deadline = 0
+    this.awaitOpening = true
+    return true
+  }
   setQuiet(value: boolean) {
     this.quiet = value
   }
@@ -184,11 +194,76 @@ export class Evidence {
       this.partial = tokens
     }
   }
+  // Measure the cut in decoder tokens. A compound such as "every one"
+  // can use two tokens, both of which must be retired on the next slide.
+  private inspectCue(heard: string[], cursor: number, position: number) {
+    const target = this.words.join("")
+    const endOf = (text: string, from: number) => {
+      let prefix = ""
+      for (let i = from; i < heard.length; i++) {
+        prefix += heard[i]
+        if (prefix === text) return i + 1
+        if (!text.startsWith(prefix)) break
+      }
+      return 0
+    }
+    const exact = endOf(target, 0)
+    let cut = exact
+    // Tolerate up to two opening errors. Require at least four
+    // consecutive literal closing words, including a distinctive word.
+    if (
+      !cut &&
+      this.words.length >= 6 &&
+      !endOf(target, 1) &&
+      !endOf(target, 2)
+    ) {
+      const tail = this.words.slice(2)
+      if (tail.some(w => w.length >= 5)) {
+        for (let i = 2; i <= 4; i++) {
+          cut = endOf(tail.join(""), i)
+          if (cut) break
+        }
+      }
+    }
+    const matched = cut > 0 && this.start === 0
+    const completed =
+      matched && cut === heard.length && cut === this.finals.length
+    const paused = this.quiet && cut === heard.length && this.words.length >= 3
+    const opening = heard.slice(cut, cut + 3).join("")
+    const next = this.next.join("")
+    const prefix = next.slice(0, 5)
+    const crossing =
+      this.stable >= cut &&
+      ((prefix.length === 5 &&
+        opening.startsWith(prefix) &&
+        (opening.startsWith(this.next[0]) || next.startsWith(opening))) ||
+        (next.length > 0 &&
+          next.length < 5 &&
+          opening === next &&
+          this.stable === heard.length))
+    return {
+      cursor,
+      position,
+      completed,
+      cut,
+      preview: matched ? cut : -1,
+      eligible:
+        matched &&
+        (crossing ||
+          (!this.awaitOpening && (paused || (exact > 0 && completed)))),
+    }
+  }
   inspect() {
     const heard = this.finals.concat(this.partial)
     const remaining = this.words.slice(this.start)
     const match = align(remaining, heard)
     const confirmed = align(remaining, heard.slice(0, this.stable))
+    if (this.words.length > 0 && this.words.length < policy.longNote)
+      return this.inspectCue(
+        heard,
+        this.start + match.at - 1,
+        this.start + confirmed.at - 1,
+      )
     const enough = (confirmed: ReturnType<typeof align>) =>
       this.words.length >= policy.longNote &&
       confirmed.at + this.start === this.words.length &&
@@ -206,13 +281,7 @@ export class Evidence {
         ) &&
       m.tail >= policy.recoveryEnding &&
       m.anchor
-    const short = this.words.length > 0 && this.words.length < policy.longNote
-    // A brief cue must match verbatim, from the beginning of a fresh note.
-    const exact =
-      short && this.start === 0 && this.words.every((w, i) => heard[i] === w)
-    const exactEnd = exact && heard.length === this.words.length
-    const ending =
-      enough(confirmed) || (exact && this.stable >= this.words.length)
+    const ending = enough(confirmed)
     // The decoder can retain its last word as a partial throughout a pause.
     // Only use an actual quiet microphone and a match ending at the last token.
     // One substituted final word is different from stopping one word early.
@@ -229,8 +298,8 @@ export class Evidence {
     const paused =
       this.quiet &&
       match.end === heard.length &&
-      ((exactEnd && this.words.length >= 3) ||
-        (recoverable(match) && match.count * 3 > this.words.length * 2))
+      recoverable(match) &&
+      match.count * 3 > this.words.length * 2
     const silentEnd = paused || (this.quiet && substitution)
     const cut = silentEnd ? heard.length : confirmed.end
     const completed = cut === heard.length && cut === this.finals.length
@@ -321,8 +390,7 @@ export class Evidence {
     return {
       preview: substitution
         ? heard.length
-        : (exact || enough(match) || recoverable(match)) &&
-            heard.length - match.end <= 8
+        : (enough(match) || recoverable(match)) && heard.length - match.end <= 8
           ? match.end
           : -1,
       completed,
@@ -330,8 +398,9 @@ export class Evidence {
       position: this.start + confirmed.at - 1,
       cut,
       eligible:
-        silentEnd ||
-        (ending && (completed || crossing || skippedOpening)) ||
+        (silentEnd && !this.awaitOpening) ||
+        (ending &&
+          ((completed && !this.awaitOpening) || crossing || skippedOpening)) ||
         ((ending || recoverable(confirmed)) && corroborated),
     }
   }

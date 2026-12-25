@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=7")
+  const worker = new Worker("./decode.js?v=8")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -83,6 +83,7 @@ export class OfflineRecognizer {
   private capture?: AudioWorkletNode
   private mic?: MediaStream
   private timeout?: number
+  shortCue = false
   onquiet?: () => void
   onvoice?: () => void
   private subscriber?: (final: string, interim: string) => void
@@ -150,6 +151,8 @@ export class OfflineRecognizer {
       ])
       if (this.context !== context) return
       this.worker = worker
+      if (this.shortCue)
+        worker.postMessage({ prepareCue: true, shortCue: true })
       const mic = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1 },
       })
@@ -179,6 +182,7 @@ export class OfflineRecognizer {
               samples: data.samples,
               rate: context.sampleRate,
               resuming,
+              shortCue: this.shortCue,
             },
             [data.samples.buffer],
           )

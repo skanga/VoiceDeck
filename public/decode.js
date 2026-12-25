@@ -44,6 +44,26 @@ async function load(cache, ext, size) {
   return bytes
 }
 
+// Warm the streaming encoder with a nonverbal, varying signal. Never
+// play it or publish its hypotheses. Flush lookahead and reset the
+// decoder before submitting a single microphone sample.
+function prepareCueStream(model, stream) {
+  const wave = new Float32Array(46080 + 20480)
+  let phase = 0
+  for (let i = 0; i < 46080; i++) {
+    const t = i / 16000
+    phase +=
+      (2 * Math.PI * (155 + 32 * Math.sin(t * 7) + 25 * Math.sin(t * 19))) /
+      16000
+    wave[i] =
+      (Math.sin(phase) + Math.sin(phase * 4) + Math.sin(phase * 9)) *
+      (0.06 + 0.04 * Math.sin(t * 24))
+  }
+  stream.acceptWaveform(16000, wave)
+  while (model.isReady(stream)) model.decode(stream)
+  model.reset(stream)
+}
+
 async function boot() {
   let cache
   try {
@@ -102,11 +122,14 @@ async function boot() {
           // Keep the original alignment for uninterrupted presentations.
           const seconds = data.resuming ? 0.64 : 1
           stream = model.createStream()
-          stream.acceptWaveform(
-            data.rate,
-            new Float32Array(Math.round(data.rate * seconds)),
-          )
+          if (data.shortCue) prepareCueStream(model, stream)
+          else
+            stream.acceptWaveform(
+              data.rate,
+              new Float32Array(Math.round(data.rate * seconds)),
+            )
         }
+        if (data.prepareCue) return
         // Measure contiguous quiet audio on the same timeline as recognition.
         // A stalled microphone cannot create a pause by elapsed time alone.
         let energy = 0
