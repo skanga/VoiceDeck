@@ -67,11 +67,20 @@ class Native:
             """window.errorsSeen=0;addEventListener('error',()=>window.errorsSeen++)
   const openWindow=window.open.bind(window);window.open=(...args)=>window.outputWindow=openWindow(...args)"""
         )
-        WebDriverWait(d, 180).until(
-            lambda _: self.js(
-                "return document.querySelector('header .status')?.textContent === 'Ready'"
-            )
-        )
+        import time
+        self.js("""
+            window.diagnostics=[]
+            const worker = new Worker("decode.js")
+            worker.onmessage = e=>diagnostics.push(e.data)
+            worker.onerror = e=>diagnostics.push([e.message,e.lineno,e.colno])
+        """)
+        for _ in range(24):
+            time.sleep(1)
+            status = self.js("return document.querySelector('header .status')?.textContent")
+            print("Startup", status, self.js("return diagnostics.slice(-1)"))
+            if status == "Ready":
+                break
+        assert status == "Ready"
         self.click("Open slide deck")
         self.wait(
             lambda _: self.js("return !!document.querySelector('input[type=file]')")

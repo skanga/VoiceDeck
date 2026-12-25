@@ -1,0 +1,33 @@
+name: Safari candidate diagnostics
+on:
+  push:
+    branches: [test/sherpa-safari]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  safari:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+          run-id: 51833692672
+          github-token: ${{ github.token }}
+      - run: |
+          sudo safaridriver --enable
+          mkdir -p site/VoiceDeck
+          tar -xf site.tar -C site/VoiceDeck
+          python -m pip install -r tests/decks/runner/requirements.txt
+          python -u tests/decks/runner/candidate.py safari 731e11f9f3217a077caeeb0f1ec06e58201f65ac
