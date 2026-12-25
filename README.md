@@ -6,6 +6,8 @@
 
 **Your PowerPoint, PDF, script and speaker notes stay in your browser.** VoiceDeck never uploads them. It recognizes speech on your device without uploading or saving microphone audio. The first visit downloads the app and speech model.
 
+![VoiceDeck presenter view with the current word highlighted in the speaker notes, earlier words dimmed, and Auto on enabled for slide 2 of 3](docs/images/voicedeck.png)
+
 ## Read a script
 
 For a video, speech or interview, paste your text and start talking. You can pause to take a breath without a fixed-speed prompt scrolling past you.
