@@ -62,6 +62,27 @@ While online, wait for **Ready**. Select the toolbar status to check that the sp
 
 Anyone using the same browser profile can read saved copies. Clear them on shared computers. Keep your originals because private browsing or clearing site data can remove local copies.
 
+<!-- live-speech:start -->
+## Live browser tests
+
+**All 72 automatic advances passed** on 2026-12-25. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
+
+Each value is the **slowest audience update in milliseconds** across six advances. Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.
+
+| Browser | Paused speech | Continuous speech |
+| --- | ---: | ---: |
+| Firefox · Linux | 1,261.5 | 1,301.9 |
+| Chrome · Windows | 1,238.9 | 1,294.8 |
+| Edge · Windows | 1,233.7 | 1,283.4 |
+| Safari · Intel Mac, macOS 15 | 1,356.3 | 1,322.9 |
+| Safari · Apple silicon, macOS 15 | 1,237.5 | 1,283.9 |
+| Safari · Apple silicon, macOS 26 | 1,249.5 | 1,317.9 |
+
+The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
+
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51848252921) · [Release `fd3116da`](https://github.com/skanga/VoiceDeck/commit/fd3116da46a97284429b3ab756d3d0e56c0580b4) · sherpa-onnx v2.0.4
+<!-- live-speech:end -->
+
 ## More information
 
 [Build and self-host VoiceDeck](docs/SELF_HOSTING.md) · [Browser test results](docs/RELEASE.md#m9-browser-results) · [Known issues](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md)

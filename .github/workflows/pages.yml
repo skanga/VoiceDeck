@@ -25,6 +25,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, '[release] '))
     outputs:
       revision: ${{ steps.target.outputs.revision }}
+      wrapper_sha: ${{ steps.engine.outputs.sha }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -81,6 +82,8 @@ jobs:
       - name: Identify the exact published revision
         run: git rev-parse HEAD > build/revision.txt
       - run: test -s build/sherpa/sherpa-onnx-wasm-main-asr.data
+      - id: engine
+        run: echo "sha=$(sha256sum build/sherpa/sherpa-onnx-asr.js | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build
@@ -162,6 +165,49 @@ jobs:
             sleep 5
           done
           exit 1
+
+  live:
+    needs: [build, verify]
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    uses: ./.github/workflows/live-speech.yml
+    with:
+      revision: ${{ needs.build.outputs.revision }}
+      wrapper_sha: ${{ needs.build.outputs.wrapper_sha }}
+      script_only: ${{ inputs.script_only || false }}
+
+  results:
+    needs: [build, live]
+    if: ${{ !cancelled() && !inputs.script_only && needs.live.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: timing-*
+          merge-multiple: true
+          path: reports
+      - name: Update the last passing live results
+        env:
+          RELEASE: ${{ needs.build.outputs.revision }}
+          WRAPPER_SHA: ${{ needs.build.outputs.wrapper_sha }}
+        run: |
+          python3 tests/decks/runner/test_report.py
+          python3 tests/decks/runner/report.py
+          if git diff --quiet -- README.md; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md
+          git commit -m "Document live browser results for $RELEASE"
+          git fetch origin main
+          git rebase origin/main
+          url="https://skanga.github.io/VoiceDeck/revision.txt?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          test "$(curl -fsSL --retry 3 "$url")" = "$RELEASE"
+          git push origin HEAD:main
+
   tag:
     needs: [build, verify]
     if: ${{ !inputs.rollback && !inputs.script_only }}

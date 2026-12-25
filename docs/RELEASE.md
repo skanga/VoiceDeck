@@ -2,6 +2,16 @@
 
 [M9 browser results](#m9-browser-results) · [Open issues](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
+## Automatic live checks
+
+Once Pages serves the selected revision, the [deployment workflow](../.github/workflows/pages.yml) calls [live browser tests](../.github/workflows/live-speech.yml). The tests compare the published revision, entry bundle and speech wrapper with the selected build. They use the production URL, including on a rollback. Script-only recovery disables slide controls, so each browser checks speech readiness and the script interface instead. Recovery does not replace the slide timings.
+
+Each full run generates a new seven-slide deck and synthetic audio, using the same fixture generator as the upgrade checks. Each browser tests microphone pause and resume, then continuous playback. The test checks the presenter’s current slide, the audience acknowledgment, matching slide pixels, private notes and session shutdown. Six advances must arrive in order in each mode. Neither window may advance early or take 2,000 ms or longer.
+
+A failed check leaves the published site in place. Inspect the browser job logs and rerun failed jobs for a canceled runner or transient infrastructure failure. If the application regressed, use the recovery steps below. The Pages tag records publication. The README records the last fully passing slide run.
+
+The timing artifacts contain six pairs of presenter and audience delays per mode in milliseconds. Only the results job writes the README. It validates every target and the published revision, then updates the marked section on main. A conflicting README edit stops the update. The automated commit does not request another deployment.
+
 ## On-demand verification
 
 Use the [manual diagnostics](../tests/decks/README.md#manual-cross-browser-diagnostics) on main to test the live deployment separately from publication. Pin the expected Pages revision when checking a release. Record each browser and architecture, fixture mode and run link. A smoke pass covers manual navigation and audience privacy only. Keep speech timings separate from smoke and memory results.
@@ -38,7 +48,7 @@ Use [Deploy VoiceDeck to Pages](https://github.com/skanga/VoiceDeck/actions/work
 
 For a full release, CI builds the pinned speech package, checks types and advancement, imports generated fixtures and tests the production subpath online and offline. The release test exercises 100 keyboard changes across two distinct slides. The build rejects presentation and audio files in its output. Routine CI uses generated fixtures. Private verification runs require separate authorization and an isolated, encrypted transfer.
 
-Check [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt) against the intended commit. A successful publication check records a lightweight `pages-<full SHA>` tag. A matching revision confirms deployment only. Follow up with both continuous speech tests and a fresh and returning profile using the [test guide](../tests/decks/README.md). Verify the audience output in the actual meeting app before presenting.
+Check [revision.txt](https://skanga.github.io/VoiceDeck/revision.txt) against the intended commit. A successful publication check records a lightweight `pages-<full SHA>` tag. A matching revision confirms deployment only. Check the live browser jobs, then use the [test guide](../tests/decks/README.md) for manual microphone and returning-profile checks. Verify the audience output in the actual meeting app before presenting.
 
 ## Recover
 

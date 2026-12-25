@@ -35,6 +35,7 @@ def deployed(expected):
 
 
 def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
+    timings = []
     notes = [
         s.notes_slide.notes_text_frame.text
         for s in Presentation(io.BytesIO(deck)).slides
@@ -165,6 +166,11 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
             assert a.evaluate(
                 "document.body.firstElementChild?.width>1 && document.body.children.length===1 && document.body.firstElementChild.tagName==='CANVAS' && !document.body.textContent.trim()"
             )
+            assert t.evaluate("""()=>{
+                const p=document.querySelector('.practice .frame canvas')
+                const pixels=new Uint32Array(p.getContext('2d').getImageData(0,0,p.width,p.height).data.buffer)
+                return pixels.some(c=>c!==pixels[0])
+            }""")
             assert t.evaluate(
                 "document.querySelector('.practice .frame canvas').toDataURL()"
             ) == a.evaluate("document.querySelector('canvas').toDataURL()")
@@ -201,6 +207,7 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                 assert t.evaluate("results.some(r=>r.final)&&results.some(r=>!r.final)")
                 cuts = t.evaluate("cuts")
                 assert [c["n"] for c in cuts] == list(range(2, min(i + 2, 7) + 1))
+                assert [m[0] for m in t.evaluate("moves")] == [c["n"] for c in cuts]
                 verify(min(i + 1, 6))
                 click("Pause")
                 assert t.evaluate(
@@ -211,11 +218,13 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                     assert presenter[0] == i + 2
                     assert end <= presenter[1] <= cuts[-1]["at"] < end + 2000
                     lags.append(cuts[-1]["at"] - end)
+                    timings.append((presenter[1] - end, lags[-1]))
                     print(
                         brand,
                         "slide",
                         i + 2,
-                        "sync ms",
+                        "presenter and audience ms",
+                        round(presenter[1] - end, 1),
                         round(lags[-1], 1),
                         "matched, private, stopped",
                         flush=True,
@@ -262,6 +271,7 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                 "starts===1&&resets===0&&track.readyState==='live'&&results.some(r=>r.final)&&results.some(r=>!r.final)"
             )
             assert all(0 <= x <= y < 2000 for x, y in lags)
+            timings = lags
         click("‹ Review" if private else "End presentation")
         wait_for("x=>!document.querySelector('.practice')", 1)
         if clips:
@@ -273,6 +283,7 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                 a.wait_for_event("close")
             assert len(t.context.pages) == 1 and not errors
         print(brand, "final slide held, session closed")
+        return timings
     finally:
         b.close()
 
