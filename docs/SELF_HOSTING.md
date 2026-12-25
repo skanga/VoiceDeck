@@ -6,7 +6,7 @@ VoiceDeck is a static site. The browser renders slides and runs English speech r
 
 ## Local setup
 
-Use Node.js 22.12+ with npm, Python 3.12 in a virtual environment, and tar with bzip2 support. The first build needs internet access.
+Use Node.js 22.12+ with npm, Python 3.12 in a virtual environment, and tar with bzip2 support. The first build needs internet access. Check `kind` in [sherpa.json](../sherpa.json) before installing. For `source`, use Linux or WSL2 with Bash, CMake, Make, a C++ build toolchain and Emscripten 4.0.23 activated in your shell. Source builds also download upstream CMake dependencies. For `binary`, the installer uses the prebuilt browser archive.
 
 ```sh
 git clone https://github.com/skanga/VoiceDeck.git
@@ -20,7 +20,7 @@ npm run preview
 
 Open the localhost address printed by Vite. For development, run `npm run dev` after setup. The production build in `build/` includes the service worker. Host it on HTTPS or localhost. The manual Pages workflow requires GitHub Pages configured for GitHub Actions.
 
-The installer verifies the upstream archives, converts the English Zipformer 20M INT8 networks to ORT format and packages the sherpa-onnx WASM runtime. For a rebuild with existing archives, use `npm run setup:offline -- runtime.tar.bz2 model.tar.bz2`. Generated binaries stay out of Git.
+The installer verifies the upstream archives, converts the English Zipformer 20M INT8 networks to ORT format and packages the sherpa-onnx WASM runtime. For a rebuild with existing archives, use `npm run setup:offline -- runtime.tar.bz2 model.tar.bz2`. For a source pin the first archive is the tagged source tar.gz instead. Generated binaries stay out of Git. Rerun setup after a pin change so the loader and model metadata match.
 
 ## Self-host the production build
 

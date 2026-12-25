@@ -13,16 +13,18 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pipeline } from "node:stream/promises"
 
-const version = "v1.12.29"
-const runtime = `sherpa-onnx-wasm-simd-${version}-en-asr-zipformer`
+import { pin, runtime, source } from "./sherpa.mjs"
+const { version, kind, sha256 } = pin
 const model = "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
 const temp = await mkdtemp(join(tmpdir(), "teleprompter-"))
-async function unpack(name, tag, expected, local) {
+async function unpack(name, tag, expected, local, fromSource = false) {
   const archive = local || join(temp, name + ".tar.bz2")
   if (!local) {
     console.log("Fetching", name)
     const res = await fetch(
-      `https://github.com/k2-fsa/sherpa-onnx/releases/download/${tag}/${name}.tar.bz2`,
+      fromSource
+        ? source(tag)
+        : `https://github.com/k2-fsa/sherpa-onnx/releases/download/${tag}/${name}.tar.bz2`,
     )
     if (!res.ok) throw Error("Download failed " + res.status)
     await pipeline(res.body, createWriteStream(archive))
@@ -31,15 +33,17 @@ async function unpack(name, tag, expected, local) {
   for await (const part of createReadStream(archive)) hash.update(part)
   if (hash.digest("hex") !== expected)
     throw Error("Checksum mismatch for " + name)
-  execFileSync("tar", ["-xjf", archive, "-C", temp])
+  execFileSync("tar", [fromSource ? "-xzf" : "-xjf", archive, "-C", temp])
   return join(temp, name)
 }
 try {
-  const runtimeDir = await unpack(
-    runtime,
+  const fromSource = kind === "source"
+  const directory = await unpack(
+    fromSource ? "sherpa-onnx-" + version.slice(1) : runtime(version),
     version,
-    "5f55313ecfb25cfc36ddcb9f83d638b85af1ffa26baddc27dc8aff226d782460",
+    sha256,
     process.argv[2],
+    fromSource,
   )
   const modelDir = await unpack(
     model,
@@ -69,31 +73,58 @@ try {
     })
     buffers.push(data)
   }
-  const js = await readFile(join(runtimeDir, base + ".js"), "utf8")
-  const marker = /loadPackage\(\{"files":.*?"remote_package_size":190951044\}/
-  if (!marker.test(js)) throw Error("Unexpected sherpa-onnx package layout")
-  const loader = js.replace(
-    marker,
-    "loadPackage(" + JSON.stringify({ files, remote_package_size: end }),
-  )
-  await writeFile(join(dest, base + ".data"), Buffer.concat(buffers))
-  await writeFile(join(dest, base + ".js"), loader)
+  let runtimeDir = directory
+  if (fromSource) {
+    // Compile with the optimized model already present. Emscripten supplies
+    // the matching byte offsets, so no generated loader patch is needed.
+    const assets = join(directory, "wasm/asr/assets")
+    await rm(assets, { recursive: true, force: true })
+    await mkdir(assets)
+    for (let i = 0; i < files.length; i++)
+      await writeFile(join(assets, files[i].filename.slice(1)), buffers[i])
+    execFileSync("bash", ["build-wasm-simd-asr.sh"], {
+      cwd: directory,
+      stdio: "inherit",
+    })
+    runtimeDir = join(directory, "build-wasm-simd-asr/install/bin/wasm/asr")
+    for (const ext of [".data", ".js"])
+      await copyFile(join(runtimeDir, base + ext), join(dest, base + ext))
+  } else {
+    const js = await readFile(join(runtimeDir, base + ".js"), "utf8")
+    const marker = /loadPackage\(\{"files":.*?"remote_package_size":190951044\}/
+    if (!marker.test(js)) throw Error("Unexpected sherpa-onnx package layout")
+    const loader = js.replace(
+      marker,
+      "loadPackage(" + JSON.stringify({ files, remote_package_size: end }),
+    )
+    await writeFile(join(dest, base + ".data"), Buffer.concat(buffers))
+    await writeFile(join(dest, base + ".js"), loader)
+  }
   await copyFile(join(runtimeDir, base + ".wasm"), join(dest, base + ".wasm"))
   const wrapper = "sherpa-onnx-asr.js"
-  const source = await readFile(join(runtimeDir, wrapper), "utf8")
+  const wrapperCode = await readFile(join(runtimeDir, wrapper), "utf8")
   // Avoid constructing a second encoder session to detect the architecture.
-  if (!source.includes("modelType: ''")) throw Error("Unexpected ASR wrapper")
+  if (!wrapperCode.includes("modelType: ''"))
+    throw Error("Unexpected ASR wrapper")
   // Keep a short pause between phrases, but leave time for the end-of-slide
   // warning and audience acknowledgement after the encoder lookahead.
   const endpoint = "rule2MinTrailingSilence: 1.2"
-  if (!source.includes(endpoint)) throw Error("Unexpected ASR endpoint config")
-  const configured = source
+  if (!wrapperCode.includes(endpoint))
+    throw Error("Unexpected ASR endpoint config")
+  const configured = wrapperCode
     .replace(endpoint, "rule2MinTrailingSilence: 0.65")
     .replace("modelType: ''", "modelType: 'zipformer'")
     .replace("debug: 1", "debug: 0")
   const hash = createHash("sha256")
-  for (const buffer of buffers) hash.update(buffer)
-  const info = { size: end, id: hash.digest("hex").slice(0, 16) }
+  const data = await readFile(join(dest, base + ".data"))
+  const wasm = await readFile(join(dest, base + ".wasm"))
+  hash.update(data).update(wasm)
+  const info = {
+    version,
+    size: data.length,
+    wasmSize: wasm.length,
+    id: hash.digest("hex").slice(0, 16),
+  }
   await writeFile(
     join(dest, wrapper),
     "self.modelInfo = " + JSON.stringify(info) + ";\n" + configured,

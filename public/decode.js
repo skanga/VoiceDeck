@@ -7,7 +7,7 @@ const report = {}
 const progress = stage => postMessage({ stage, report })
 const prefix = "voicedeck-model:" + assets.href + ":"
 importScripts(asset("sherpa-onnx-asr.js"))
-const name = prefix + "v1.12.29-" + self.modelInfo.id
+const name = prefix + self.modelInfo.version + "-" + self.modelInfo.id
 async function load(cache, ext, size) {
   const url =
     asset("sherpa-onnx-wasm-main-asr." + ext) + "?model=" + self.modelInfo.id
@@ -168,7 +168,7 @@ function fail(error) {
 boot().catch(fail)
 
 async function compileRuntime(cache) {
-  const wasm = await load(cache, "wasm", 11548181)
+  const wasm = await load(cache, "wasm", self.modelInfo.wasmSize)
   progress("Compiling WASM…")
   const compile = performance.now()
   const compiled = await WebAssembly.compile(wasm)

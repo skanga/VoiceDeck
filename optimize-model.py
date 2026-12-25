@@ -1,4 +1,4 @@
-"""Convert the verified Zipformer networks with the same ORT version as WASM."""
+"""Convert the verified Zipformer networks with a pinned ORT serializer."""
 import sys
 from pathlib import Path
 
@@ -6,7 +6,7 @@ import onnxruntime as ort
 
 folder = Path(sys.argv[1])
 if ort.__version__ != "1.17.1":
-    raise RuntimeError("Install onnxruntime==1.17.1 to match the browser runtime")
+    raise RuntimeError("Install onnxruntime==1.17.1 for reproducible model conversion")
 
 for part in ("decoder", "encoder", "joiner"):
     options = ort.SessionOptions()

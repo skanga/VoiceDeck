@@ -6,6 +6,16 @@
 
 Use the [manual diagnostics](../tests/decks/README.md#manual-cross-browser-diagnostics) on main to test the live deployment separately from publication. Pin the expected Pages revision when checking a release. Record each browser and architecture, fixture mode and run link. A smoke pass covers manual navigation and audience privacy only. Keep speech timings separate from smoke and memory results.
 
+## Speech engine upgrades
+
+[Sherpa upgrade](../.github/workflows/sherpa.yml) checks upstream every Monday at 08:17 UTC. You can also run it manually from Actions on main. Use `node sherpa.mjs` to inspect the candidate locally without editing the pin. The checker compares numeric release tags, ignoring drafts, prereleases, nightly builds and model collections.
+
+The [pin](../sherpa.json) records the version, archive kind and SHA-256. When upstream omits the English SIMD runtime, the workflow hashes the tagged source archive and compiles it with the optimized English model. The installer verifies the archive again and derives both worker cache keys from the version and the actual model and WASM bytes.
+
+The workflow tests one candidate build before changing main. It runs the type, static, advancement, Firefox, persistence, offline and release checks, plus 100 repeated imports each in Chrome and Edge. The browser matrix runs manual navigation, restarted speech and continuous speech on Firefox, Windows Chrome and Edge, and Safari on Intel and Apple silicon. Seven generated slides use a checksum-verified Piper Lessac voice. The assertions require six synchronized transitions in order, no early advances and less than two seconds of delay. These public tests use no private decks or credentials. Keep the separate M9 recording checks for live diagnostics.
+
+Only the final job can write to main. It commits just the tested pin after every required job passes. A concurrent main update rejects the push. Inspect failed jobs before retrying. Publication remains a separate release action.
+
 ## Publish
 
 Use [Deploy VoiceDeck to Pages](https://github.com/skanga/VoiceDeck/actions/workflows/pages.yml) on main. Choose **Run workflow**, leave the rollback field empty and keep script-only mode off. An explicitly requested release can also use a main commit whose subject starts with `[release] `. Ordinary commits run checks without changing Pages.
