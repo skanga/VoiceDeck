@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 from pptx import Presentation
 
 
@@ -31,11 +31,14 @@ def verify(page, deck, expected):
     if page.locator(".deck-error").count():
         raise AssertionError(page.locator(".deck-error").inner_text())
     elapsed = round(1000 * (time.perf_counter() - start))
+    # Attaching the renderer inserts thumbnails and changes each button's
+    # height. Wait for that layout before targeting the first slide.
+    page.get_by_text("Loading slides…", exact=True).wait_for(state="hidden")
     slides = page.locator(".deck-list button")
     assert slides.count() == len(expected)
     for i, note in enumerate(expected):
         slides.nth(i).click()
-        assert page.locator(".deck-pages h3").inner_text() == f"Slide {i+1}"
+        expect(page.locator(".deck-pages h3")).to_have_text(f"Slide {i+1}")
         if page.locator(".deck-notes").text_content() != note:
             raise AssertionError(f"Notes mismatch at slide {i+1}")
     print(
