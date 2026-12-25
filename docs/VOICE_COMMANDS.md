@@ -1,0 +1,41 @@
+# Voice commands for VoiceDeck
+
+Presenters can give short instructions while reading notes, improvising or answering questions. The same controls work in Rehearse and Present. Recognition runs locally through the existing speech model. No command markers belong in the notes.
+
+## Presenter controls
+
+In Display, choose Natural (default), VoiceDeck prefix, or Off. Say one instruction as a separate phrase and pause briefly for recognition. In Natural mode, say “VoiceDeck, next slide” to override a phrase that appears in the notes. Use prefix mode when discussing the controls or taking questions in a noisy room. Anyone audible to the microphone can issue commands.
+
+| Say | Effect |
+| --- | --- |
+| Next slide | Move forward one included slide |
+| Previous slide | Move back one included slide |
+| First slide | Jump to the beginning |
+| Last slide | Jump to the end |
+| Go to slide five | Jump by original slide number |
+| Go back two slides | Move back by that many included slides |
+| Skip ahead three slides | Move forward by that many included slides |
+| Return to where we were | Restore the reading position saved before the last jump |
+| Hold this slide | Keep following notes while suspending automatic navigation on this slide |
+| Cancel advance | Cancel a pending cut and hold here |
+| Auto advance on | Release a hold and enable automatic cuts |
+| Auto advance off | Keep tracking with manual or spoken navigation |
+| Pause scrolling | Stop following notes but keep listening for commands |
+| Resume scrolling | Follow notes from the saved place |
+| Let’s take some questions | Bookmark the slide and reading state and enter Q&A |
+| Let’s resume the presentation | Return to the Q&A bookmark and restore the prior settings |
+
+“Next slide please”, “go back one slide” and “go to the last slide” are also natural ways to navigate. Missing, excluded and out-of-range targets leave the slide unchanged. Navigation never wraps.
+
+## Interaction plan
+
+1. Classify complete phrases before updating either reading matcher. Hold possible command fragments until recognition settles. Release ordinary speech and respect scripted mentions on the current and following slides. Avoid single words like “next”, “back”, “stop” and “pause”.
+2. Route commands through the existing navigation and audience path. Retire stale recognition after a jump. Combine a spoken next with an automatic transition at the end of a note. Cancel by button or Escape when timing is tight. A spoken cancellation can only prevent a cut if recognition starts before the countdown expires.
+3. Keep feedback private. While paused, in Q&A or listening on a slide without notes, indicate that only commands are active. Space or the microphone Pause button stops listening altogether. A blank audience window stays blank.
+4. Keep the Q&A bookmark independent of navigation history. During questions, ignore conversation for reading progress and suspend automatic cuts. Allow browsing. Repeated entry must preserve the original bookmark. Offer a manual way to return. Bookmarks last for this presentation session.
+
+## Release checks
+
+Exercise all 16 actions with controlled recognition in Firefox, Chrome, Edge and Safari. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
+
+Future options include blanking and restoring the audience view, timer controls, text sizing, custom aliases and standalone script controls. Keep ending a presentation and stopping the microphone under direct user control.
