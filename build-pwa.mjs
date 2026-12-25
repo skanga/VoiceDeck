@@ -1,3 +1,4 @@
+import { pin } from "./sherpa.mjs"
 import "./build-notices.mjs"
 import { cpSync, readFileSync, writeFileSync, readdirSync } from "node:fs"
 import { createHash } from "node:crypto"
@@ -37,6 +38,8 @@ const model = JSON.parse(
     .split(";")[0]
     .split(" = ")[1],
 )
+if (model.version !== pin.version || !model.wasmSize)
+  throw Error("Speech assets are stale. Run npm run setup:offline before building.")
 const files = readdirSync("build", { recursive: true })
   .filter(
     path =>

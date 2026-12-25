@@ -9,7 +9,7 @@ permissions:
   contents: read
 concurrency:
   group: sherpa-upgrade-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 jobs:
   discover:
     runs-on: ubuntu-24.04

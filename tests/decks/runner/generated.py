@@ -25,7 +25,7 @@ def generate(folder):
         "The sun is rising over the mountains.",
         "A small boat is crossing the river.",
         "The children are playing in the garden.",
-        "We can hear the birds singing.",
+        "The birds are singing.",
         "The train is leaving the station.",
         "A little dog is running on the beach.",
         "Thank you for joining us today.",

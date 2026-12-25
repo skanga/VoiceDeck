@@ -196,6 +196,9 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS):
                     "n=>track.readyState==='ended' && starts===n && resets===n", i + 1
                 )
                 if i < 6:
+                    presenter = t.evaluate("moves")[-1]
+                    assert presenter[0] == i + 2
+                    assert end <= presenter[1] <= cuts[-1]["at"] < end + 2000
                     lags.append(cuts[-1]["at"] - end)
                     print(
                         brand,

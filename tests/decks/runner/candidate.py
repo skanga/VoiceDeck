@@ -16,12 +16,19 @@ deck = (folder / "test.pptx").read_bytes()
 clips = [(folder / f"{n}.wav").read_bytes() for n in range(7)]
 continuous = (folder / "continuous.wav").read_bytes()
 ends = json.loads((folder / "ends.json").read_text())
-assert len(ends) == 6
+assert len(ends) == 6 and __debug__
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="site")) as server:
     Thread(target=server.serve_forever, daemon=True).start()
     verify.site = f"http://127.0.0.1:{server.server_port}/VoiceDeck/"
     _, bundle = verify.deployed(revision)
+    failures = []
     with sync_playwright() as pw:
         for audio in ([], clips, [continuous]):
-            verify.run(pw, browser, revision, bundle, deck, audio, ends=ends)
+            try:
+                verify.run(pw, browser, revision, bundle, deck, audio, ends=ends)
+            except Exception as error:
+                failures.append(error)
+                print("Failed with", len(audio), "audio files", flush=True)
     server.shutdown()
+    if failures:
+        raise ExceptionGroup("Candidate browser checks failed", failures)
