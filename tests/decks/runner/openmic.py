@@ -11,7 +11,7 @@ def read(file):
         return f.readframes(f.getnframes())
 try:
     t.setup(site,rev,bundle,Path("speech/test.pptx").read_bytes())
-    for i,delay in enumerate([3,0.4,1.8]):
+    for i,delay in enumerate([3,0,0.05,0.4]):
         out=io.BytesIO()
         with wave.open(out,"wb") as w:
             w.setparams((1,2,16000,0,"NONE",""))
