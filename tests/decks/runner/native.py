@@ -76,11 +76,20 @@ class Native:
         self.wait(
             lambda _: self.js("return !!document.querySelector('input[type=file]')")
         )
+        # SafariDriver sometimes truncates a single large JSON argument.
+        # Check each chunk before handing the original bytes to the importer.
+        encoded = base64.b64encode(deck).decode()
+        self.js("window.deckParts=[]")
+        for start in range(0, len(encoded), 16384):
+            chunk = encoded[start:start + 16384]
+            size = self.js("deckParts.push(arguments[0]);return arguments[0].length", chunk)
+            assert size == len(chunk)
         self.js(
             """const input=document.querySelector('input[type=file]'),dt=new DataTransfer();
-  dt.items.add(new File([Uint8Array.from(atob(arguments[0]),c=>c.charCodeAt(0))],'presentation.pptx',{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));
-  input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))""",
-            base64.b64encode(deck).decode(),
+  const bytes=Uint8Array.from(atob(deckParts.join("")),c=>c.charCodeAt(0));
+  delete window.deckParts;
+  dt.items.add(new File([bytes],'presentation.pptx',{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}));
+  input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))"""
         )
         self.wait(
             lambda _: self.js(

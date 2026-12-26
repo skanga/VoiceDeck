@@ -9,7 +9,18 @@
   let t = 0,
     generation = 0
   const observed = new WeakSet()
+  let preparing
   Worker.prototype.postMessage = function (data, transfer) {
+    if (data.prepareCue) {
+      preparing = data.session
+      const complete = ({ data: reply }) => {
+        if (reply.prepared && reply.session === data.session) {
+          if (preparing === data.session) preparing = undefined
+          this.removeEventListener("message", complete, true)
+        }
+      }
+      this.addEventListener("message", complete, true)
+    }
     if (!data.samples) {
       if (data.stop) {
         window.resets++
@@ -58,6 +69,7 @@
   // Keep the WebKit media wrapper alive during long playback tests.
   window.heldDevices = navigator.mediaDevices
   Object.getPrototypeOf(window.heldDevices).getUserMedia = async () => {
+    if (preparing !== undefined) throw Error("Capture requested before warmup")
     window.starts++
     const buffer = await new OfflineAudioContext(
       1,

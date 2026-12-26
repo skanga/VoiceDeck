@@ -134,7 +134,10 @@ async function boot() {
         }
         if (data.slideCommands && !spotter)
           spotter = createSlideSpotter(self.Module)
-        if (data.prepareCue) return
+        if (data.prepareCue) {
+          postMessage({ prepared: true, session: data.session })
+          return
+        }
         if (data.slideCommands) keywords.accept(data.rate, data.samples)
         // Measure contiguous quiet audio on the same timeline as recognition.
         // A stalled microphone cannot create a pause by elapsed time alone.
