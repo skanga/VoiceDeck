@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=9")
+  const worker = new Worker("./decode.js?v=10")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -99,6 +99,7 @@ export class OfflineRecognizer {
   }
 
   private resolve?: (worker: Worker) => void
+  private prepared?: () => void
 
   modelReady(worker: Worker) {
     this.resolve?.(worker)
@@ -108,12 +109,14 @@ export class OfflineRecognizer {
   }
   result(data: {
     session: number
+    prepared?: boolean
     final: boolean
     text: string
     quiet?: boolean
     cue?: string
   }) {
     if (data.session !== this.session) return
+    if (data.prepared) return this.prepared?.()
     if (data.quiet !== undefined) {
       if (data.quiet) this.onquiet?.()
       else this.onvoice?.()
@@ -153,12 +156,31 @@ export class OfflineRecognizer {
       ])
       if (this.context !== context) return
       this.worker = worker
-      if (this.shortCue)
-        worker.postMessage({
-          prepareCue: true,
-          shortCue: true,
-          slideCommands: this.slideCommands,
+      // On a cold start, compiling the first encoder pass can outlast a
+      // complete cue. Keep "Starting…" visible until the stream can listen.
+      while (this.shortCue) {
+        const session = this.session
+        await new Promise<void>((resolve, reject) => {
+          this.prepared = resolve
+          this.timeout = window.setTimeout(
+            () =>
+              reject(
+                Error("Speech preparation timed out. Retry the microphone."),
+              ),
+            30000,
+          )
+          worker.postMessage({
+            prepareCue: true,
+            session,
+            shortCue: true,
+            slideCommands: this.slideCommands,
+          })
         })
+        clearTimeout(this.timeout)
+        this.prepared = undefined
+        if (this.context !== context || this.worker !== worker) return
+        if (session === this.session) break
+      }
       const mic = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1 },
       })
@@ -207,6 +229,7 @@ export class OfflineRecognizer {
   // Drop partial PCM in the worklet and reject already queued frames/results.
   resetStream() {
     this.session = ++nextSession
+    this.prepared?.()
     this.capture?.port.postMessage(this.session)
     this.worker?.postMessage({ stop: true })
   }
@@ -216,6 +239,8 @@ export class OfflineRecognizer {
     clearTimeout(this.timeout)
     if (active === this) active = undefined
     this.resolve = undefined
+    this.prepared?.()
+    this.prepared = undefined
     this.worker?.postMessage({ stop: true })
     this.worker = undefined
     this.mic?.getTracks().forEach(track => track.stop())

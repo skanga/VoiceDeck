@@ -9,7 +9,18 @@
   let t = 0,
     generation = 0
   const observed = new WeakSet()
+  let preparing
   Worker.prototype.postMessage = function (data, transfer) {
+    if (data.prepareCue) {
+      preparing = data.session
+      const complete = ({ data: reply }) => {
+        if (reply.prepared && reply.session === data.session) {
+          if (preparing === data.session) preparing = undefined
+          this.removeEventListener("message", complete, true)
+        }
+      }
+      this.addEventListener("message", complete, true)
+    }
     if (!data.samples) {
       if (data.stop) {
         window.resets++
@@ -18,6 +29,9 @@
       }
       return orig.call(this, data, transfer)
     }
+    // The app's onmessage handler can resume getUserMedia in a microtask
+    // before our listener sees the same event. Test the first real buffer.
+    if (preparing !== undefined) throw Error("Speech captured before warmup")
     if (!t) t = window.begin = performance.now()
     if (!observed.has(this)) {
       observed.add(this)
