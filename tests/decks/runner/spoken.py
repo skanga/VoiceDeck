@@ -46,6 +46,9 @@ CONTRASTS = (
     ("ryan", "First light"),
     ("amy", "Last night"),
     ("ryan", "Next night"),
+    ("voice", "First light"),
+    ("ryan", "Grievously"),
+    ("ryan", "Grievous light"),
 )
 
 
@@ -118,9 +121,9 @@ def check(t, wait, verify, click, prepare, audio):
 
 def enter_phrase(t, text):
     if hasattr(t, "driver"):
-        t.driver.find_element("css selector", ".slide-alternatives input").send_keys(text)
+        t.driver.find_element("css selector", ".slide-alternatives input[type=text]").send_keys(text)
     else:
-        t.locator(".slide-alternatives input").fill(text)
+        t.locator(".slide-alternatives input[type=text]").fill(text)
 
 
 def contrasts(t, wait, verify, click, prepare):
@@ -164,13 +167,21 @@ def contrasts(t, wait, verify, click, prepare):
     print("PASS voice and near-miss checks, audio confirmations", rescued, flush=True)
 
     # Replay the very same noncommands, this time with explicit opt-in.
-    personal = (("northern_english_male", "Next line"), ("ryan", "Next night"))
+    personal = (
+        ("Next", ("northern_english_male", "Next line"), 4),
+        ("Next", ("ryan", "Next night"), 5),
+        ("First", ("voice", "First light"), 1),
+        ("Last", ("amy", "Last night"), 7),
+        ("Previous", ("ryan", "Grievously"), 6),
+        ("Previous", ("ryan", "Grievous light"), 5),
+    )
     click("Display")
-    for _, phrase in personal:
+    for direction, (_, phrase), _ in personal:
+        click(direction)
         enter_phrase(t, phrase)
         click("Add phrase")
     click("Done")
-    for target, case in enumerate(personal, 4):
+    for _, case, target in personal:
         clip = Path(f"speech/contrast-{CONTRASTS.index(case)}.wav").read_bytes()
         prepare(clip)
         t.evaluate("()=>{window.moves=[];window.highlighted=false}")
@@ -182,10 +193,10 @@ def contrasts(t, wait, verify, click, prepare):
         verify(target - 1)
         click("Pause")
     click("Display")
-    for _, phrase in personal:
+    for _, (_, phrase), _ in personal:
         click(f"Remove “{phrase.lower()}”")
     click("Done")
-    print("PASS next line and next night advanced once each only after opt-in", flush=True)
+    print("PASS six spoken personal phrases across all four directions only after opt-in", flush=True)
 
 
 def connected(t, wait, verify, click, prepare, next_slide):

@@ -47,7 +47,7 @@ Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place,
 
 To see what VoiceDeck heard while you present, select **Display → Show live feedback → Done**. Only the presenter sees the recognition result and slide number. **Test voice commands** lets you practice without moving slides. When the local keyword model confirms a direction, **Audio match** shows the command alongside the original words. Select **End voice test** to resume presenting.
 
-If “next slide” comes through as “next line” or “next night”, choose **Display → Natural → Next slide alternatives**. Type one phrase, select **Add phrase**, and repeat for the other. Select **Done**. Each exact phrase can now move one slide, even when you say it literally. Use **Remove** beside a phrase to forget it. The list clears when you end the presentation.
+If VoiceDeck consistently hears different words, open **Display** in **Natural** mode. Under **Slide command alternatives**, choose **Next**, **Previous**, **First** or **Last**. Type the words you see in **Heard**, select **Add phrase**, then **Done**. For example, you can assign “first light” to First slide. Saying those words literally on their own can also trigger the command. See [personal alternatives](docs/VOICE_COMMANDS.md#personal-slide-command-alternatives).
 
 ### Show only the slides
 
@@ -63,6 +63,7 @@ If the audience window disconnects, select **Retry audience**, check which windo
 While online, wait for **Ready**. Select the toolbar status to check that the speech files have been cached. The initial speech download is about 53 MiB.
 
 - **Text scripts** — VoiceDeck remembers one script and your place by default. In **Display settings**, turn off **Remember script** to remove the saved copy while keeping the text on screen. **Clear saved script** removes both.
+- **Personal slide commands** — By default, added phrases clear when you leave Present or Rehearse. Select **Remember on this device** to keep your chosen phrases and directions for other decks in this browser. Uncheck it to delete the saved list.
 - **Slide decks** — A new deck lasts only for the session unless you choose **Save on this device**. This keeps one deck, your note edits and your place in this browser profile. **Clear saved deck** removes it separately from your script.
 - **Offline presentations** — After saving the deck, select **Prepare offline** and wait for **Presentation ready offline**. Before leaving Wi-Fi, disconnect and reopen VoiceDeck in the same browser profile. Choose **Open slide deck → Resume** and check your slides.
 

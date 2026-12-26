@@ -37,19 +37,31 @@ For a short instruction starting with “next”, “previous”, “first” or
 
 - If recognition stays in progress, pause and check for background speech.
 - If the words appear in the notes, try “advance one slide” or prefix the instruction with “VoiceDeck”.
-- In Natural mode, **Use … for Next slide** adds the phrase you just tested to your list of alternatives.
+- In Natural mode, choose a direction for an unrecognized phrase and select **Use …** to add it. The private test keeps the slides still.
 
 Select **End voice test** and **Done** before trying the command for real. The readout clears when you leave the test.
 
-## Personal alternatives for Next slide
+## Personal slide command alternatives
 
-1. Choose **Display** and set **Voice commands** to **Natural**. If the private test is running, select **End voice test**.
-2. Under **Next slide alternatives**, enter the words VoiceDeck heard, such as `next line`. Select **Add phrase**.
-3. Repeat for `next night` or another phrase, then select **Done**. You can keep saying “next slide”.
+1. Choose **Display** and set **Voice commands** to **Natural**. Select **End voice test** if the private test is running.
+2. Under **Slide command alternatives**, select **Next**, **Previous**, **First** or **Last**.
+3. Enter the words shown after **Heard** and select **Add phrase**. Repeat for any other readings of that command. Choose a different direction before adding phrases for it.
+4. Select **Done**. Keep saying the original command.
 
-Add only phrases you are comfortable using as commands. Saying an alternative literally on its own also advances one slide. A longer sentence containing it does not count. When following notes, VoiceDeck protects both the alternative and “next slide” if either appears in the current or following notes. Prefix mode and Off ignore the list.
+These example phrases only become commands if you add them.
 
-Each alternative needs two to five words. Built-in commands cannot be reassigned. Use **Remove** on any entry to forget just that phrase. The list stays in memory only for this presentation or rehearsal and is never sent to the audience.
+| Direction | Example words VoiceDeck might hear |
+| --- | --- |
+| Next | “next line”, “next night” |
+| Previous | “previous low”, “grievous light”, “pestleigh”, “grievously” |
+| First | “first light” |
+| Last | “last night” |
+
+Choose phrases carefully. Saying a registered phrase literally on its own can move the slides. A mention within a longer sentence does not count. While following notes, VoiceDeck protects both the registered words and the matching command in the current and following notes. **VoiceDeck prefix** and **Off** ignore personal phrases.
+
+Use two to five words or one distinctive word of at least six letters. Single words from existing commands, numbers, negatives and built-in instructions are reserved. Each phrase can have only one direction. To change a direction, remove that phrase and add it again.
+
+By default, the list clears when you leave Present or Rehearse. **Remember on this device** saves only the phrases you added and their directions in this browser profile for use across decks. Other people using that profile can see and use them. Uncheck it to delete the saved list while keeping the current session active. Remove an individual phrase at any time. No audio or recognition history is saved.
 
 ## Interaction plan
 
@@ -60,6 +72,6 @@ Each alternative needs two to five words. Built-in commands cannot be reassigned
 
 ## Release checks
 
-Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite checks each command separately, then keeps one 48 kHz microphone open for “advance one slide”, “next slide” twice, “first slide” and “last slide”. The expected slide numbers are 2, 3, 4, 1 and 7. It also checks “next slide” with three additional voices and requires zero advances on 15 similar phrases and mentions, including “first light” and “last night”. It then replays the same recordings of “next line” and “next night” with both alternatives explicitly enabled and checks that each moves one slide. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
+Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite checks each command separately, then keeps one 48 kHz microphone open for “advance one slide”, “next slide” twice, “first slide” and “last slide”. The expected slide numbers are 2, 3, 4, 1 and 7. It also checks “next slide” with three additional voices and requires zero advances on 18 similar phrases and mentions, including “first light” and “last night”. It then replays six of the same recordings with explicit assignments across all four directions and checks that each moves to the expected slide exactly once. Separate tests replay single-word recognition results, check the optional saved list, and prevent conflicting assignments. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
 
-Future options include blanking and restoring the audience view, timer controls, text sizing, custom aliases and standalone script controls. Keep ending a presentation and stopping the microphone under direct user control.
+Future options include blanking and restoring the audience view, timer controls, text sizing and standalone script controls. Keep ending a presentation and stopping the microphone under direct user control.
