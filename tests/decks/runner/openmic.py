@@ -1,4 +1,4 @@
-import time, base64
+import time, base64, wave, io
 from pathlib import Path
 from native import Native
 from verify import deployed,site
@@ -6,20 +6,29 @@ from verify import deployed,site
 rev,bundle=deployed("")
 print(rev,bundle)
 t=Native("firefox")
+def read(file):
+    with wave.open(file) as f:
+        return f.readframes(f.getnframes())
 try:
     t.setup(site,rev,bundle,Path("speech/test.pptx").read_bytes())
-    t.launch(False)
-    t.wait(lambda _:t.js("return !!window.out"))
-    time.sleep(3)
-    print(t.js("return [ctx.sampleRate,ctx.state,document.querySelector('.bottom strong').textContent]"))
-    for n in [0,1,2,14,15]:
-        data=base64.b64encode(Path(f"speech/spoken-{n}.wav").read_bytes()).decode()
-        t.js("window.done=false;speak(arguments[0]).then(()=>window.done=true)",data)
-        t.wait(lambda _:t.js("return window.done"))
-        time.sleep(2.4)
+    for i,delay in enumerate([3,0.4,1.8]):
+        out=io.BytesIO()
+        with wave.open(out,"wb") as w:
+            w.setparams((1,2,16000,0,"NONE",""))
+            lead=read("speech/0.wav")[:32000] if i else b""
+            w.writeframes(lead+bytes(int(32000*delay))+read("speech/spoken-0.wav"))
+        t.js("window.publicCommands=true;window.wav=arguments[0];window.seconds=10;window.results=[];window.begin=0","data:audio/wav;base64,"+base64.b64encode(out.getvalue()).decode())
+        if i==0:
+            t.launch(False)
+        else:
+            t.click("Restart")
+            t.click("Resume")
+        t.wait(lambda _:t.js("return window.begin>0"))
+        time.sleep(6.7)
         t.live()
-        print("SPOKEN",n,t.js("return [log.splice(0),document.querySelector('.bottom strong').textContent,document.querySelector('.command-status')?.textContent]"))
+        print("SPOKEN",delay,t.js("return [results.map(x=>[x.text,x.final]),document.querySelector('.bottom strong').textContent,document.querySelector('.command-status')?.textContent]"))
         t.check()
+        t.click("Pause")
     t.click("End presentation")
 finally:
     t.close()
