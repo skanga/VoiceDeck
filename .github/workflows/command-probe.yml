@@ -25,10 +25,10 @@ jobs:
             curl -fsSL --retry 3 "https://skanga.github.io/VoiceDeck/sherpa/$f" -o "public/sherpa/$f"
           done
           sha256sum -c <<'HASHES'
-          167b7ab9d5fe97ed9cf1397c27001a0bde3fd28515ca31c6d4a5b96ec92f6b2e  public/sherpa/sherpa-onnx-asr.js
+          a32a22058247221a3e192103b2a872d003340752da35a20f767ce0cfd010007c  public/sherpa/sherpa-onnx-asr.js
           5874913f61e103fdf3b60b6437663037ee6e439f0f55d885a1386909c6df7693  public/sherpa/sherpa-onnx-wasm-main-asr.data
           0f8d538a136ee8afca3862a89834ca87c8733a45439fc2826dbef4e2fa072d7a  public/sherpa/sherpa-onnx-wasm-main-asr.js
-          c86b7b7c2cc6b2396f5fb5480560b499ed7ed5f8f0db36f7715676c8c03af1cf  public/sherpa/sherpa-onnx-wasm-main-asr.wasm
+          f474c3ca4eeb00ab541e8251611948e19cdfc18205d7b9b40f79ace1ba60651e  public/sherpa/sherpa-onnx-wasm-main-asr.wasm
           HASHES
       - run: npm ci --legacy-peer-deps
       - run: python -m pip install numpy==1.26.4 onnxruntime==1.17.1 -r tests/decks/runner/requirements.txt
