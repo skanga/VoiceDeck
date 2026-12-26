@@ -67,22 +67,24 @@ Anyone using the same browser profile can read saved copies. Clear them on share
 <!-- live-speech:start -->
 ## Live browser tests
 
-**All 72 automatic advances passed** on 2026-12-25. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
+**All 72 automatic advances passed** on 2026-12-26. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
+
+All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 6 targets using synthesized English speech through the live microphone input and sherpa-onnx.
 
 Each value is the **slowest audience update in milliseconds** across six advances. Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.
 
 | Browser | Paused speech | Continuous speech |
 | --- | ---: | ---: |
-| Firefox · Linux | 1,295.5 | 1,322.9 |
-| Chrome · Windows | 1,239.1 | 1,298.8 |
-| Edge · Windows | 1,245.0 | 1,295.7 |
-| Safari · Intel Mac, macOS 15 | 1,258.5 | 1,324.9 |
-| Safari · Apple silicon, macOS 15 | 1,255.3 | 1,323.9 |
-| Safari · Apple silicon, macOS 26 | 1,239.5 | 1,290.9 |
+| Firefox · Linux | 1,271.5 | 1,440.9 |
+| Chrome · Windows | 1,240.0 | 1,417.8 |
+| Edge · Windows | 1,231.3 | 1,414.1 |
+| Safari · Intel Mac, macOS 15 | 1,253.5 | 1,430.9 |
+| Safari · Apple silicon, macOS 15 | 1,268.5 | 1,484.9 |
+| Safari · Apple silicon, macOS 26 | 1,253.5 | 1,430.9 |
 
 The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
 
-[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51858560400) · [Release `00047d0f`](https://github.com/skanga/VoiceDeck/commit/00047d0f61cb0a99342fae355d130a110dd578a2) · sherpa-onnx v2.0.4
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51888772230) · [Release `cbc28982`](https://github.com/skanga/VoiceDeck/commit/cbc28982ac0892b9ee55017e4734d655f6defae4) · sherpa-onnx v2.0.4
 <!-- live-speech:end -->
 
 ## More information
