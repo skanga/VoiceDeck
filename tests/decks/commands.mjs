@@ -2,7 +2,8 @@ import assert from "node:assert/strict"
 import {
   classify,
   commandCheck,
-  nextAlias,
+  alternativePhrase,
+  parseAlternatives,
 } from "../../src/lib/decks/commands.ts"
 
 const commands = [
@@ -128,7 +129,7 @@ assert.equal(
   classify("the sun is rising next slide", true, "Natural", []),
   undefined,
 )
-assert.equal(nextAlias("NEXT LIGHT"), "next light")
+assert.equal(alternativePhrase("NEXT LIGHT"), "next light")
 for (const phrase of [
   "next",
   "previous slide",
@@ -136,17 +137,27 @@ for (const phrase of [
   "stop now",
   "voice deck next slide",
 ])
-  assert.equal(nextAlias(phrase), "")
+  assert.equal(alternativePhrase(phrase), "")
 assert.equal(
-  classify("next light", true, "Natural", script, ["next light"])?.action,
+  classify("next light", true, "Natural", script, [
+    { phrase: "next light", action: "next" },
+  ])?.action,
   "next",
 )
 assert.equal(
-  classify("next light", true, "Natural", ["the next light"], ["next light"]),
+  classify(
+    "next light",
+    true,
+    "Natural",
+    ["the next light"],
+    [{ phrase: "next light", action: "next" }],
+  ),
   undefined,
 )
 assert.equal(
-  classify("next light", true, "Off", script, ["next light"]),
+  classify("next light", true, "Off", script, [
+    { phrase: "next light", action: "next" },
+  ]),
   undefined,
 )
 assert.match(commandCheck("next slide", "Natural", ["next slide"], []), /notes/)
@@ -216,7 +227,10 @@ assert.match(
 )
 console.log("Keyword confirmation, note protection and near misses passed")
 
-const alternatives = ["next line", "next night"]
+const alternatives = ["next line", "next night"].map(phrase => ({
+  phrase,
+  action: "next",
+}))
 for (const input of ["NEXT LINE", "Next night."]) {
   assert.equal(classify(input, true, "Natural", script), undefined)
   assert.equal(
@@ -252,13 +266,95 @@ for (const text of [
 ])
   assert.equal(classify(text, true, "Natural", script, alternatives), undefined)
 assert.equal(
-  classify("next line", true, "Natural", script, ["next night"]),
+  classify("next line", true, "Natural", script, [
+    { phrase: "next night", action: "next" },
+  ]),
   undefined,
 )
 assert.equal(
-  classify("next night", true, "Natural", script, ["next night"])?.action,
+  classify("next night", true, "Natural", script, [
+    { phrase: "next night", action: "next" },
+  ])?.action,
   "next",
 )
 console.log(
   "Multiple explicit Next slide alternatives and note protections passed",
 )
+
+const personal = [
+  { phrase: "next night", action: "next" },
+  { phrase: "first light", action: "first" },
+  { phrase: "last night", action: "last" },
+  ...["grievous light", "pestleigh", "previous low", "grievously"].map(
+    phrase => ({ phrase, action: "previous" }),
+  ),
+]
+for (const { phrase, action } of personal) {
+  const raw = phrase.toUpperCase()
+  assert.equal(classify(raw, true, "Natural", []), undefined)
+  assert.equal(alternativePhrase(raw), phrase)
+  assert.equal(classify(raw, false, "Natural", [], personal), "pending")
+  assert.equal(
+    classify(raw.slice(0, 4), false, "Natural", [], personal),
+    "pending",
+  )
+  assert.equal(classify(raw, true, "Natural", [], personal)?.action, action)
+  assert.equal(
+    classify("we said " + raw, true, "Natural", [], personal),
+    undefined,
+  )
+  assert.equal(
+    classify(raw + " was interesting", true, "Natural", [], personal),
+    undefined,
+  )
+  for (const mode of ["Off", "VoiceDeck prefix"])
+    assert.equal(classify(raw, true, mode, [], personal), undefined)
+  for (const text of [phrase, action + " slide"])
+    for (const notes of [[text], ["", text]])
+      assert.match(commandCheck(raw, "Natural", notes, personal), /notes/)
+  assert.match(
+    commandCheck(raw, "Natural", [], personal),
+    new RegExp("Recognized " + action + " slide", "i"),
+  )
+}
+for (const word of [
+  "next",
+  "back",
+  "previous",
+  "advance",
+  "questions",
+  "cancel",
+  "slide",
+  "pause",
+  "stop",
+  "please",
+  "never",
+  "seven",
+  "grievously not",
+  "last slide",
+])
+  assert.equal(alternativePhrase(word), "")
+assert.equal(
+  classify("first light", true, "Natural", [], personal, "FIRST SLIDE")?.action,
+  "first",
+)
+console.log(
+  "All four personal directions, including single-word results and script guards, passed",
+)
+const saved = JSON.stringify(personal)
+assert.deepEqual(parseAlternatives(saved), personal)
+for (const bad of [
+  null,
+  "",
+  "{",
+  "[]x",
+  "null",
+  "{}",
+  "[null]",
+  JSON.stringify([...personal, personal[0]]),
+  JSON.stringify([{ action: "questions", phrase: "test mode" }]),
+  JSON.stringify([{ action: "next", phrase: "last slide" }]),
+  JSON.stringify([{ action: "previous", phrase: "stop" }]),
+])
+  assert.equal(parseAlternatives(bad), null)
+console.log("Saved phrases validate before activation")

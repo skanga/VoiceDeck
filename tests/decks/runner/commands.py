@@ -231,6 +231,40 @@ def check(t, wait, verify, notes, click):
     click("Display")
     click("Remove “next night”")
     click("Done")
+    click("Restart")
+    verify(0)
+    click("Display")
+    click("Test voice commands")
+    say("PESTLEIGH")
+    wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "PESTLEIGH")
+    click("Previous")
+    click("Use “pestleigh” for Previous slide")
+    wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Recognized Previous slide")
+    verify(0)
+    click("End voice test")
+    for direction, text in (("Next", "next night"), ("First", "first light"), ("Last", "last night"),
+                            ("Previous", "grievous light"), ("Previous", "previous low"), ("Previous", "grievously")):
+        click(direction)
+        enter_phrase(t, text)
+        click("Add phrase")
+    key = "voicedeck:slide-alternatives"
+    assert t.evaluate("key=>localStorage.getItem(key)", key) is None
+    click("Next")
+    enter_phrase(t, "FIRST LIGHT")
+    assert t.evaluate("document.querySelector('.voice-check form button').disabled")
+    t.evaluate("()=>document.querySelector('.slide-alternatives input[type=checkbox]').click()")
+    wait("key=>JSON.parse(localStorage.getItem(key))?.length===7", key)
+    t.evaluate("()=>document.querySelector('.slide-alternatives input[type=checkbox]').click()")
+    wait("key=>localStorage.getItem(key)===null", key)
+    click("Done")
+    t.evaluate("()=>{window.moves=[]}")
+    for phrase, target in (("NEXT NIGHT", 2), ("FIRST LIGHT", 1), ("LAST NIGHT", 7),
+                           ("GRIEVOUS LIGHT", 6), ("PESTLEIGH", 5), ("PREVIOUS LOW", 4), ("GRIEVOUSLY", 3)):
+        say(phrase, False)
+        go(phrase, target)
+        assert state() == [target, "", 0]
+    assert t.evaluate("moves.map(m=>m[0])") == [2, 1, 7, 6, 5, 4, 3]
+    print("PASS all six reported results and a Last slide alternative, unique bindings and device opt-in", flush=True)
     print("PASS two personal phrases, exact matching, individual removal and script guard", flush=True)
     print("PASS reported recognizer outputs in Present after the private test", flush=True)
     print("PASS private command test, alias, forget and audience isolation", flush=True)

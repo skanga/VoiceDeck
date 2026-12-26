@@ -2,7 +2,12 @@ import {
   destination,
   classify,
   commandCheck,
-  nextAlias,
+  alternativePhrase,
+  directions,
+  parseAlternatives,
+  slideLabel,
+  type Alternative,
+  type Direction,
   type Command,
   type Mode,
 } from "../../lib/decks/commands"
@@ -69,59 +74,116 @@ const ranges = {
   Shadow: [0, 16],
 }
 
-function NextSlideAlternatives({
+const alternativesKey = "voicedeck:slide-alternatives"
+
+function storedAlternatives() {
+  try {
+    return parseAlternatives(localStorage.getItem(alternativesKey))
+  } catch {
+    return null
+  }
+}
+
+function SlideAlternatives({
   phrases,
+  suggestion,
+  remember,
   change,
 }: {
-  phrases: string[]
-  change: (phrases: string[]) => void
+  phrases: Alternative[]
+  suggestion: string
+  remember: boolean
+  change: (phrases: Alternative[], remember?: boolean) => void
 }) {
   const [input, setInput] = useState("")
-  const phrase = nextAlias(input)
-  const added = phrases.includes(phrase)
+  const [action, setAction] = useState<Direction>("next")
+  const phrase = suggestion || alternativePhrase(input)
+  const added = phrases.find(p => p.phrase === phrase)
+  function add() {
+    if (!phrase || added) return
+    change([...phrases, { action, phrase }])
+    setInput("")
+  }
   return (
     <div className="slide-alternatives">
-      <strong>Next slide alternatives</strong>
-      <small>
-        Each exact phrase advances one slide, even when said literally. This
-        presentation only.
-      </small>
-      <form
-        onSubmit={event => {
-          event.preventDefault()
-          if (!phrase || added) return
-          change([...phrases, phrase])
-          setInput("")
-        }}
-      >
-        <input
-          type="text"
-          aria-label="Alternative for Next slide"
-          placeholder="e.g. next line"
-          autoComplete="off"
-          maxLength={48}
-          value={input}
-          onChange={event => setInput(event.target.value)}
-        />
-        <button type="submit" disabled={!phrase || added}>
-          Add phrase
+      <strong>Slide command alternatives</strong>
+      <div role="group" aria-label="Slide command">
+        {directions.map(direction => (
+          <button
+            key={direction}
+            type="button"
+            aria-pressed={action === direction}
+            onClick={() => setAction(direction)}
+          >
+            {slideLabel(direction).split(" ")[0]}
+          </button>
+        ))}
+      </div>
+      {suggestion ? (
+        <button onClick={add}>
+          Use “{suggestion}” for {slideLabel(action)}
         </button>
-      </form>
-      {input.trim() && (!phrase || added) && (
-        <small role="status">
-          {added
-            ? "Already added."
-            : "Use 2–5 words without a command or a negative."}
-        </small>
+      ) : (
+        <>
+          <small>
+            Enter what you heard. Saying that phrase on its own will also move
+            the slides.
+          </small>
+          <form
+            onSubmit={event => {
+              event.preventDefault()
+              add()
+            }}
+          >
+            <input
+              type="text"
+              aria-label={"Alternative for " + slideLabel(action)}
+              placeholder="Words VoiceDeck heard"
+              autoComplete="off"
+              maxLength={48}
+              value={input}
+              onChange={event => setInput(event.target.value)}
+            />
+            <button type="submit" disabled={!phrase || !!added}>
+              Add phrase
+            </button>
+          </form>
+          {input.trim() && (!phrase || added) && (
+            <small role="status">
+              {added
+                ? "Already assigned to " + slideLabel(added.action) + "."
+                : "Try 2–5 words or a distinctive word of at least 6 letters. Commands and negatives are reserved."}
+            </small>
+          )}
+          {phrases.length > 0 && (
+            <ul>
+              {phrases.map(p => (
+                <li key={p.phrase}>
+                  <span>{slideLabel(p.action)}</span>
+                  <button
+                    onClick={() => change(phrases.filter(other => other !== p))}
+                  >
+                    Remove “{p.phrase}”
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={event => change(phrases, event.target.checked)}
+            />
+            Remember on this device
+          </label>
+          <small>
+            {remember
+              ? "Saved in this browser for other decks too. Uncheck to delete the saved list."
+              : "This presentation only."}
+          </small>
+        </>
       )}
-      {phrases.map(p => (
-        <button
-          key={p}
-          onClick={() => change(phrases.filter(other => other !== p))}
-        >
-          Remove “{p}”
-        </button>
-      ))}
     </div>
   )
 }
@@ -241,12 +303,27 @@ export function Rehearsal({
     final: boolean
     cue?: string
   } | null>(null)
-  const [alternatives, setAlternatives] = useState<string[]>([])
-  function changeAlternatives(phrases: string[]) {
-    // A phrase spoken before opting in must never trigger a new binding.
-    resetEvidence()
-    mic.current?.resetStream()
-    setAlternatives(phrases)
+  const [stored] = useState(storedAlternatives)
+  const [alternatives, setAlternatives] = useState<Alternative[]>(stored ?? [])
+  const [remember, setRemember] = useState(stored !== null)
+  const [saveError, setSaveError] = useState(false)
+  function changeAlternatives(phrases: Alternative[], save = remember) {
+    if (phrases !== alternatives) {
+      // Discard speech captured before the presenter changed a binding.
+      resetEvidence()
+      mic.current?.resetStream()
+      setAlternatives(phrases)
+    }
+    if (save || remember) {
+      try {
+        if (save) localStorage.setItem(alternativesKey, JSON.stringify(phrases))
+        else localStorage.removeItem(alternativesKey)
+        setRemember(save)
+        setSaveError(false)
+      } catch {
+        setSaveError(true)
+      }
+    }
   }
   function testing(active: boolean) {
     notify("")
@@ -320,7 +397,7 @@ export function Rehearsal({
     probe?.final &&
     mode === "Natural" &&
     !classify(probe.text, true, mode, [], alternatives, probe.cue)
-      ? nextAlias(probe.text)
+      ? alternativePhrase(probe.text)
       : ""
   const [initialGate] = useState(() => new Evidence(words))
   const evidence = useRef(initialGate)
@@ -982,8 +1059,7 @@ export function Rehearsal({
             {probe ? (
               <>
                 <small>
-                  Private test · Slides and scrolling stay put. Say “next
-                  slide”.
+                  Private test · Slides and scrolling stay put. Say a command.
                 </small>
                 <div role="status">
                   {probe.text ? (
@@ -1008,15 +1084,6 @@ export function Rehearsal({
                     "Listening…"
                   )}
                 </div>
-                {suggestion && (
-                  <button
-                    onClick={() =>
-                      changeAlternatives([...alternatives, suggestion])
-                    }
-                  >
-                    Use “{suggestion}” for Next slide
-                  </button>
-                )}
               </>
             ) : (
               status !== "Pause" && <small>Start the microphone to test.</small>
@@ -1036,11 +1103,19 @@ export function Rehearsal({
                 </small>
               </>
             )}
-            {mode === "Natural" && !probe && (
-              <NextSlideAlternatives
+            {mode === "Natural" && (!probe || suggestion) && (
+              <SlideAlternatives
                 phrases={alternatives}
+                suggestion={suggestion}
+                remember={remember}
                 change={changeAlternatives}
               />
+            )}
+            {saveError && (
+              <small role="alert">
+                Browser storage unavailable. Changes apply here, but the saved
+                list could not be updated.
+              </small>
             )}
           </section>
           {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (

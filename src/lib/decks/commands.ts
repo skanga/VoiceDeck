@@ -1,4 +1,12 @@
 export type Mode = "Natural" | "VoiceDeck prefix" | "Off"
+export const directions = ["next", "previous", "first", "last"] as const
+export type Direction = (typeof directions)[number]
+export type Alternative = { phrase: string; action: Direction }
+
+export function slideLabel(action: Direction) {
+  return action[0].toUpperCase() + action.slice(1) + " slide"
+}
+
 const phrases = {
   next: [
     "next slide",
@@ -126,7 +134,7 @@ export function classify(
   final: boolean,
   mode: Mode,
   scripts: string[],
-  alternatives: readonly string[] = [],
+  alternatives: readonly Alternative[] = [],
   cue = "",
 ): Command | "pending" | undefined {
   if (mode === "Off") return
@@ -169,16 +177,17 @@ export function classify(
     final && possible && normalize(cue) === direction[1] + " slide"
       ? normalize(cue)
       : canonical(body)
-  const custom = mode === "Natural" && alternatives.includes(normalized)
+  const custom =
+    mode === "Natural" && alternatives.find(p => p.phrase === normalized)
   const command: Command | undefined =
-    parse(phrase) ?? (custom ? { action: "next" } : undefined)
+    parse(phrase) ?? (custom ? { action: custom.action } : undefined)
   if (
     !final &&
     (!body ||
       possible ||
       command ||
       (mode === "Natural" &&
-        alternatives.some(p => p.startsWith(normalized))) ||
+        alternatives.some(p => p.phrase.startsWith(normalized))) ||
       starts.some(
         p =>
           p.startsWith(body) ||
@@ -196,7 +205,7 @@ export function classify(
       return [
         body,
         phrase,
-        ...(custom ? ["next slide"] : []),
+        ...(custom ? [normalized, custom.action + " slide"] : []),
         ...("count" in command
           ? [
               command.action === "goto"
@@ -239,31 +248,63 @@ export function destination(
   }
 }
 
-// A presenter can explicitly bind a short, unrecognized phrase for this
-// session. Never learn from narration or override a built-in instruction.
-export function nextAlias(raw: string) {
+// A single misheard word can stand for a whole phrase. Keep short words,
+// numbers and the vocabulary of built-in commands out of that shortcut.
+export function alternativePhrase(raw: string) {
   const phrase = normalize(raw)
   if (
     phrase.length > 48 ||
-    !/^[a-z]+(?: [a-z]+){1,4}$/.test(phrase) ||
+    !/^[a-z]+(?: [a-z]+){0,4}$/.test(phrase) ||
     /\b(?:dont|not|never|no|cancel|stop|voice|voicedeck)\b/.test(phrase) ||
+    (!phrase.includes(" ") &&
+      (phrase.length < 6 ||
+        number(phrase) ||
+        starts.some(p => p.split(" ").includes(phrase)))) ||
     classify(phrase, true, "Natural", [])
   )
     return ""
   return phrase
 }
 
+// Saved choices are opt-in. Reject malformed or conflicting bindings before
+// they can steer a presentation, including newly reserved built-in phrases.
+export function parseAlternatives(json: string | null): Alternative[] | null {
+  if (json === null) return null
+  let entries
+  try {
+    entries = JSON.parse(json)
+  } catch {
+    return null
+  }
+  if (!Array.isArray(entries)) return null
+  const result: Alternative[] = []
+  for (const entry of entries) {
+    if (
+      !entry ||
+      !directions.includes(entry.action) ||
+      typeof entry.phrase !== "string" ||
+      !entry.phrase ||
+      alternativePhrase(entry.phrase) !== entry.phrase ||
+      result.some(p => p.phrase === entry.phrase)
+    )
+      return null
+    result.push({ phrase: entry.phrase, action: entry.action })
+  }
+  return result
+}
+
 export function commandCheck(
   raw: string,
   mode: Mode,
   scripts: string[],
-  alternatives: readonly string[],
+  alternatives: readonly Alternative[],
   cue = "",
 ) {
   if (mode === "Off") return "Voice commands are off."
   const found = classify(raw, true, mode, scripts, alternatives, cue)
   if (found && found !== "pending") {
-    if (found.action === "next") return "Recognized Next slide."
+    const direction = directions.find(d => d === found.action)
+    if (direction) return "Recognized " + slideLabel(direction) + "."
     return (
       "Recognized command · " +
       found.action +
@@ -274,5 +315,14 @@ export function commandCheck(
     return "Say VoiceDeck before the command."
   if (classify(raw, true, mode, [], alternatives, cue))
     return "This phrase appears in the notes. Say VoiceDeck before it."
-  return "No command matched. Try “advance one slide”."
+  const first = normalize(raw).split(" ")[0]
+  const direction = directions.find(d => d === first)
+  if (direction) {
+    const retry =
+      direction === "next"
+        ? "advance one slide"
+        : "go to the " + direction + " slide"
+    return "No command matched. Try “" + retry + "”."
+  }
+  return "No command matched."
 }

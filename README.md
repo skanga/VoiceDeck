@@ -47,7 +47,7 @@ Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place,
 
 To see what VoiceDeck heard while you present, select **Display → Show live feedback → Done**. Only the presenter sees the recognition result and slide number. **Test voice commands** lets you practice without moving slides. When the local keyword model confirms a direction, **Audio match** shows the command alongside the original words. Select **End voice test** to resume presenting.
 
-If “next slide” comes through as “next line” or “next night”, choose **Display → Natural → Next slide alternatives**. Type one phrase, select **Add phrase**, and repeat for the other. Select **Done**. Each exact phrase can now move one slide, even when you say it literally. Use **Remove** beside a phrase to forget it. The list clears when you end the presentation.
+If VoiceDeck consistently hears different words, open **Display** in **Natural** mode. Under **Slide command alternatives**, choose **Next**, **Previous**, **First** or **Last**. Type the words you see in **Heard**, select **Add phrase**, then **Done**. For example, you can assign “first light” to First slide. Saying those words literally on their own can also trigger the command. See [personal alternatives](docs/VOICE_COMMANDS.md#personal-slide-command-alternatives).
 
 ### Show only the slides
 
@@ -63,6 +63,7 @@ If the audience window disconnects, select **Retry audience**, check which windo
 While online, wait for **Ready**. Select the toolbar status to check that the speech files have been cached. The initial speech download is about 53 MiB.
 
 - **Text scripts** — VoiceDeck remembers one script and your place by default. In **Display settings**, turn off **Remember script** to remove the saved copy while keeping the text on screen. **Clear saved script** removes both.
+- **Personal slide commands** — By default, added phrases clear when you leave Present or Rehearse. Select **Remember on this device** to keep your chosen phrases and directions for other decks in this browser. Uncheck it to delete the saved list.
 - **Slide decks** — A new deck lasts only for the session unless you choose **Save on this device**. This keeps one deck, your note edits and your place in this browser profile. **Clear saved deck** removes it separately from your script.
 - **Offline presentations** — After saving the deck, select **Prepare offline** and wait for **Presentation ready offline**. Before leaving Wi-Fi, disconnect and reopen VoiceDeck in the same browser profile. Choose **Open slide deck → Resume** and check your slides.
 
@@ -73,23 +74,23 @@ Anyone using the same browser profile can read saved copies. Clear them on share
 
 **All 84 automatic advances passed** on 2026-12-26. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
 
-All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 7 targets using synthesized English speech through the live microphone input and sherpa-onnx. On each target, “next slide” worked with 4 voices and 14 similar phrases caused no advances. Five consecutive commands also moved the presenter and audience together without restarting the microphone.
+All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 7 targets using synthesized English speech through the live microphone input and sherpa-onnx. On each target, “next slide” worked with 4 voices and 15 similar phrases caused no advances. Five consecutive commands also moved the presenter and audience together without restarting the microphone. Replaying “next line” and “next night” after adding them as personal alternatives moved one slide each.
 
 Each value is the **slowest audience update in milliseconds** across six advances. Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.
 
 | Browser | Paused speech | Continuous speech |
 | --- | ---: | ---: |
-| Firefox · Linux | 1,261.5 | 1,429.9 |
-| Firefox · Windows | 1,260.5 | 1,429.9 |
-| Chrome · Windows | 1,246.4 | 1,424.3 |
-| Edge · Windows | 1,241.6 | 1,430.1 |
-| Safari · Intel Mac, macOS 15 | 1,251.5 | 1,438.9 |
-| Safari · Apple silicon, macOS 15 | 1,315.5 | 1,529.9 |
-| Safari · Apple silicon, macOS 26 | 1,234.5 | 1,439.9 |
+| Firefox · Linux | 1,272.5 | 1,442.9 |
+| Firefox · Windows | 1,290.5 | 1,447.9 |
+| Chrome · Windows | 1,237.9 | 1,416.0 |
+| Edge · Windows | 1,236.1 | 1,414.4 |
+| Safari · Intel Mac, macOS 15 | 1,260.5 | 1,444.9 |
+| Safari · Apple silicon, macOS 15 | 1,270.5 | 1,438.9 |
+| Safari · Apple silicon, macOS 26 | 1,260.5 | 1,444.9 |
 
 The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
 
-[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/52010017418) · [Release `c3b7f304`](https://github.com/skanga/VoiceDeck/commit/c3b7f30451dbca1b3b559019203e53516bcfb27b) · sherpa-onnx v2.0.4
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/52018135043) · [Release `8f3d021e`](https://github.com/skanga/VoiceDeck/commit/8f3d021ededf9887653a7c9faf184e482f841ed5) · sherpa-onnx v2.0.4
 <!-- live-speech:end -->
 
 ## More information

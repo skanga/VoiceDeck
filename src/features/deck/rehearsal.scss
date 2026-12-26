@@ -258,7 +258,7 @@
     display: flex;
     gap: 0.45rem;
   }
-  input {
+  input[type="text"] {
     flex: 1;
     min-width: 0;
     padding: 0.5rem;
@@ -269,5 +269,50 @@
   }
   button {
     white-space: normal;
+  }
+  [role="group"] {
+    display: flex;
+    background: #192832;
+    padding: 3px;
+    border-radius: 10px;
+    button {
+      flex: auto;
+      font-size: 0.875rem;
+      min-height: 34px;
+      color: inherit;
+      border-radius: 8px;
+      &[aria-pressed="true"] {
+        background: var(--accent-surface);
+        color: var(--accent-soft);
+      }
+    }
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    max-height: 12rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scroll-padding-block: 4px;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #243640;
+    font-size: 0.825rem;
+    span {
+      white-space: nowrap;
+    }
+    button {
+      font-size: inherit;
+      min-height: 34px;
+      text-align: right;
+    }
+  }
+  label {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    font-size: 0.875rem;
   }
 }
