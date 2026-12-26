@@ -47,6 +47,7 @@ jobs:
       matrix:
         include:
           - { target: firefox, browser: firefox, os: ubuntu-24.04 }
+          - { target: firefox-windows, browser: firefox, os: windows-2025 }
           - { target: chrome, browser: chrome, os: windows-2025 }
           - { target: edge, browser: msedge, os: windows-2025 }
           - { target: safari-intel, browser: safari, os: macos-15-intel }

@@ -1,6 +1,13 @@
 export type Mode = "Natural" | "VoiceDeck prefix" | "Off"
 const phrases = {
-  next: ["next slide", "go to the next slide", "go to next slide"],
+  next: [
+    "next slide",
+    "advance slide",
+    "advance one slide",
+    "move forward one slide",
+    "go to the next slide",
+    "go to next slide",
+  ],
   previous: ["previous slide", "go to the previous slide", "go back a slide"],
   first: ["first slide", "go to the first slide", "go to first slide"],
   last: ["last slide", "go to the last slide", "go to last slide"],
@@ -86,6 +93,7 @@ function normalize(text: string) {
 function canonical(text: string) {
   return text
     .replace(/^(next|previous|first|last) slight$/, "$1 slide")
+    .replace(/^go to slight /, "go to slide ")
     .replace(/^keep ahead /, "skip ahead ")
     .replace(/^hold a slide$/, "hold this slide")
     .replace(/^pascoling$/, "pause scrolling")
@@ -104,6 +112,7 @@ const starts = [
   "previous slight",
   ...aliases.keys(),
   "go to slide",
+  "go to slight",
   "go back",
   "skip ahead",
   "please",
@@ -117,6 +126,7 @@ export function classify(
   final: boolean,
   mode: Mode,
   scripts: string[],
+  alias = "",
 ): Command | "pending" | undefined {
   if (mode === "Off") return
   if (/[-−]\d/.test(raw)) return
@@ -130,16 +140,34 @@ export function classify(
     !"voicedeck".startsWith(normalized)
   )
     return
-  const body = normalized
+  // The decoder sometimes joins an instruction to the note. Require an
+  // exact stretch of the current script, never an arbitrary spoken prefix.
+  const joined =
+    mode === "Natural" &&
+    scripts[0] &&
+    /^(.+?) (next sli(?:d(?:e)?|g(?:h(?:t)?)?)?(?: please)?)$/.exec(normalized)
+  const prefix = joined && joined[1]
+  const attached =
+    prefix &&
+    prefix.split(" ").length >= 3 &&
+    !/\b(?:no|not|never|dont|cannot|cant|on|in|the|about|say|saying|to|our|this|that|your|my|a)$/.test(
+      prefix,
+    ) &&
+    (" " + normalize(scripts[0]) + " ").includes(" " + prefix + " ")
+  const body = (attached && joined ? joined[2] : normalized)
     .replace(/^voice ?deck(?: |$)/, "")
     .replace(/^please /, "")
     .replace(/ please$/, "")
   const phrase = canonical(body)
-  const command = parse(phrase)
+  const custom = mode === "Natural" && !!alias && normalized === alias
+  const command: Command | undefined = custom
+    ? { action: "next" }
+    : parse(phrase)
   if (
     !final &&
     (!body ||
       command ||
+      (mode === "Natural" && alias.startsWith(normalized)) ||
       starts.some(
         p =>
           p.startsWith(body) ||
@@ -197,4 +225,41 @@ export function destination(
     default:
       return -1
   }
+}
+
+// A presenter can explicitly bind a short, unrecognized phrase for this
+// session. Never learn from narration or override a built-in instruction.
+export function nextAlias(raw: string) {
+  const phrase = normalize(raw)
+  if (
+    phrase.length > 48 ||
+    !/^[a-z]+(?: [a-z]+){1,4}$/.test(phrase) ||
+    /\b(?:dont|not|never|no|cancel|stop|voice|voicedeck)\b/.test(phrase) ||
+    classify(phrase, true, "Natural", [])
+  )
+    return ""
+  return phrase
+}
+
+export function commandCheck(
+  raw: string,
+  mode: Mode,
+  scripts: string[],
+  alias: string,
+) {
+  if (mode === "Off") return "Voice commands are off."
+  const found = classify(raw, true, mode, scripts, alias)
+  if (found && found !== "pending") {
+    if (found.action === "next") return "Recognized Next slide."
+    return (
+      "Recognized command · " +
+      found.action +
+      ("count" in found ? " " + found.count : "")
+    )
+  }
+  if (mode === "VoiceDeck prefix" && !/^voice ?deck /.test(normalize(raw)))
+    return "Say VoiceDeck before the command."
+  if (classify(raw, true, mode, [], alias))
+    return "This phrase appears in the notes. Say VoiceDeck before it."
+  return "No command matched. Try “advance one slide”."
 }

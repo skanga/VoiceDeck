@@ -39,7 +39,8 @@
   }
   window.AudioContext = class extends OfflineAudioContext {
     constructor() {
-      super(1, 16000 * window.seconds, 16000)
+      const rate = window.playbackRateHz || 16000
+      super(1, rate * window.seconds, rate)
     }
     async resume() {}
     async close() {}
@@ -57,9 +58,11 @@
   window.heldDevices = navigator.mediaDevices
   Object.getPrototypeOf(window.heldDevices).getUserMedia = async () => {
     window.starts++
-    const buffer = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(
-      await (await fetch(window.wav)).arrayBuffer(),
-    )
+    const buffer = await new OfflineAudioContext(
+      1,
+      1,
+      window.playbackRateHz || 16000,
+    ).decodeAudioData(await (await fetch(window.wav)).arrayBuffer())
     const track = (window.track = {
       readyState: "live",
       stop() {

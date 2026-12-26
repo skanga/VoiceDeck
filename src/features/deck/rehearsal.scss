@@ -229,3 +229,15 @@
   background: #101920f5;
   color: var(--accent);
 }
+
+.practice .voice-check {
+  display: grid;
+  gap: 0.5rem;
+  width: min(19rem, 76vw);
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  button {
+    white-space: normal;
+  }
+}

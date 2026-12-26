@@ -109,6 +109,7 @@ jobs:
       matrix:
         include:
           - {browser: firefox, os: ubuntu-24.04}
+          - {browser: firefox, os: windows-2025}
           - {browser: chrome, os: windows-2025}
           - {browser: msedge, os: windows-2025}
           - {browser: safari, os: macos-26}

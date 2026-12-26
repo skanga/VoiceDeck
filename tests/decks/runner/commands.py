@@ -35,7 +35,7 @@ def install(t):
     }""")
 
 
-def check(t, wait, verify, notes):
+def check(t, wait, verify, notes, click):
     wait("x=>!!window.decoder", 1)
 
     def say(text, final=True):
@@ -131,4 +131,23 @@ def check(t, wait, verify, notes):
     time.sleep(0.8)
     assert state() == [3, "", 0]
     assert [move[0] for move in t.evaluate("moves")] == [5,6,7,6,1,7,5,7,5,1,7,1,2,1,2,3]
+    click("Display")
+    click("Test voice commands")
+    say("next slide")
+    wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Recognized Next slide")
+    verify(2)
+    assert state() == [3, "", 0]
+    say("next light")
+    wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Use “next light”")
+    click("Use “next light” for Next slide")
+    click("End voice test")
+    click("Done")
+    go("next light", 4)
+    click("Display")
+    click("Forget phrase")
+    click("Done")
+    say("next light")
+    assert state()[0] == 4
+    verify(3)
+    print("PASS private command test, alias, forget and audience isolation", flush=True)
     print("PASS all 16 commands, Q&A restore, false activations, duplicate advances and transcript isolation", flush=True)
