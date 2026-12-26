@@ -69,24 +69,25 @@ Anyone using the same browser profile can read saved copies. Clear them on share
 <!-- live-speech:start -->
 ## Live browser tests
 
-**All 72 automatic advances passed** on 2026-12-26. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
+**All 84 automatic advances passed** on 2026-12-26. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
 
-All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 6 targets using synthesized English speech through the live microphone input and sherpa-onnx.
+All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 7 targets using synthesized English speech through the live microphone input and sherpa-onnx.
 
 Each value is the **slowest audience update in milliseconds** across six advances. Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.
 
 | Browser | Paused speech | Continuous speech |
 | --- | ---: | ---: |
-| Firefox · Linux | 1,271.5 | 1,440.9 |
-| Chrome · Windows | 1,240.0 | 1,417.8 |
-| Edge · Windows | 1,231.3 | 1,414.1 |
-| Safari · Intel Mac, macOS 15 | 1,253.5 | 1,430.9 |
-| Safari · Apple silicon, macOS 15 | 1,268.5 | 1,484.9 |
-| Safari · Apple silicon, macOS 26 | 1,253.5 | 1,430.9 |
+| Firefox · Linux | 1,281.5 | 1,439.9 |
+| Firefox · Windows | 1,279.5 | 1,449.9 |
+| Chrome · Windows | 1,240.5 | 1,425.5 |
+| Edge · Windows | 1,230.9 | 1,419.5 |
+| Safari · Intel Mac, macOS 15 | 1,251.5 | 1,427.9 |
+| Safari · Apple silicon, macOS 15 | 1,246.5 | 1,439.9 |
+| Safari · Apple silicon, macOS 26 | 1,257.5 | 1,419.9 |
 
 The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
 
-[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51888772230) · [Release `cbc28982`](https://github.com/skanga/VoiceDeck/commit/cbc28982ac0892b9ee55017e4734d655f6defae4) · sherpa-onnx v2.0.4
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/51906017363) · [Release `476e834b`](https://github.com/skanga/VoiceDeck/commit/476e834b57b4fc9a4747f05051c3c5c4fc97a0d0) · sherpa-onnx v2.0.4
 <!-- live-speech:end -->
 
 ## More information
