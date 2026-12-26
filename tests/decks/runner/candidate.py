@@ -27,6 +27,8 @@ with ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, dir
     failures = []
     driver = nullcontext() if browser in ("firefox", "safari") else sync_playwright()
     with driver as pw:
+        import spoken
+        verify.run(pw, browser, revision, bundle, deck, spoken.clips(folder), spoken=True)
         verify.run(pw, browser, revision, bundle, deck, [(folder / "command.wav").read_bytes()], commands=True)
         for audio in ([], clips, [continuous]):
             try:

@@ -1,0 +1,12 @@
+name: Test spoken commands on Pages
+on:
+  push:
+    branches: [test/spoken-commands]
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/live-speech.yml
+    with:
+      revision: '00047d0f61cb0a99342fae355d130a110dd578a2'
+      wrapper_sha: '167b7ab9d5fe97ed9cf1397c27001a0bde3fd28515ca31c6d4a5b96ec92f6b2e'

@@ -34,7 +34,7 @@ def deployed(expected):
     return revision, bundle.group()
 
 
-def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, commands=False):
+def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, commands=False, spoken=False):
     if commands:
         import commands as controls
         deck = controls.fixture(deck)
@@ -125,6 +125,8 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
 
         t.evaluate("flag=>{window.rehearsing=flag}", private)
         if clips:
+            if spoken:
+                t.evaluate("()=>{window.publicCommands=true}")
             prepare_audio(clips[0])
             if commands:
                 controls.install(t)
@@ -181,7 +183,10 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
             ) == a.evaluate("document.querySelector('canvas').toDataURL()")
 
         verify(0)
-        if commands:
+        if spoken:
+            from spoken import check
+            check(t, wait_for, verify, click, prepare_audio, clips)
+        elif commands:
             controls.check(t, wait_for, verify, notes)
         elif not clips:
             for i in range(1, 7):
