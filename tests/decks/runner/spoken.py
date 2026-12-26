@@ -45,6 +45,7 @@ CONTRASTS = (
     ("ryan", "Don't go to the next slide"),
     ("ryan", "First light"),
     ("amy", "Last night"),
+    ("ryan", "Next night"),
 )
 
 
@@ -115,6 +116,13 @@ def check(t, wait, verify, click, prepare, audio):
     print("PASS 16/16 spoken commands through sherpa-onnx", flush=True)
 
 
+def enter_phrase(t, text):
+    if hasattr(t, "driver"):
+        t.driver.find_element("css selector", ".slide-alternatives input").send_keys(text)
+    else:
+        t.locator(".slide-alternatives input").fill(text)
+
+
 def contrasts(t, wait, verify, click, prepare):
     """Distinguish genuine slide commands from near neighbors in actual PCM."""
     click("Slides")
@@ -154,6 +162,30 @@ def contrasts(t, wait, verify, click, prepare):
     assert not failures, failures
     assert rescued, "No additional voice exercised the keyword recognizer"
     print("PASS voice and near-miss checks, audio confirmations", rescued, flush=True)
+
+    # Replay the very same noncommands, this time with explicit opt-in.
+    personal = (("northern_english_male", "Next line"), ("ryan", "Next night"))
+    click("Display")
+    for _, phrase in personal:
+        enter_phrase(t, phrase)
+        click("Add phrase")
+    click("Done")
+    for target, case in enumerate(personal, 4):
+        clip = Path(f"speech/contrast-{CONTRASTS.index(case)}.wav").read_bytes()
+        prepare(clip)
+        t.evaluate("()=>{window.moves=[];window.highlighted=false}")
+        click("Resume")
+        wait("ms=>begin>0 && performance.now()-begin>ms", 4500)
+        assert t.evaluate("results.filter(r=>r.final).map(r=>[r.text,r.cue||''])") == [[case[1].upper(), ""]]
+        assert t.evaluate("moves.map(m=>m[0])") == [target]
+        assert not t.evaluate("window.highlighted")
+        verify(target - 1)
+        click("Pause")
+    click("Display")
+    for _, phrase in personal:
+        click(f"Remove “{phrase.lower()}”")
+    click("Done")
+    print("PASS next line and next night advanced once each only after opt-in", flush=True)
 
 
 def connected(t, wait, verify, click, prepare, next_slide):

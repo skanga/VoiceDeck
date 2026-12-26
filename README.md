@@ -45,7 +45,9 @@ Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place,
 
 **[Voice commands](docs/VOICE_COMMANDS.md)** work in Present and Rehearse. Say “next slide”, “go to slide five” or “let’s take some questions”. Say “let’s resume the presentation” to return to your place after Q&A. Choose Natural, VoiceDeck prefix or Off under Display. Pause scrolling keeps the microphone listening for commands. Press Space to stop listening.
 
-To see what VoiceDeck heard while you present, select **Display → Show live feedback → Done**. Only the presenter sees the recognition result and slide number. **Test voice commands** lets you practice without moving slides. When the local keyword model confirms a direction, **Audio match** shows the command alongside the original words. In Natural mode you can assign a short, unrecognized phrase to Next slide for this session. Select **End voice test** to resume presenting.
+To see what VoiceDeck heard while you present, select **Display → Show live feedback → Done**. Only the presenter sees the recognition result and slide number. **Test voice commands** lets you practice without moving slides. When the local keyword model confirms a direction, **Audio match** shows the command alongside the original words. Select **End voice test** to resume presenting.
+
+If “next slide” comes through as “next line” or “next night”, choose **Display → Natural → Next slide alternatives**. Type one phrase, select **Add phrase**, and repeat for the other. Select **Done**. Each exact phrase can now move one slide, even when you say it literally. Use **Remove** beside a phrase to forget it. The list clears when you end the presentation.
 
 ### Show only the slides
 

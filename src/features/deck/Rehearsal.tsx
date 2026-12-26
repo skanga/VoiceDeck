@@ -69,6 +69,63 @@ const ranges = {
   Shadow: [0, 16],
 }
 
+function NextSlideAlternatives({
+  phrases,
+  change,
+}: {
+  phrases: string[]
+  change: (phrases: string[]) => void
+}) {
+  const [input, setInput] = useState("")
+  const phrase = nextAlias(input)
+  const added = phrases.includes(phrase)
+  return (
+    <div className="slide-alternatives">
+      <strong>Next slide alternatives</strong>
+      <small>
+        Each exact phrase advances one slide, even when said literally. This
+        presentation only.
+      </small>
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          if (!phrase || added) return
+          change([...phrases, phrase])
+          setInput("")
+        }}
+      >
+        <input
+          type="text"
+          aria-label="Alternative for Next slide"
+          placeholder="e.g. next line"
+          autoComplete="off"
+          maxLength={48}
+          value={input}
+          onChange={event => setInput(event.target.value)}
+        />
+        <button type="submit" disabled={!phrase || added}>
+          Add phrase
+        </button>
+      </form>
+      {input.trim() && (!phrase || added) && (
+        <small role="status">
+          {added
+            ? "Already added."
+            : "Use 2–5 words without a command or a negative."}
+        </small>
+      )}
+      {phrases.map(p => (
+        <button
+          key={p}
+          onClick={() => change(phrases.filter(other => other !== p))}
+        >
+          Remove “{p}”
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function Timer() {
   const [start, setStart] = useState<number | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -184,7 +241,13 @@ export function Rehearsal({
     final: boolean
     cue?: string
   } | null>(null)
-  const [alias, setAlias] = useState("")
+  const [alternatives, setAlternatives] = useState<string[]>([])
+  function changeAlternatives(phrases: string[]) {
+    // A phrase spoken before opting in must never trigger a new binding.
+    resetEvidence()
+    mic.current?.resetStream()
+    setAlternatives(phrases)
+  }
   function testing(active: boolean) {
     notify("")
     lastAuto.current = -Infinity
@@ -256,7 +319,7 @@ export function Rehearsal({
   const suggestion =
     probe?.final &&
     mode === "Natural" &&
-    !classify(probe.text, true, mode, scripts, alias, probe.cue)
+    !classify(probe.text, true, mode, [], alternatives, probe.cue)
       ? nextAlias(probe.text)
       : ""
   const [initialGate] = useState(() => new Evidence(words))
@@ -510,7 +573,7 @@ export function Rehearsal({
         !!final,
         mode,
         scripts,
-        alias,
+        alternatives,
         cue,
       )
       candidate.current = command === "pending"
@@ -526,7 +589,7 @@ export function Rehearsal({
           heard +
             audioMatch +
             " · " +
-            commandCheck(final, mode, scripts, alias, cue),
+            commandCheck(final, mode, scripts, alternatives, cue),
         )
       }
       if (command) return execute(command)
@@ -936,7 +999,7 @@ export function Rehearsal({
                             probe.text,
                             mode,
                             scripts,
-                            alias,
+                            alternatives,
                             probe.cue,
                           )
                         : "Listening for the end of the phrase…"}
@@ -946,7 +1009,11 @@ export function Rehearsal({
                   )}
                 </div>
                 {suggestion && (
-                  <button onClick={() => setAlias(suggestion)}>
+                  <button
+                    onClick={() =>
+                      changeAlternatives([...alternatives, suggestion])
+                    }
+                  >
                     Use “{suggestion}” for Next slide
                   </button>
                 )}
@@ -969,12 +1036,11 @@ export function Rehearsal({
                 </small>
               </>
             )}
-            {alias && (
-              <small>
-                Next slide also responds to “{alias}” in Natural mode for this
-                session.{" "}
-                <button onClick={() => setAlias("")}>Forget phrase</button>
-              </small>
+            {mode === "Natural" && !probe && (
+              <NextSlideAlternatives
+                phrases={alternatives}
+                change={changeAlternatives}
+              />
             )}
           </section>
           {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (

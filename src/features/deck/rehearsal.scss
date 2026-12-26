@@ -116,8 +116,13 @@
     align-items: stretch;
     padding: 18px;
     gap: 14px;
-    max-height: 70dvh;
+    max-height: calc(97dvh - 120px);
     overflow: auto;
+    > button {
+      position: sticky;
+      bottom: 0;
+      background: #243640;
+    }
   }
   .sliders label {
     justify-content: space-between;
@@ -231,12 +236,37 @@
 }
 
 .practice .voice-check {
+  flex: none;
+  max-height: none;
   display: grid;
   gap: 0.5rem;
   width: min(19rem, 76vw);
   overflow-wrap: anywhere;
   font-size: 0.95rem;
   line-height: 1.35;
+  > button {
+    white-space: normal;
+  }
+}
+
+.practice .slide-alternatives {
+  display: grid;
+  gap: 0.45rem;
+  border-top: 1px solid #35454e;
+  padding-top: 0.65rem;
+  form {
+    display: flex;
+    gap: 0.45rem;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.5rem;
+    background: #192832;
+    border: 1px solid #3e5665;
+    border-radius: 8px;
+    color: inherit;
+  }
   button {
     white-space: normal;
   }
