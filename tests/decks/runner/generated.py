@@ -53,6 +53,7 @@ def generate(folder):
         ends.append(len(recording) / 16)
         recording.extend([0] * 3200)
     (folder / "command.wav").write_bytes(wav(speak("Let’s take some questions.")))
+    (folder / "advance.wav").write_bytes(wav(speak("Advance one slide.")))
     for i, (phrase, *_) in enumerate(CASES):
         (folder / f"spoken-{i}.wav").write_bytes(wav(speak(phrase + ".")))
     normal = SynthesisConfig(noise_scale=0.0, noise_w_scale=0.0, length_scale=1.0)

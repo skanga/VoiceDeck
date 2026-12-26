@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=10")
+  const worker = new Worker("./decode.js?v=11")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -79,6 +79,8 @@ export function observeModel(listener: (state: Phase) => void) {
 export class OfflineRecognizer {
   private worker?: Worker
   private session = ++nextSession
+  private completedSegment = -1
+  private atEndpoint = false
   private context?: AudioContext
   private capture?: AudioWorkletNode
   private mic?: MediaStream
@@ -109,6 +111,7 @@ export class OfflineRecognizer {
   }
   result(data: {
     session: number
+    segment?: number
     prepared?: boolean
     final: boolean
     text: string
@@ -122,8 +125,18 @@ export class OfflineRecognizer {
       else this.onvoice?.()
       return
     }
-    if (data.final) this.subscriber?.(data.text, "", data.cue)
-    else this.subscriber?.("", data.text)
+    if (data.segment !== undefined && data.segment <= this.completedSegment)
+      return
+    if (!data.final) return this.subscriber?.("", data.text)
+    if (data.segment !== undefined) {
+      this.completedSegment = data.segment
+      this.atEndpoint = true
+    }
+    try {
+      this.subscriber?.(data.text, "", data.cue)
+    } finally {
+      this.atEndpoint = false
+    }
   }
 
   async start(resuming = false) {
@@ -226,8 +239,12 @@ export class OfflineRecognizer {
     }
   }
 
-  // Drop partial PCM in the worklet and reject already queued frames/results.
   resetStream() {
+    // The worker already ends this utterance. Tearing down its stream from
+    // a spoken command would discard the beginning of the next phrase.
+    if (this.atEndpoint) return
+    // Manual navigation and mode changes must still drop queued speech.
+    this.completedSegment = -1
     this.session = ++nextSession
     this.prepared?.()
     this.capture?.port.postMessage(this.session)

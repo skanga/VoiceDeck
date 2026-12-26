@@ -193,9 +193,10 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
 
         verify(0)
         if spoken:
-            from spoken import check, contrasts
+            from spoken import check, contrasts, sequence
             check(t, wait_for, verify, click, prepare_audio, clips)
             contrasts(t, wait_for, verify, click, prepare_audio)
+            sequence(t, wait_for, verify, click, prepare_audio)
             if brand == "firefox":
                 from spoken import connected
                 connected(t, wait_for, verify, click, prepare_audio, clips[0])
