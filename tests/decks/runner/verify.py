@@ -126,7 +126,13 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
         t.evaluate("flag=>{window.rehearsing=flag}", private)
         if clips:
             if spoken:
-                t.evaluate("()=>{window.publicCommands=true}")
+                t.evaluate("""()=>{
+                  window.publicCommands=true
+                  new MutationObserver(()=>{
+                    if(document.querySelector('.reading [data-current],.reading .spoken'))
+                      window.highlighted=true
+                  }).observe(document.body,{subtree:true,childList:true,attributes:true})
+                }""")
             prepare_audio(clips[0])
             if commands:
                 controls.install(t)

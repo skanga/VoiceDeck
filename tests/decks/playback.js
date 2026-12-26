@@ -23,7 +23,11 @@
       observed.add(this)
       this.addEventListener("message", ({ data }) => {
         if (data.text)
-          results.push({ text: window.publicCommands ? data.text : undefined, final: data.final, at: performance.now() })
+          results.push({
+            text: window.publicCommands ? data.text : undefined,
+            final: data.final,
+            at: performance.now(),
+          })
       })
     }
     t += (1000 * data.samples.length) / data.rate

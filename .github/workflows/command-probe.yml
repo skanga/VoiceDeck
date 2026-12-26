@@ -1,12 +1,115 @@
-name: Test spoken commands on Pages
+name: Test spoken commands on staged build
 on:
   push:
     branches: [test/spoken-commands]
 permissions:
   contents: read
 jobs:
-  test:
-    uses: ./.github/workflows/live-speech.yml
-    with:
-      revision: '00047d0f61cb0a99342fae355d130a110dd578a2'
-      wrapper_sha: '167b7ab9d5fe97ed9cf1397c27001a0bde3fd28515ca31c6d4a5b96ec92f6b2e'
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p public/sherpa
+          for f in sherpa-onnx-asr.js sherpa-onnx-wasm-main-asr.{js,wasm,data}; do
+            curl -fsSL --retry 3 "https://skanga.github.io/VoiceDeck/sherpa/$f" -o "public/sherpa/$f"
+          done
+          sha256sum -c <<'HASHES'
+          167b7ab9d5fe97ed9cf1397c27001a0bde3fd28515ca31c6d4a5b96ec92f6b2e  public/sherpa/sherpa-onnx-asr.js
+          5874913f61e103fdf3b60b6437663037ee6e439f0f55d885a1386909c6df7693  public/sherpa/sherpa-onnx-wasm-main-asr.data
+          0f8d538a136ee8afca3862a89834ca87c8733a45439fc2826dbef4e2fa072d7a  public/sherpa/sherpa-onnx-wasm-main-asr.js
+          c86b7b7c2cc6b2396f5fb5480560b499ed7ed5f8f0db36f7715676c8c03af1cf  public/sherpa/sherpa-onnx-wasm-main-asr.wasm
+          HASHES
+      - run: npm ci --legacy-peer-deps
+      - run: python -m pip install numpy==1.26.4 onnxruntime==1.17.1 -r tests/decks/runner/requirements.txt
+      - run: npm run build
+      - run: |
+          echo "$GITHUB_SHA" > build/revision.txt
+          tar -cf site.tar -C build .
+          bash tests/decks/runner/fixtures.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: candidate
+          path: |
+            site.tar
+            speech/
+          retention-days: 2
+  checks:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+      - run: |
+          mkdir -p site/VoiceDeck
+          tar -xf site.tar -C site/VoiceDeck
+          ln -s site/VoiceDeck build
+          npm ci --legacy-peer-deps
+          npm test
+          python tests/decks/static.py
+          node --experimental-strip-types tests/decks/advance.mjs
+          node --experimental-strip-types tests/decks/commands.mjs
+          python -m pip install -r tests/decks/runner/requirements.txt
+          python tests/decks/runner/test_inputs.py
+          python -m playwright install --with-deps firefox
+          python tests/decks/fixtures.py
+          python tests/decks/firefox.py --suite tests/decks/generated
+          python tests/persistence.py
+          python tests/pwa.py
+          python -m http.server 4173 --bind 127.0.0.1 --directory site &
+          trap 'kill $!' EXIT
+          python tests/decks/release.py http://127.0.0.1:4173/VoiceDeck/ tests/decks/generated/business.pptx
+  speech:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {browser: firefox, os: ubuntu-24.04}
+          - {browser: chrome, os: windows-2025}
+          - {browser: msedge, os: windows-2025}
+          - {browser: safari, os: macos-26}
+          - {browser: safari, os: macos-15}
+          - {browser: safari, os: macos-15-intel}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: candidate
+      - if: matrix.browser == 'safari'
+        run: sudo safaridriver --enable
+      - run: |
+          mkdir -p site/VoiceDeck
+          tar -xf site.tar -C site/VoiceDeck
+          python -m pip install -r tests/decks/runner/requirements.txt
+          python -u tests/decks/runner/candidate.py "${{ matrix.browser }}" "$GITHUB_SHA"

@@ -36,6 +36,6 @@ In Display, choose Natural (default), VoiceDeck prefix, or Off. Say one instruct
 
 ## Release checks
 
-Exercise all 16 actions with controlled recognition in Firefox, Chrome, Edge and Safari. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
+Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite uses one synthesized English voice with a fresh microphone start per command. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
 
 Future options include blanking and restoring the audience view, timer controls, text sizing, custom aliases and standalone script controls. Keep ending a presentation and stopping the microphone under direct user control.
