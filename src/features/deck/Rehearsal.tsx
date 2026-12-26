@@ -213,6 +213,7 @@ export function Rehearsal({
   const listeningAllowed = scripted || mode !== "Off"
   const followingNotes = scripted && !paused && !qa
   const [automatic, setAutomatic] = useState(true)
+  const words = useMemo(() => wordsOf(slide.text), [slide.text])
   // Even a long note can start with a two-word command. Prime the encoder
   // before the first microphone frame and after each stream reset.
   const primeCue =
@@ -225,7 +226,6 @@ export function Rehearsal({
     () => tokens.filter(t => t.type === "TOKEN").map(t => t.index),
     [tokens],
   )
-  const words = useMemo(() => wordsOf(slide.text), [slide.text])
   const following = slides[index + 1]?.text ?? ""
   const nextWords = useMemo(() => wordsOf(following), [following])
   const [initialGate] = useState(() => new Evidence(words))
