@@ -4,7 +4,7 @@
 
 **[Open VoiceDeck](https://skanga.github.io/VoiceDeck/)** · No installation or account required · English speech recognition
 
-**Your PowerPoint, PDF, script and speaker notes stay in your browser.** VoiceDeck never uploads them. It recognizes speech on your device without uploading or saving microphone audio. The first visit downloads the app and speech model.
+**Your PowerPoint, PDF, script and speaker notes stay in your browser.** VoiceDeck never uploads them. It recognizes speech on your device without uploading or saving microphone audio. The first visit downloads the app and speech models.
 
 ![VoiceDeck presenter view with the current word highlighted in the speaker notes, earlier words dimmed, and Auto on enabled for slide 2 of 3](docs/images/voicedeck.png)
 
@@ -45,7 +45,7 @@ Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place,
 
 **[Voice commands](docs/VOICE_COMMANDS.md)** work in Present and Rehearse. Say “next slide”, “go to slide five” or “let’s take some questions”. Say “let’s resume the presentation” to return to your place after Q&A. Choose Natural, VoiceDeck prefix or Off under Display. Pause scrolling keeps the microphone listening for commands. Press Space to stop listening.
 
-If a command is missed, open **Display → Test voice commands** to see what VoiceDeck heard. In Natural mode you can assign a short, unrecognized phrase to Next slide for this session. Select **End voice test** to resume presenting.
+If a command is missed, open **Display → Test voice commands** to see what VoiceDeck heard. When the local keyword model confirms a direction, **Audio match** shows the command alongside the original words. In Natural mode you can assign a short, unrecognized phrase to Next slide for this session. Select **End voice test** to resume presenting.
 
 ### Show only the slides
 

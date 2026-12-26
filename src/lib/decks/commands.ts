@@ -127,6 +127,7 @@ export function classify(
   mode: Mode,
   scripts: string[],
   alias = "",
+  cue = "",
 ): Command | "pending" | undefined {
   if (mode === "Off") return
   if (/[-−]\d/.test(raw)) return
@@ -158,7 +159,16 @@ export function classify(
     .replace(/^voice ?deck(?: |$)/, "")
     .replace(/^please /, "")
     .replace(/ please$/, "")
-  const phrase = canonical(body)
+  // A spotter hit only corroborates a two-word direction. Require the
+  // same direction and preserve both readings for the note guard below.
+  const direction =
+    /^(?:voice ?deck )?(next|previous|first|last) ([a-z]+)$/.exec(normalized)
+  const possible =
+    direction && !/^(no|not|never|stop|cancel|dont|please)$/.test(direction[2])
+  const phrase =
+    final && possible && normalize(cue) === direction[1] + " slide"
+      ? normalize(cue)
+      : canonical(body)
   const custom = mode === "Natural" && !!alias && normalized === alias
   const command: Command | undefined = custom
     ? { action: "next" }
@@ -166,6 +176,7 @@ export function classify(
   if (
     !final &&
     (!body ||
+      possible ||
       command ||
       (mode === "Natural" && alias.startsWith(normalized)) ||
       starts.some(
@@ -246,9 +257,10 @@ export function commandCheck(
   mode: Mode,
   scripts: string[],
   alias: string,
+  cue = "",
 ) {
   if (mode === "Off") return "Voice commands are off."
-  const found = classify(raw, true, mode, scripts, alias)
+  const found = classify(raw, true, mode, scripts, alias, cue)
   if (found && found !== "pending") {
     if (found.action === "next") return "Recognized Next slide."
     return (
@@ -259,7 +271,7 @@ export function commandCheck(
   }
   if (mode === "VoiceDeck prefix" && !/^voice ?deck /.test(normalize(raw)))
     return "Say VoiceDeck before the command."
-  if (classify(raw, true, mode, [], alias))
+  if (classify(raw, true, mode, [], alias, cue))
     return "This phrase appears in the notes. Say VoiceDeck before it."
   return "No command matched. Try “advance one slide”."
 }

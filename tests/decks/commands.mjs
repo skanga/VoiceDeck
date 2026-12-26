@@ -151,3 +151,67 @@ assert.equal(
 )
 assert.match(commandCheck("next slide", "Natural", ["next slide"], ""), /notes/)
 assert.match(commandCheck("next slide", "VoiceDeck prefix", [], ""), /before/)
+
+// Transcription alone must never turn these into commands. The keyword
+// model can only help on final speech with a matching direction.
+for (const raw of [
+  "LIKE SLAB",
+  "T NIGHT",
+  "NEXT NIGHT",
+  "NEXT DAY",
+  "NEXT LAMB",
+  "NEXT LANE",
+  "NEXT LEG",
+  "NEXT LAND",
+  "NEXT LINE",
+  "NEXT LIGHT",
+]) {
+  assert.equal(classify(raw, true, "Natural", []), undefined)
+  if (raw.startsWith("NEXT ")) {
+    assert.equal(classify(raw, false, "Natural", []), "pending")
+    assert.equal(
+      classify(raw, true, "Natural", [], "", "NEXT SLIDE")?.action,
+      "next",
+    )
+  }
+}
+for (const word of ["next", "previous", "first", "last"]) {
+  const raw = word + " lane"
+  const cue = word + " slide"
+  assert.equal(classify(raw, true, "Natural", [], "", cue)?.action, word)
+  for (const notes of [[raw], ["", cue]]) {
+    assert.equal(classify(raw, true, "Natural", notes, "", cue), undefined)
+  }
+  for (const mode of ["VoiceDeck prefix", "Off"])
+    assert.equal(classify(raw, true, mode, [], "", cue), undefined)
+  assert.equal(
+    classify("voice deck " + raw, true, "VoiceDeck prefix", [], "", cue)
+      ?.action,
+    word,
+  )
+}
+for (const text of [
+  "next",
+  "day",
+  "no next land",
+  "the next land",
+  "previous land",
+  "next land soon",
+  "next land please",
+  "next stop",
+]) {
+  assert.equal(classify(text, true, "Natural", [], "", "NEXT SLIDE"), undefined)
+}
+assert.equal(
+  classify("next land", true, "Natural", [], "", "next day"),
+  undefined,
+)
+assert.match(
+  commandCheck("next land", "Natural", [], "", "NEXT SLIDE"),
+  /Recognized Next slide/,
+)
+assert.match(
+  commandCheck("next land", "Natural", ["next slide"], "", "NEXT SLIDE"),
+  /notes/,
+)
+console.log("Keyword confirmation, note protection and near misses passed")

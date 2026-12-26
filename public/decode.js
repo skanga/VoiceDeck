@@ -6,7 +6,7 @@ const elapsed = since => Math.round(performance.now() - since)
 const report = {}
 const progress = stage => postMessage({ stage, report })
 const prefix = "voicedeck-model:" + assets.href + ":"
-importScripts(asset("sherpa-onnx-asr.js"))
+importScripts(asset("sherpa-onnx-asr.js"), "./slide-keywords.js")
 const name = prefix + self.modelInfo.version + "-" + self.modelInfo.id
 async function load(cache, ext, size) {
   const url =
@@ -103,12 +103,15 @@ async function boot() {
       progress("Initializing speech engine…")
       const init = performance.now()
       const model = createOnlineRecognizer(self.Module)
+      const keywords = new SlideKeywords()
+      let spotter
       let stream
       let previous = ""
       let quietSamples = 0,
         spoke = false
       self.onmessage = ({ data }) => {
         if (data.stop) {
+          keywords.clear()
           stream?.free()
           stream = undefined
           previous = ""
@@ -129,7 +132,10 @@ async function boot() {
               new Float32Array(Math.round(data.rate * seconds)),
             )
         }
+        if (data.slideCommands && !spotter)
+          spotter = createSlideSpotter(self.Module)
         if (data.prepareCue) return
+        if (data.slideCommands) keywords.accept(data.rate, data.samples)
         // Measure contiguous quiet audio on the same timeline as recognition.
         // A stalled microphone cannot create a pause by elapsed time alone.
         let energy = 0
@@ -149,10 +155,17 @@ async function boot() {
         while (model.isReady(stream)) model.decode(stream)
         const text = model.getResult(stream).text.trim()
         const final = model.isEndpoint(stream)
+        const cue =
+          final && text && data.slideCommands
+            ? keywords.confirm(data.rate, text, spotter)
+            : undefined
         if (text && (final || previous !== text))
-          postMessage({ text, final, session: data.session })
+          postMessage({ text, final, session: data.session, cue })
         // Resetting an empty endpoint can discard speech still in the encoder lookahead.
-        if (final && text) model.reset(stream)
+        if (final && text) {
+          keywords.clear()
+          model.reset(stream)
+        }
         previous = final ? "" : text
       }
       report["Model initialization ms"] = elapsed(init)

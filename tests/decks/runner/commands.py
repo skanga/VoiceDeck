@@ -29,8 +29,8 @@ def install(t):
         if(typeof data==="number") window.currentSession=data
         return port.call(this,data,...rest)
       }
-      window.say=(text,final=true,session=currentSession)=>{
-        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session}}))
+      window.say=(text,final=true,session=currentSession,cue)=>{
+        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session,cue}}))
       }
     }""")
 
@@ -137,6 +137,11 @@ def check(t, wait, verify, notes, click):
     wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Recognized Next slide")
     verify(2)
     assert state() == [3, "", 0]
+    t.evaluate("()=>say('NEXT LAND',true,currentSession,'NEXT SLIDE')")
+    wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Audio match “NEXT SLIDE”")
+    assert t.evaluate("document.querySelector('.voice-check').textContent.includes('Recognized Next slide')")
+    assert state() == [3, "", 0]
+    verify(2)
     say("next light")
     wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Use “next light”")
     click("Use “next light” for Next slide")

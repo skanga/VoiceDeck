@@ -6,6 +6,8 @@
 
 Run `node --experimental-strip-types tests/decks/commands.mjs` for grammar and mode checks. The candidate and live browser runners play 16 individual Piper recordings through the virtual microphone, AudioWorklet and sherpa-onnx. Each clip starts a fresh capture, with the deck and presenter state preserved. The test checks the final recognition, a single action, the expected UI change and a synchronized audience image. It also watches for transient cursor movement. Only generated public command fixtures log recognized text.
 
+Three additional Piper voices repeat “next slide”. The test requires at least one recovery by the keyword model, no double moves and no cursor motion. It also plays 12 ordinary utterances, including “next day”, “next lane” and “next light”. Each must produce a final result with no slide change. Run `bash tests/decks/runner/fixtures.sh` to generate the public recordings in a disposable working directory with the repository checked out.
+
 A separate suite feeds controlled partial and final decoder results for all 16 actions, including stale events and races with Auto. The assertions check the exact slide history, word cursor, confirmed words, Q&A restoration and private audience pixels. The paused and continuous audio runs use fresh browser sessions.
 
 ## Manual cross-browser diagnostics

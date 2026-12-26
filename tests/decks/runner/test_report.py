@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from spoken import CASES
+from spoken import CASES, CONTRASTS
 from report import START, END, TARGETS, render, replace
 
 
@@ -19,7 +19,7 @@ class ReportTest(unittest.TestCase):
 
     def save(self, target="edge", **updates):
         data = dict(target=target, revision="a" * 40, wrapper="b" * 64, engine="v1.2.3",
-                    spoken=[phrase for phrase, *_ in CASES],
+                    spoken=[phrase for phrase, *_ in CASES], contrasts=CONTRASTS,
                     paused=[[20, 30]] * 5 + [[50, 1200]], continuous=[[10, 21]] * 6)
         (self.folder / f"{target}.json").write_text(json.dumps({**data, **updates}))
 
@@ -29,6 +29,8 @@ class ReportTest(unittest.TestCase):
     def test_maxima_and_scope(self):
         block = self.report()
         self.assertIn("All 16", block)
+        self.assertIn("4 voices", block)
+        self.assertIn("12 similar phrases", block)
         self.assertIn("84 automatic advances", block)
         self.assertIn("| 1,200.0 | 21.0 |", block)
         text = "intro" + START + "previous" + END + "credits"
@@ -39,7 +41,7 @@ class ReportTest(unittest.TestCase):
                 replace(bad, block)
 
     def test_reject_incomplete_or_mixed_builds(self):
-        for change in [dict(spoken=[]), dict(spoken=["Next slide"]*16), dict(wrapper="c"*64), dict(revision="d"*40), dict(engine="legacy"),
+        for change in [dict(contrasts=[]), dict(spoken=[]), dict(spoken=["Next slide"]*16), dict(wrapper="c"*64), dict(revision="d"*40), dict(engine="legacy"),
                        dict(paused=[[0, 1]] * 5), dict(continuous=[[0, 1]] * 7)]:
             self.save(**change)
             with self.assertRaises(ValueError):

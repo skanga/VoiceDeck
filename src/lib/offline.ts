@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=8")
+  const worker = new Worker("./decode.js?v=9")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -84,16 +84,17 @@ export class OfflineRecognizer {
   private mic?: MediaStream
   private timeout?: number
   shortCue = false
+  slideCommands = false
   onquiet?: () => void
   onvoice?: () => void
-  private subscriber?: (final: string, interim: string) => void
+  private subscriber?: (final: string, interim: string, cue?: string) => void
 
   constructor(
     private listening: () => void,
     private fail: (reason: string) => void,
   ) {}
 
-  onresult(callback: (final: string, interim: string) => void) {
+  onresult(callback: (final: string, interim: string, cue?: string) => void) {
     this.subscriber = callback
   }
 
@@ -110,6 +111,7 @@ export class OfflineRecognizer {
     final: boolean
     text: string
     quiet?: boolean
+    cue?: string
   }) {
     if (data.session !== this.session) return
     if (data.quiet !== undefined) {
@@ -117,7 +119,7 @@ export class OfflineRecognizer {
       else this.onvoice?.()
       return
     }
-    if (data.final) this.subscriber?.(data.text, "")
+    if (data.final) this.subscriber?.(data.text, "", data.cue)
     else this.subscriber?.("", data.text)
   }
 
@@ -152,7 +154,11 @@ export class OfflineRecognizer {
       if (this.context !== context) return
       this.worker = worker
       if (this.shortCue)
-        worker.postMessage({ prepareCue: true, shortCue: true })
+        worker.postMessage({
+          prepareCue: true,
+          shortCue: true,
+          slideCommands: this.slideCommands,
+        })
       const mic = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1 },
       })
@@ -183,6 +189,7 @@ export class OfflineRecognizer {
               rate: context.sampleRate,
               resuming,
               shortCue: this.shortCue,
+              slideCommands: this.slideCommands,
             },
             [data.samples.buffer],
           )

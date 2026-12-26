@@ -1,6 +1,6 @@
 # Voice commands for VoiceDeck
 
-Presenters can give short instructions while reading notes, improvising or answering questions. The same controls work in Rehearse and Present. Recognition runs locally through the existing speech model. No command markers belong in the notes.
+Presenters can give short instructions while reading notes, improvising or answering questions. The same controls work in Rehearse and Present. Recognition runs locally with sherpa-onnx. No command markers belong in the notes.
 
 ## Presenter controls
 
@@ -31,6 +31,8 @@ In Display, choose Natural (default), VoiceDeck prefix, or Off. Say one instruct
 
 In Present or Rehearse, open **Display → Test voice commands** while the microphone is running. Say “next slide” and watch the private readout. It shows the latest words from the recognizer and whether the command matched. The test suspends tracking and voice navigation. It never sends recognized speech to the audience.
 
+For a short instruction starting with “next”, “previous”, “first” or “last”, VoiceDeck can check the sound of the phrase a second time. If **Heard** says “NEXT LAND” and **Audio match** says “NEXT SLIDE”, check the line below for the decision. The two recognizers must agree on the direction. A transcript of “next land” alone never authorizes a move unless you explicitly assigned that phrase. Both the heard words and the command are checked against the notes in Natural mode.
+
 - If recognition stays in progress, pause and check for background speech.
 - If the words appear in the notes, try “advance one slide” or prefix the instruction with “VoiceDeck”.
 - If you consistently see another short phrase in Natural mode, select **Use … for Next slide**. Use a distinctive phrase you would never say during narration. VoiceDeck only accepts the exact phrase, and the note safeguards still apply.
@@ -46,6 +48,6 @@ Select **End voice test** and **Done** before trying the command for real. The r
 
 ## Release checks
 
-Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite uses one synthesized English voice with a fresh microphone start per command. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
+Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite uses a fresh microphone start for each command. It also checks “next slide” with three additional voices and requires zero advances on 12 similar phrases and mentions. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
 
 Future options include blanking and restoring the audience view, timer controls, text sizing, custom aliases and standalone script controls. Keep ending a presentation and stopping the microphone under direct user control.

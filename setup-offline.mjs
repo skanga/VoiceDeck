@@ -13,7 +13,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { pipeline } from "node:stream/promises"
 
-import { pin, runtime, source, useOrt } from "./sherpa.mjs"
+import { pin, source, useOrt } from "./sherpa.mjs"
 const { version, kind, sha256 } = pin
 const model = "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17"
 const temp = await mkdtemp(join(tmpdir(), "teleprompter-"))
@@ -37,13 +37,20 @@ async function unpack(name, tag, expected, local, fromSource = false) {
   return join(temp, name)
 }
 try {
-  const fromSource = kind === "source"
+  if (kind !== "source")
+    throw Error("The keyword recognizer needs a source pin")
   const directory = await unpack(
-    fromSource ? "sherpa-onnx-" + version.slice(1) : runtime(version),
+    "sherpa-onnx-" + version.slice(1),
     version,
     sha256,
     process.argv[2],
-    fromSource,
+    true,
+  )
+  const keywordDir = await unpack(
+    "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01",
+    "kws-models",
+    "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a",
+    process.argv[4],
   )
   const modelDir = await unpack(
     model,
@@ -60,58 +67,54 @@ try {
   const dest = "public/sherpa"
   await mkdir(dest, { recursive: true })
   const base = "sherpa-onnx-wasm-main-asr"
-  // The Emscripten loader indexes files by byte range in a single data blob.
-  const files = [],
-    buffers = []
-  let end = 0
-  for (const part of ["decoder", "encoder", "joiner", "tokens"]) {
-    const tokens = part === "tokens"
-    const data = await readFile(
-      join(modelDir, tokens ? "tokens.txt" : part + suffix),
+  const cmake = await readFile(
+    join(directory, "cmake/onnxruntime-wasm-simd.cmake"),
+    "utf8",
+  )
+  const ortVersion = cmake.match(/releases\/download\/v(\d+\.\d+\.\d+)\//)?.[1]
+  if (!ortVersion) throw Error("Unknown WebAssembly ONNX Runtime dependency")
+
+  // Use one WASM heap, one ONNX Runtime and one offline cache entry.
+  const asr = join(directory, "wasm/asr")
+  const assets = join(asr, "assets")
+  await rm(assets, { recursive: true, force: true })
+  await mkdir(assets)
+  for (const part of ["decoder", "encoder", "joiner"]) {
+    await copyFile(join(modelDir, part + suffix), join(assets, part + ".onnx"))
+    await copyFile(
+      join(keywordDir, part + "-epoch-12-avg-2-chunk-16-left-64.int8.onnx"),
+      join(assets, "kws-" + part + ".onnx"),
     )
-    const start = end
-    end += data.length
-    files.push({
-      filename: tokens ? "/tokens.txt" : "/" + part + ".onnx",
-      start,
-      end,
-    })
-    buffers.push(data)
   }
-  let runtimeDir = directory
-  let ortVersion
-  if (fromSource) {
-    const cmake = await readFile(
-      join(directory, "cmake/onnxruntime-wasm-simd.cmake"),
-      "utf8",
-    )
-    ortVersion = cmake.match(/releases\/download\/v(\d+\.\d+\.\d+)\//)?.[1]
-    if (!ortVersion) throw Error("Unknown WebAssembly ONNX Runtime dependency")
-    // Compile with the optimized model already present. Emscripten supplies
-    // the matching byte offsets, so no generated loader patch is needed.
-    const assets = join(directory, "wasm/asr/assets")
-    await rm(assets, { recursive: true, force: true })
-    await mkdir(assets)
-    for (let i = 0; i < files.length; i++)
-      await writeFile(join(assets, files[i].filename.slice(1)), buffers[i])
-    execFileSync("bash", ["build-wasm-simd-asr.sh"], {
-      cwd: directory,
-      stdio: "inherit",
-    })
-    runtimeDir = join(directory, "build-wasm-simd-asr/install/bin/wasm/asr")
-    for (const ext of [".data", ".js"])
-      await copyFile(join(runtimeDir, base + ext), join(dest, base + ext))
-  } else {
-    const js = await readFile(join(runtimeDir, base + ".js"), "utf8")
-    const marker = /loadPackage\(\{"files":.*?"remote_package_size":190951044\}/
-    if (!marker.test(js)) throw Error("Unexpected sherpa-onnx package layout")
-    const loader = js.replace(
+  await copyFile(join(modelDir, "tokens.txt"), join(assets, "tokens.txt"))
+  await copyFile(join(keywordDir, "tokens.txt"), join(assets, "kws-tokens.txt"))
+  const buildFile = join(asr, "CMakeLists.txt")
+  const original = await readFile(buildFile, "utf8")
+  const marker = "set(exported_functions"
+  if (!original.includes(marker)) throw Error("Unexpected sherpa-onnx exports")
+  await writeFile(
+    buildFile,
+    original.replace(
       marker,
-      "loadPackage(" + JSON.stringify({ files, remote_package_size: end }),
-    )
-    await writeFile(join(dest, base + ".data"), Buffer.concat(buffers))
-    await writeFile(join(dest, base + ".js"), loader)
-  }
+      marker +
+        `
+  SherpaOnnxCreateKeywordSpotter
+  SherpaOnnxCreateKeywordStream
+  SherpaOnnxDecodeKeywordStream
+  SherpaOnnxDestroyKeywordResult
+  SherpaOnnxDestroyKeywordSpotter
+  SherpaOnnxGetKeywordResult
+  SherpaOnnxIsKeywordStreamReady
+  SherpaOnnxResetKeywordStream`,
+    ),
+  )
+  execFileSync("bash", ["build-wasm-simd-asr.sh"], {
+    cwd: directory,
+    stdio: "inherit",
+  })
+  const runtimeDir = join(directory, "build-wasm-simd-asr/install/bin/wasm/asr")
+  for (const ext of [".data", ".js"])
+    await copyFile(join(runtimeDir, base + ext), join(dest, base + ext))
   await copyFile(join(runtimeDir, base + ".wasm"), join(dest, base + ".wasm"))
   const wrapper = "sherpa-onnx-asr.js"
   const wrapperCode = await readFile(join(runtimeDir, wrapper), "utf8")
@@ -123,6 +126,12 @@ try {
   const endpoint = "rule2MinTrailingSilence: 1.2"
   if (!wrapperCode.includes(endpoint))
     throw Error("Unexpected ASR endpoint config")
+  // Upstream's two JS bindings declare different versions of freeConfig.
+  // Scope the keyword binding so it cannot overwrite the ASR functions.
+  const kws = await readFile(
+    join(directory, "wasm/kws/sherpa-onnx-kws.js"),
+    "utf8",
+  )
   const configured = wrapperCode
     .replace(endpoint, "rule2MinTrailingSilence: 0.65")
     .replace("modelType: ''", "modelType: 'zipformer'")
@@ -140,9 +149,17 @@ try {
   }
   await writeFile(
     join(dest, wrapper),
-    "self.modelInfo = " + JSON.stringify(info) + ";\n" + configured,
+    "self.modelInfo = " +
+      JSON.stringify(info) +
+      ";\n" +
+      configured +
+      "\nself.createKws = (() => {\n" +
+      kws +
+      "\nreturn createKws;\n})();\n",
   )
-  console.log("Installed English Zipformer 20M INT8")
+  console.log(
+    "Installed English Zipformer 20M and GigaSpeech 3.3M keyword spotter",
+  )
 } finally {
   await rm(temp, { recursive: true, force: true })
 }

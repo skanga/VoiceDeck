@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import re
 
-from spoken import CASES
+from spoken import CASES, CONTRASTS
 
 START = "<!-- live-speech:start -->"
 END = "<!-- live-speech:end -->"
@@ -32,6 +32,8 @@ def render(folder, revision, wrapper, date, run_url):
             raise ValueError(f"Wrong build or target for {label}")
         if data.get("spoken") != [phrase for phrase, *_ in CASES]:
             raise ValueError(f"Incomplete spoken commands on {label}")
+        if data.get("contrasts") != [list(pair) for pair in CONTRASTS]:
+            raise ValueError(f"Incomplete voice contrast checks on {label}")
         engines.add(data["engine"])
         values = []
         for mode in ("paused", "continuous"):
@@ -49,6 +51,8 @@ def render(folder, revision, wrapper, date, run_url):
     engine = engines.pop()
     if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+|legacy", engine):
         raise ValueError("Unexpected engine version")
+    voices = {"lessac"} | {name for name, phrase in CONTRASTS if phrase == "Next slide"}
+    negatives = sum(phrase != "Next slide" for _, phrase in CONTRASTS)
     return "\n".join([
         START,
         "## Live browser tests",
@@ -57,7 +61,8 @@ def render(folder, revision, wrapper, date, run_url):
         "and every audience image matched the presenter’s slide. Speaker notes stayed private.",
         "",
         f"All {len(CASES)} [voice commands](docs/VOICE_COMMANDS.md) passed on each of the {len(rows)} targets "
-        "using synthesized English speech through the live microphone input and sherpa-onnx.",
+        "using synthesized English speech through the live microphone input and sherpa-onnx. "
+        f"On each target, “next slide” worked with {len(voices)} voices and {negatives} similar phrases caused no advances.",
         "",
         "Each value is the **slowest audience update in milliseconds** across six advances. "
         "Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.",
