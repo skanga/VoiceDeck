@@ -88,6 +88,7 @@ function canonical(text: string) {
     .replace(/^(next|previous|first|last) slight$/, "$1 slide")
     .replace(/^keep ahead /, "skip ahead ")
     .replace(/^hold a slide$/, "hold this slide")
+    .replace(/^pascoling$/, "pause scrolling")
     .replace(/^counsel advance$/, "cancel advance")
     .replace(/^ought to advance (on|off)$/, "auto advance $1")
 }
@@ -95,6 +96,7 @@ const starts = [
   "keep ahead",
   "hold a slide",
   "counsel advance",
+  "pascoling",
   "ought to advance",
   "next slight",
   "first slight",

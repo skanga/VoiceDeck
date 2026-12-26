@@ -7,6 +7,7 @@ from pathlib import Path
 from piper import PiperVoice, SynthesisConfig
 import numpy as np
 import wave
+from spoken import CASES
 
 from pptx import Presentation
 
@@ -52,6 +53,8 @@ def generate(folder):
         ends.append(len(recording) / 16)
         recording.extend([0] * 3200)
     (folder / "command.wav").write_bytes(wav(speak("Let’s take some questions.")))
+    for i, (phrase, *_) in enumerate(CASES):
+        (folder / f"spoken-{i}.wav").write_bytes(wav(speak(phrase + ".")))
     deck.save(folder / "test.pptx")
     (folder / "continuous.wav").write_bytes(wav(recording))
     (folder / "ends.json").write_text(json.dumps(ends[:-1]))

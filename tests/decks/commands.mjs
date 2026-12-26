@@ -79,3 +79,18 @@ assert.equal(
   classify("voicedecknext slide", true, "VoiceDeck prefix", []),
   undefined,
 )
+
+// An isolated substitution in the English recognizer must still respect
+// explicit prefix mode, ordinary mentions and scripted text.
+assert.equal(classify("PASCOLING", true, "Natural", [])?.action, "pause")
+assert.equal(classify("PASCO", false, "Natural", []), "pending")
+assert.equal(classify("PASCOLING", true, "VoiceDeck prefix", []), undefined)
+for (const text of ["pascoling", "pause scrolling"])
+  assert.equal(classify("PASCOLING", true, "Natural", [text]), undefined)
+for (const text of [
+  "past scrolling",
+  "pascoling example",
+  "scrolling",
+  "pasco",
+])
+  assert.equal(classify(text, true, "Natural", []), undefined)

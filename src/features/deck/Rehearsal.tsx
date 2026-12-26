@@ -213,12 +213,19 @@ export function Rehearsal({
   const listeningAllowed = scripted || mode !== "Off"
   const followingNotes = scripted && !paused && !qa
   const [automatic, setAutomatic] = useState(true)
+  const words = useMemo(() => wordsOf(slide.text), [slide.text])
+  // Even a long note can start with a two-word command. Prime the encoder
+  // before the first microphone frame and after each stream reset.
+  const primeCue =
+    mode !== "Off" ||
+    !followingNotes ||
+    !automatic ||
+    words.length < policy.recoverableCue
   const [armed, setArmed] = useState(false)
   const wordIndices = useMemo(
     () => tokens.filter(t => t.type === "TOKEN").map(t => t.index),
     [tokens],
   )
-  const words = useMemo(() => wordsOf(slide.text), [slide.text])
   const following = slides[index + 1]?.text ?? ""
   const nextWords = useMemo(() => wordsOf(following), [following])
   const [initialGate] = useState(() => new Evidence(words))
@@ -297,9 +304,7 @@ export function Rehearsal({
     preloaded.current = false
     const controller = new AbortController()
     if (!listeningAllowed && mic.current) pause()
-    if (mic.current)
-      mic.current.shortCue =
-        !followingNotes || !automatic || words.length < policy.recoverableCue
+    if (mic.current) mic.current.shortCue = primeCue
     if (!permitted && evidence.current.armed) {
       evidence.current.disarm()
       clearTimer()
@@ -321,16 +326,7 @@ export function Rehearsal({
       controller.abort()
       canAdvance.current = false
     }
-  }, [
-    index,
-    permitted,
-    audience,
-    listeningAllowed,
-    followingNotes,
-    automatic,
-    mode,
-    frames,
-  ])
+  }, [index, permitted, audience, listeningAllowed, primeCue, frames])
   useLayoutEffect(() => {
     if (mic.current) listen(mic.current)
   })
@@ -364,8 +360,7 @@ export function Rehearsal({
         if (mic.current === audio) pause(reason)
       },
     )
-    audio.shortCue =
-      !followingNotes || !automatic || words.length < policy.recoverableCue
+    audio.shortCue = primeCue
     mic.current = audio
     listen(audio)
     void audio.start(status === "Resume")
@@ -513,11 +508,6 @@ export function Rehearsal({
     if (next < 0 || next >= slides.length) return
     lastAuto.current = -Infinity
     setHeld(false)
-    if (mic.current)
-      mic.current.shortCue =
-        !followingNotes ||
-        !automatic ||
-        wordsOf(slides[next].text).length < policy.recoverableCue
     seek(-1)
     if (next !== index) {
       evidence.current = new Evidence(wordsOf(slides[next].text))

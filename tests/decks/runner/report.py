@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 
+from spoken import CASES
+
 START = "<!-- live-speech:start -->"
 END = "<!-- live-speech:end -->"
 TARGETS = {
@@ -27,6 +29,8 @@ def render(folder, revision, wrapper, date, run_url):
         data = json.loads((folder / f"{target}.json").read_text())
         if (data["target"], data["revision"], data["wrapper"]) != (target, revision, wrapper):
             raise ValueError(f"Wrong build or target for {label}")
+        if data.get("spoken") != [phrase for phrase, *_ in CASES]:
+            raise ValueError(f"Incomplete spoken commands on {label}")
         engines.add(data["engine"])
         values = []
         for mode in ("paused", "continuous"):
@@ -50,6 +54,9 @@ def render(folder, revision, wrapper, date, run_url):
         "",
         f"**All {len(rows) * 12} automatic advances passed** on {date}. No slide advanced early, "
         "and every audience image matched the presenter’s slide. Speaker notes stayed private.",
+        "",
+        f"All {len(CASES)} [voice commands](docs/VOICE_COMMANDS.md) passed on each of the {len(rows)} targets "
+        "using synthesized English speech through the live microphone input and sherpa-onnx.",
         "",
         "Each value is the **slowest audience update in milliseconds** across six advances. "
         "Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.",

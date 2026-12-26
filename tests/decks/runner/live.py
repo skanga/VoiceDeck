@@ -79,7 +79,10 @@ def main():
         continuous = (folder / "continuous.wav").read_bytes()
         ends = json.loads((folder / "ends.json").read_text())
         assert len(ends) == 6 and all(a < b for a, b in zip([0] + ends, ends))
+        import spoken
+        run(pw, browser, revision, bundle, deck, spoken.clips(folder), spoken=True)
         run(pw, browser, revision, bundle, deck, [(folder / "command.wav").read_bytes()], commands=True)
+        results["spoken"] = [phrase for phrase, *_ in spoken.CASES]
         for mode, audio in (("paused", clips), ("continuous", [continuous])):
             print("START", mode)
             try:
