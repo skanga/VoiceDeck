@@ -126,7 +126,7 @@ export function classify(
   final: boolean,
   mode: Mode,
   scripts: string[],
-  alias = "",
+  alternatives: readonly string[] = [],
   cue = "",
 ): Command | "pending" | undefined {
   if (mode === "Off") return
@@ -169,16 +169,16 @@ export function classify(
     final && possible && normalize(cue) === direction[1] + " slide"
       ? normalize(cue)
       : canonical(body)
-  const custom = mode === "Natural" && !!alias && normalized === alias
-  const command: Command | undefined = custom
-    ? { action: "next" }
-    : parse(phrase)
+  const custom = mode === "Natural" && alternatives.includes(normalized)
+  const command: Command | undefined =
+    parse(phrase) ?? (custom ? { action: "next" } : undefined)
   if (
     !final &&
     (!body ||
       possible ||
       command ||
-      (mode === "Natural" && alias.startsWith(normalized)) ||
+      (mode === "Natural" &&
+        alternatives.some(p => p.startsWith(normalized))) ||
       starts.some(
         p =>
           p.startsWith(body) ||
@@ -196,6 +196,7 @@ export function classify(
       return [
         body,
         phrase,
+        ...(custom ? ["next slide"] : []),
         ...("count" in command
           ? [
               command.action === "goto"
@@ -256,11 +257,11 @@ export function commandCheck(
   raw: string,
   mode: Mode,
   scripts: string[],
-  alias: string,
+  alternatives: readonly string[],
   cue = "",
 ) {
   if (mode === "Off") return "Voice commands are off."
-  const found = classify(raw, true, mode, scripts, alias, cue)
+  const found = classify(raw, true, mode, scripts, alternatives, cue)
   if (found && found !== "pending") {
     if (found.action === "next") return "Recognized Next slide."
     return (
@@ -271,7 +272,7 @@ export function commandCheck(
   }
   if (mode === "VoiceDeck prefix" && !/^voice ?deck /.test(normalize(raw)))
     return "Say VoiceDeck before the command."
-  if (classify(raw, true, mode, [], alias, cue))
+  if (classify(raw, true, mode, [], alternatives, cue))
     return "This phrase appears in the notes. Say VoiceDeck before it."
   return "No command matched. Try “advance one slide”."
 }

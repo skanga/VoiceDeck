@@ -37,9 +37,19 @@ For a short instruction starting with “next”, “previous”, “first” or
 
 - If recognition stays in progress, pause and check for background speech.
 - If the words appear in the notes, try “advance one slide” or prefix the instruction with “VoiceDeck”.
-- If you consistently see another short phrase in Natural mode, select **Use … for Next slide**. Use a distinctive phrase you would never say during narration. VoiceDeck only accepts the exact phrase, and the note safeguards still apply.
+- In Natural mode, **Use … for Next slide** adds the phrase you just tested to your list of alternatives.
 
-Select **End voice test** and **Done** before trying the command for real. The readout clears when you leave the test. A phrase you assign stays in memory for this presenter session only. Select **Forget phrase** to remove it earlier.
+Select **End voice test** and **Done** before trying the command for real. The readout clears when you leave the test.
+
+## Personal alternatives for Next slide
+
+1. Choose **Display** and set **Voice commands** to **Natural**. If the private test is running, select **End voice test**.
+2. Under **Next slide alternatives**, enter the words VoiceDeck heard, such as `next line`. Select **Add phrase**.
+3. Repeat for `next night` or another phrase, then select **Done**. You can keep saying “next slide”.
+
+Add only phrases you are comfortable using as commands. Saying an alternative literally on its own also advances one slide. A longer sentence containing it does not count. When following notes, VoiceDeck protects both the alternative and “next slide” if either appears in the current or following notes. Prefix mode and Off ignore the list.
+
+Each alternative needs two to five words. Built-in commands cannot be reassigned. Use **Remove** on any entry to forget just that phrase. The list stays in memory only for this presentation or rehearsal and is never sent to the audience.
 
 ## Interaction plan
 
@@ -50,6 +60,6 @@ Select **End voice test** and **Done** before trying the command for real. The r
 
 ## Release checks
 
-Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite checks each command separately, then keeps one 48 kHz microphone open for “advance one slide”, “next slide” twice, “first slide” and “last slide”. The expected slide numbers are 2, 3, 4, 1 and 7. It also checks “next slide” with three additional voices and requires zero advances on 14 similar phrases and mentions, including “first light” and “last night”. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
+Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite checks each command separately, then keeps one 48 kHz microphone open for “advance one slide”, “next slide” twice, “first slide” and “last slide”. The expected slide numbers are 2, 3, 4, 1 and 7. It also checks “next slide” with three additional voices and requires zero advances on 15 similar phrases and mentions, including “first light” and “last night”. It then replays the same recordings of “next line” and “next night” with both alternatives explicitly enabled and checks that each moves one slide. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
 
 Future options include blanking and restoring the audience view, timer controls, text sizing, custom aliases and standalone script controls. Keep ending a presentation and stopping the microphone under direct user control.

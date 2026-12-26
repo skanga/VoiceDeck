@@ -3,6 +3,7 @@
 import io
 import time
 from pptx import Presentation
+from spoken import enter_phrase
 
 
 def fixture(deck):
@@ -155,7 +156,7 @@ def check(t, wait, verify, notes, click):
     click("Done")
     go("next light", 4)
     click("Display")
-    click("Forget phrase")
+    click("Remove “next light”")
     click("Done")
     say("next light")
     assert state()[0] == 4
@@ -197,6 +198,40 @@ def check(t, wait, verify, notes, click):
     click("Hide live feedback")
     click("Done")
     wait("x=>!document.querySelector('.command-status')", 1)
+    click("Restart")
+    verify(0)
+    for phrase in ("NEXT LINE", "NEXT NIGHT"):
+        say(phrase)
+    assert state() == [1, "", 0]
+
+    click("Display")
+    for phrase in ("Next line", "next night"):
+        enter_phrase(t, phrase)
+        click("Add phrase")
+    enter_phrase(t, "NEXT LINE")
+    assert t.evaluate("document.querySelector('.voice-check form button').disabled")
+    click("Done")
+    t.evaluate("()=>{window.moves=[]}")
+    say("NEXT LINE", False)
+    say("NEXT LINE FOLLOWS")
+    assert state() == [1, "", 0]
+    go("NEXT LINE", 2)
+    go("NEXT NIGHT", 3)
+    assert state() == [3, "", 0]
+    click("Display")
+    click("Remove “next line”")
+    click("Done")
+    say("NEXT LINE")
+    assert state() == [3, "", 0]
+    go("NEXT NIGHT", 4)
+    # Slide 5 contains “next slide”, so the note guard now applies.
+    say("NEXT NIGHT")
+    assert state() == [4, "", 0]
+    assert t.evaluate("moves.map(m=>m[0])") == [2, 3, 4]
+    click("Display")
+    click("Remove “next night”")
+    click("Done")
+    print("PASS two personal phrases, exact matching, individual removal and script guard", flush=True)
     print("PASS reported recognizer outputs in Present after the private test", flush=True)
     print("PASS private command test, alias, forget and audience isolation", flush=True)
     print("PASS all 16 commands, Q&A restore, false activations, duplicate advances and transcript isolation", flush=True)

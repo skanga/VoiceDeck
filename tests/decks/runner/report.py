@@ -63,7 +63,8 @@ def render(folder, revision, wrapper, date, run_url):
         f"All {len(CASES)} [voice commands](docs/VOICE_COMMANDS.md) passed on each of the {len(rows)} targets "
         "using synthesized English speech through the live microphone input and sherpa-onnx. "
         f"On each target, “next slide” worked with {len(voices)} voices and {negatives} similar phrases caused no advances. "
-        "Five consecutive commands also moved the presenter and audience together without restarting the microphone.",
+        "Five consecutive commands also moved the presenter and audience together without restarting the microphone. "
+        "Replaying “next line” and “next night” after adding them as personal alternatives moved one slide each.",
         "",
         "Each value is the **slowest audience update in milliseconds** across six advances. "
         "Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.",

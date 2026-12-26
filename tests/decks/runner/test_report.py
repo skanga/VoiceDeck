@@ -30,7 +30,7 @@ class ReportTest(unittest.TestCase):
         block = self.report()
         self.assertIn("All 16", block)
         self.assertIn("4 voices", block)
-        self.assertIn("14 similar phrases", block)
+        self.assertIn("15 similar phrases", block)
         self.assertIn("84 automatic advances", block)
         self.assertIn("| 1,200.0 | 21.0 |", block)
         text = "intro" + START + "previous" + END + "credits"

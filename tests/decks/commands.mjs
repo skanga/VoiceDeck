@@ -138,19 +138,19 @@ for (const phrase of [
 ])
   assert.equal(nextAlias(phrase), "")
 assert.equal(
-  classify("next light", true, "Natural", script, "next light")?.action,
+  classify("next light", true, "Natural", script, ["next light"])?.action,
   "next",
 )
 assert.equal(
-  classify("next light", true, "Natural", ["the next light"], "next light"),
+  classify("next light", true, "Natural", ["the next light"], ["next light"]),
   undefined,
 )
 assert.equal(
-  classify("next light", true, "Off", script, "next light"),
+  classify("next light", true, "Off", script, ["next light"]),
   undefined,
 )
-assert.match(commandCheck("next slide", "Natural", ["next slide"], ""), /notes/)
-assert.match(commandCheck("next slide", "VoiceDeck prefix", [], ""), /before/)
+assert.match(commandCheck("next slide", "Natural", ["next slide"], []), /notes/)
+assert.match(commandCheck("next slide", "VoiceDeck prefix", [], []), /before/)
 
 // Transcription alone must never turn these into commands. The keyword
 // model can only help on final speech with a matching direction.
@@ -170,7 +170,7 @@ for (const raw of [
   if (raw.startsWith("NEXT ")) {
     assert.equal(classify(raw, false, "Natural", []), "pending")
     assert.equal(
-      classify(raw, true, "Natural", [], "", "NEXT SLIDE")?.action,
+      classify(raw, true, "Natural", [], [], "NEXT SLIDE")?.action,
       "next",
     )
   }
@@ -178,14 +178,14 @@ for (const raw of [
 for (const word of ["next", "previous", "first", "last"]) {
   const raw = word + " lane"
   const cue = word + " slide"
-  assert.equal(classify(raw, true, "Natural", [], "", cue)?.action, word)
+  assert.equal(classify(raw, true, "Natural", [], [], cue)?.action, word)
   for (const notes of [[raw], ["", cue]]) {
-    assert.equal(classify(raw, true, "Natural", notes, "", cue), undefined)
+    assert.equal(classify(raw, true, "Natural", notes, [], cue), undefined)
   }
   for (const mode of ["VoiceDeck prefix", "Off"])
-    assert.equal(classify(raw, true, mode, [], "", cue), undefined)
+    assert.equal(classify(raw, true, mode, [], [], cue), undefined)
   assert.equal(
-    classify("voice deck " + raw, true, "VoiceDeck prefix", [], "", cue)
+    classify("voice deck " + raw, true, "VoiceDeck prefix", [], [], cue)
       ?.action,
     word,
   )
@@ -200,18 +200,65 @@ for (const text of [
   "next land please",
   "next stop",
 ]) {
-  assert.equal(classify(text, true, "Natural", [], "", "NEXT SLIDE"), undefined)
+  assert.equal(classify(text, true, "Natural", [], [], "NEXT SLIDE"), undefined)
 }
 assert.equal(
-  classify("next land", true, "Natural", [], "", "next day"),
+  classify("next land", true, "Natural", [], [], "next day"),
   undefined,
 )
 assert.match(
-  commandCheck("next land", "Natural", [], "", "NEXT SLIDE"),
+  commandCheck("next land", "Natural", [], [], "NEXT SLIDE"),
   /Recognized Next slide/,
 )
 assert.match(
-  commandCheck("next land", "Natural", ["next slide"], "", "NEXT SLIDE"),
+  commandCheck("next land", "Natural", ["next slide"], [], "NEXT SLIDE"),
   /notes/,
 )
 console.log("Keyword confirmation, note protection and near misses passed")
+
+const alternatives = ["next line", "next night"]
+for (const input of ["NEXT LINE", "Next night."]) {
+  assert.equal(classify(input, true, "Natural", script), undefined)
+  assert.equal(
+    classify(input, false, "Natural", script, alternatives),
+    "pending",
+  )
+  assert.equal(
+    classify(input, true, "Natural", script, alternatives)?.action,
+    "next",
+  )
+  assert.match(
+    commandCheck(input, "Natural", script, alternatives),
+    /Recognized Next slide/,
+  )
+  for (const mode of ["Off", "VoiceDeck prefix"])
+    assert.equal(classify(input, true, mode, script, alternatives), undefined)
+  for (const notes of [
+    [input],
+    ["", input],
+    ["Next slide"],
+    ["", "Next slide"],
+  ])
+    assert.equal(
+      classify(input, true, "Natural", notes, alternatives),
+      undefined,
+    )
+}
+for (const text of [
+  "next",
+  "the next line",
+  "next night we traveled",
+  "don't say next line",
+])
+  assert.equal(classify(text, true, "Natural", script, alternatives), undefined)
+assert.equal(
+  classify("next line", true, "Natural", script, ["next night"]),
+  undefined,
+)
+assert.equal(
+  classify("next night", true, "Natural", script, ["next night"])?.action,
+  "next",
+)
+console.log(
+  "Multiple explicit Next slide alternatives and note protections passed",
+)
