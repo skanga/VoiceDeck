@@ -126,8 +126,8 @@ function SlideAlternatives({
       ) : (
         <>
           <small>
-            Enter what you heard. Saying that phrase on its own will also move
-            the slides.
+            Enter the words shown after “Heard”. Saying them on their own can
+            move the slides.
           </small>
           <form
             onSubmit={event => {
@@ -155,6 +155,19 @@ function SlideAlternatives({
                 : "Try 2–5 words or a distinctive word of at least 6 letters. Commands and negatives are reserved."}
             </small>
           )}
+          <label>
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={event => change(phrases, event.target.checked)}
+            />
+            Remember on this device
+          </label>
+          <small>
+            {remember
+              ? "Saved in this browser for other decks too. Uncheck to delete the saved list."
+              : "This presentation only."}
+          </small>
           {phrases.length > 0 && (
             <ul>
               {phrases.map(p => (
@@ -169,19 +182,6 @@ function SlideAlternatives({
               ))}
             </ul>
           )}
-          <label>
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={event => change(phrases, event.target.checked)}
-            />
-            Remember on this device
-          </label>
-          <small>
-            {remember
-              ? "Saved in this browser for other decks too. Uncheck to delete the saved list."
-              : "This presentation only."}
-          </small>
         </>
       )}
     </div>
@@ -1026,120 +1026,124 @@ export function Rehearsal({
       )}
       {panel === "Display" && (
         <div className="practice-panel sliders">
-          <label>
-            Voice commands
-            <select
-              value={mode}
-              onChange={event => {
-                const value = event.target.value as Mode
-                setMode(value)
-                notify("")
-                setProbe(null)
-                resetEvidence()
-                mic.current?.resetStream()
-                try {
-                  localStorage.setItem("voicedeck:commands", value)
-                } catch {
-                  /* Session only. */
-                }
-              }}
-            >
-              <option>Natural</option>
-              <option>VoiceDeck prefix</option>
-              <option>Off</option>
-            </select>
-          </label>
-          <section className="voice-check">
-            <button
-              disabled={status !== "Pause"}
-              onClick={() => testing(!probe)}
-            >
-              {probe ? "End voice test" : "Test voice commands"}
-            </button>
-            {probe ? (
-              <>
-                <small>
-                  Private test · Slides and scrolling stay put. Say a command.
+          <div className="display-options">
+            <label>
+              Voice commands
+              <select
+                value={mode}
+                onChange={event => {
+                  const value = event.target.value as Mode
+                  setMode(value)
+                  notify("")
+                  setProbe(null)
+                  resetEvidence()
+                  mic.current?.resetStream()
+                  try {
+                    localStorage.setItem("voicedeck:commands", value)
+                  } catch {
+                    /* Session only. */
+                  }
+                }}
+              >
+                <option>Natural</option>
+                <option>VoiceDeck prefix</option>
+                <option>Off</option>
+              </select>
+            </label>
+            <section className="voice-check">
+              <button
+                disabled={status !== "Pause"}
+                onClick={() => testing(!probe)}
+              >
+                {probe ? "End voice test" : "Test voice commands"}
+              </button>
+              {probe ? (
+                <>
+                  <small>
+                    Private test · Slides and scrolling stay put. Say a command.
+                  </small>
+                  <div role="status">
+                    {probe.text ? (
+                      <>
+                        Heard “{probe.text.slice(-100)}”<br />
+                        {probe.cue && (
+                          <>
+                            Audio match “{probe.cue}”<br />
+                          </>
+                        )}
+                        {probe.final
+                          ? commandCheck(
+                              probe.text,
+                              mode,
+                              scripts,
+                              alternatives,
+                              probe.cue,
+                            )
+                          : "Listening for the end of the phrase…"}
+                      </>
+                    ) : (
+                      "Listening…"
+                    )}
+                  </div>
+                </>
+              ) : (
+                status !== "Pause" && (
+                  <small>Start the microphone to test.</small>
+                )
+              )}
+              {!probe && (
+                <>
+                  <button
+                    onClick={() => {
+                      notify("")
+                      setFeedback(!feedback)
+                    }}
+                  >
+                    {feedback ? "Hide live feedback" : "Show live feedback"}
+                  </button>
+                  <small>
+                    See results in the presenter window while you navigate.
+                  </small>
+                </>
+              )}
+              {mode === "Natural" && (!probe || suggestion) && (
+                <SlideAlternatives
+                  phrases={alternatives}
+                  suggestion={suggestion}
+                  remember={remember}
+                  change={changeAlternatives}
+                />
+              )}
+              {saveError && (
+                <small role="alert">
+                  Browser storage unavailable. Changes apply here, but the saved
+                  list could not be updated.
                 </small>
-                <div role="status">
-                  {probe.text ? (
-                    <>
-                      Heard “{probe.text.slice(-100)}”<br />
-                      {probe.cue && (
-                        <>
-                          Audio match “{probe.cue}”<br />
-                        </>
-                      )}
-                      {probe.final
-                        ? commandCheck(
-                            probe.text,
-                            mode,
-                            scripts,
-                            alternatives,
-                            probe.cue,
-                          )
-                        : "Listening for the end of the phrase…"}
-                    </>
-                  ) : (
-                    "Listening…"
-                  )}
-                </div>
-              </>
-            ) : (
-              status !== "Pause" && <small>Start the microphone to test.</small>
-            )}
-            {!probe && (
-              <>
-                <button
-                  onClick={() => {
-                    notify("")
-                    setFeedback(!feedback)
-                  }}
-                >
-                  {feedback ? "Hide live feedback" : "Show live feedback"}
-                </button>
-                <small>
-                  See results in the presenter window while you navigate.
-                </small>
-              </>
-            )}
-            {mode === "Natural" && (!probe || suggestion) && (
-              <SlideAlternatives
-                phrases={alternatives}
-                suggestion={suggestion}
-                remember={remember}
-                change={changeAlternatives}
-              />
-            )}
-            {saveError && (
-              <small role="alert">
-                Browser storage unavailable. Changes apply here, but the saved
-                list could not be updated.
-              </small>
-            )}
-          </section>
-          {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (
-            <label key={k}>
-              {k}
+              )}
+            </section>
+            {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (
+              <label key={k}>
+                {k}
+                <input
+                  type="range"
+                  min={ranges[k][0]}
+                  max={ranges[k][1]}
+                  value={style[k]}
+                  onChange={e =>
+                    setStyle({ ...style, [k]: Number(e.target.value) })
+                  }
+                />
+              </label>
+            ))}
+            <label>
+              Mirror notes
               <input
-                type="range"
-                min={ranges[k][0]}
-                max={ranges[k][1]}
-                value={style[k]}
-                onChange={e =>
-                  setStyle({ ...style, [k]: Number(e.target.value) })
-                }
+                type="checkbox"
+                checked={mirror}
+                onChange={e => setMirror(e.target.checked)}
               />
             </label>
-          ))}
-          <label>
-            Mirror notes
-            <input
-              type="checkbox"
-              checked={mirror}
-              onChange={e => setMirror(e.target.checked)}
-            />
-          </label>
+          </div>
           <button
             onClick={() => {
               setPanel(null)
