@@ -46,6 +46,18 @@ CONTRASTS = (
 )
 
 
+def fixture(deck):
+    # Give the contrast test a slide with no shared words, including "the"
+    # and "is". Normal narration should follow those words when present.
+    from pptx import Presentation
+
+    doc = Presentation(io.BytesIO(deck))
+    doc.slides[2].notes_slide.notes_text_frame.text = "Bright stars glow above mountain peaks."
+    output = io.BytesIO()
+    doc.save(output)
+    return output.getvalue()
+
+
 def clips(folder):
     return [(folder / f"spoken-{i}.wav").read_bytes() for i in range(len(CASES))]
 
@@ -104,8 +116,9 @@ def check(t, wait, verify, click, prepare, audio):
 
 def contrasts(t, wait, verify, click, prepare):
     """Distinguish genuine slide commands from near neighbors in actual PCM."""
-    click("Restart")
-    verify(0)
+    click("Slides")
+    click("Slide 3")
+    verify(2)
     failures = []
     rescued = 0
     for i, (speaker, phrase) in enumerate(CONTRASTS):
@@ -123,8 +136,8 @@ def contrasts(t, wait, verify, click, prepare):
         })""")
         expected = phrase == "Next slide"
         ok = (len(observed["finals"]) == 1 and
-              observed["moves"] == ([2] if expected else []) and
-              observed["slide"] == (2 if expected else 1) and
+              observed["moves"] == ([4] if expected else []) and
+              observed["slide"] == (4 if expected else 3) and
               not observed["cursor"])
         if expected and ok and observed["finals"][0][1] == "NEXT SLIDE":
             rescued += 1
@@ -133,9 +146,10 @@ def contrasts(t, wait, verify, click, prepare):
             failures.append((speaker, phrase))
         verify(observed["slide"] - 1)
         click("Pause")
-        if observed["slide"] != 1:
-            click("Restart")
-            verify(0)
+        if observed["slide"] != 3:
+            click("Slides")
+            click("Slide 3")
+            verify(2)
     assert not failures, failures
     assert rescued, "No additional voice exercised the keyword recognizer"
     print("PASS voice and near-miss checks, audio confirmations", rescued, flush=True)
