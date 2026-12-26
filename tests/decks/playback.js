@@ -25,6 +25,7 @@
         if (data.text)
           results.push({
             text: window.publicCommands ? data.text : undefined,
+            cue: window.publicCommands ? data.cue : undefined,
             final: data.final,
             at: performance.now(),
           })

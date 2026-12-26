@@ -38,6 +38,9 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
     if commands:
         import commands as controls
         deck = controls.fixture(deck)
+    if spoken:
+        from spoken import fixture
+        deck = fixture(deck)
     timings = []
     notes = [
         s.notes_slide.notes_text_frame.text
@@ -190,8 +193,9 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
 
         verify(0)
         if spoken:
-            from spoken import check
+            from spoken import check, contrasts
             check(t, wait_for, verify, click, prepare_audio, clips)
+            contrasts(t, wait_for, verify, click, prepare_audio)
             if brand == "firefox":
                 from spoken import connected
                 connected(t, wait_for, verify, click, prepare_audio, clips[0])

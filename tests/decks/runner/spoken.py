@@ -2,6 +2,7 @@
 
 import io
 import wave
+from pathlib import Path
 
 # Expected source number, Auto state and presenter-only status after each action.
 CASES = (
@@ -22,6 +23,39 @@ CASES = (
     ("Let's take some questions", 1, True, "Q&A"),
     ("Let's resume the presentation", 1, True, ""),
 )
+
+
+# One original speaker plus three additional voices for the audio verifier.
+# These are literal utterances. None of the reported substitutions is an alias.
+CONTRASTS = (
+    ("amy", "Next slide"),
+    ("northern_english_male", "Next slide"),
+    ("ryan", "Next slide"),
+    ("amy", "Like slab"),
+    ("ryan", "T night"),
+    ("northern_english_male", "Next night"),
+    ("amy", "Next day"),
+    ("ryan", "Next lamb"),
+    ("ryan", "Next lane"),
+    ("amy", "Next leg"),
+    ("northern_english_male", "Next land"),
+    ("northern_english_male", "Next line"),
+    ("ryan", "Next light"),
+    ("amy", "Next slide is important"),
+    ("ryan", "Don't go to the next slide"),
+)
+
+
+def fixture(deck):
+    # Give the contrast test a slide with no shared words, including "the"
+    # and "is". Normal narration should follow those words when present.
+    from pptx import Presentation
+
+    doc = Presentation(io.BytesIO(deck))
+    doc.slides[2].notes_slide.notes_text_frame.text = "Bright stars glow above mountain peaks."
+    output = io.BytesIO()
+    doc.save(output)
+    return output.getvalue()
 
 
 def clips(folder):
@@ -80,9 +114,49 @@ def check(t, wait, verify, click, prepare, audio):
     print("PASS 16/16 spoken commands through sherpa-onnx", flush=True)
 
 
+def contrasts(t, wait, verify, click, prepare):
+    """Distinguish genuine slide commands from near neighbors in actual PCM."""
+    click("Slides")
+    click("Slide 3")
+    verify(2)
+    failures = []
+    rescued = 0
+    for i, (speaker, phrase) in enumerate(CONTRASTS):
+        clip = Path(f"speech/contrast-{i}.wav").read_bytes()
+        with wave.open(io.BytesIO(clip)) as stream:
+            duration = stream.getnframes() * 1000 / stream.getframerate()
+        prepare(clip)
+        t.evaluate("()=>{window.moves=[];window.highlighted=false}")
+        click("Resume")
+        wait("ms=>begin>0 && performance.now()-begin>ms", duration + 2700)
+        observed = t.evaluate("""()=>({
+          finals:results.filter(r=>r.final).map(r=>[r.text,r.cue || ""]),
+          moves:moves.map(m=>m[0]),cursor:!!window.highlighted,
+          slide:parseInt(document.querySelector('.bottom strong').textContent)
+        })""")
+        expected = phrase == "Next slide"
+        ok = (len(observed["finals"]) == 1 and
+              observed["moves"] == ([4] if expected else []) and
+              observed["slide"] == (4 if expected else 3) and
+              not observed["cursor"])
+        if expected and ok and observed["finals"][0][1] == "NEXT SLIDE":
+            rescued += 1
+        print("CONTRAST", "PASS" if ok else "FAIL", speaker, phrase, observed, flush=True)
+        if not ok:
+            failures.append((speaker, phrase))
+        verify(observed["slide"] - 1)
+        click("Pause")
+        if observed["slide"] != 3:
+            click("Slides")
+            click("Slide 3")
+            verify(2)
+    assert not failures, failures
+    assert rescued, "No additional voice exercised the keyword recognizer"
+    print("PASS voice and near-miss checks, audio confirmations", rescued, flush=True)
+
+
 def connected(t, wait, verify, click, prepare, next_slide):
     """Repeat the Windows reproduction with one 48 kHz stream per trial."""
-    from pathlib import Path
 
     with wave.open(str(Path("speech/0.wav"))) as note:
         lead = note.readframes(16000)

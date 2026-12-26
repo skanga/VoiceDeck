@@ -7,7 +7,7 @@ from pathlib import Path
 from piper import PiperVoice, SynthesisConfig
 import numpy as np
 import wave
-from spoken import CASES
+from spoken import CASES, CONTRASTS
 
 from pptx import Presentation
 
@@ -36,9 +36,9 @@ def generate(folder):
     deck = Presentation()
     recording = array("h")
     ends = []
-    def speak(note):
-        audio = np.concatenate([chunk.audio_float_array for chunk in voice.synthesize(note, syn_config=config)])
-        samples = np.interp(np.arange(0, len(audio), voice.config.sample_rate / 16000), np.arange(len(audio)), audio)
+    def speak(note, speaker=voice, settings=config):
+        audio = np.concatenate([chunk.audio_float_array for chunk in speaker.synthesize(note, syn_config=settings)])
+        samples = np.interp(np.arange(0, len(audio), speaker.config.sample_rate / 16000), np.arange(len(audio)), audio)
         pcm = array("h", (samples * 30000).astype("<i2").tobytes())
         last = max(j for j, sample in enumerate(pcm) if abs(sample) > 160)
         return array("h", [0] * 3200) + pcm[:last + 1]
@@ -55,6 +55,13 @@ def generate(folder):
     (folder / "command.wav").write_bytes(wav(speak("Let’s take some questions.")))
     for i, (phrase, *_) in enumerate(CASES):
         (folder / f"spoken-{i}.wav").write_bytes(wav(speak(phrase + ".")))
+    normal = SynthesisConfig(noise_scale=0.0, noise_w_scale=0.0, length_scale=1.0)
+    for name in sorted({name for name, _ in CONTRASTS}):
+        speaker = PiperVoice.load(name + ".onnx")
+        for i, (current, phrase) in enumerate(CONTRASTS):
+            if current == name:
+                (folder / f"contrast-{i}.wav").write_bytes(wav(speak(phrase + ".", speaker, normal)))
+        del speaker
     deck.save(folder / "test.pptx")
     (folder / "continuous.wav").write_bytes(wav(recording))
     (folder / "ends.json").write_text(json.dumps(ends[:-1]))

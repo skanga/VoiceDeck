@@ -179,9 +179,11 @@ export function Rehearsal({
   const [{ cursor }, move] = useState({ cursor: confirmed.current })
   const setCursor = (cursor: number) => move({ cursor })
   const [panel, showPanel] = useState<"Slides" | "Display" | null>(null)
-  const [probe, setProbe] = useState<{ text: string; final: boolean } | null>(
-    null,
-  )
+  const [probe, setProbe] = useState<{
+    text: string
+    final: boolean
+    cue?: string
+  } | null>(null)
   const [alias, setAlias] = useState("")
   function testing(active: boolean) {
     lastAuto.current = -Infinity
@@ -248,7 +250,7 @@ export function Rehearsal({
   const suggestion =
     probe?.final &&
     mode === "Natural" &&
-    !classify(probe.text, true, mode, scripts, alias)
+    !classify(probe.text, true, mode, scripts, alias, probe.cue)
       ? nextAlias(probe.text)
       : ""
   const [initialGate] = useState(() => new Evidence(words))
@@ -479,6 +481,7 @@ export function Rehearsal({
     mic.current?.resetStream()
   }
   function listen(audio: OfflineRecognizer) {
+    audio.slideCommands = mode !== "Off"
     audio.onquiet = () => {
       if (mic.current !== audio || probe || !followingNotes || !automatic)
         return
@@ -488,13 +491,20 @@ export function Rehearsal({
     audio.onvoice = () => {
       evidence.current.setQuiet(false)
     }
-    audio.onresult((final, interim) => {
+    audio.onresult((final, interim, cue) => {
       if (mic.current !== audio) return
       if (probe) {
-        setProbe({ text: final || interim, final: !!final })
+        setProbe({ text: final || interim, final: !!final, cue })
         return
       }
-      const command = classify(final || interim, !!final, mode, scripts, alias)
+      const command = classify(
+        final || interim,
+        !!final,
+        mode,
+        scripts,
+        alias,
+        cue,
+      )
       candidate.current = command === "pending"
       if (command === "pending") {
         evidence.current.disarm()
@@ -892,8 +902,19 @@ export function Rehearsal({
                   {probe.text ? (
                     <>
                       Heard “{probe.text.slice(-100)}”<br />
+                      {probe.cue && (
+                        <>
+                          Audio match “{probe.cue}”<br />
+                        </>
+                      )}
                       {probe.final
-                        ? commandCheck(probe.text, mode, scripts, alias)
+                        ? commandCheck(
+                            probe.text,
+                            mode,
+                            scripts,
+                            alias,
+                            probe.cue,
+                          )
                         : "Listening for the end of the phrase…"}
                     </>
                   ) : (

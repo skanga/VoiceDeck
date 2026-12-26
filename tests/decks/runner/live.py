@@ -83,6 +83,7 @@ def main():
         run(pw, browser, revision, bundle, deck, spoken.clips(folder), spoken=True)
         run(pw, browser, revision, bundle, deck, [(folder / "command.wav").read_bytes()], commands=True)
         results["spoken"] = [phrase for phrase, *_ in spoken.CASES]
+        results["contrasts"] = spoken.CONTRASTS
         for mode, audio in (("paused", clips), ("continuous", [continuous])):
             print("START", mode)
             try:

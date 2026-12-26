@@ -12,6 +12,7 @@ const notices = [
   readFileSync("LICENSE", "utf8"),
   `Speech engine: sherpa-onnx ${pin.version} (Apache-2.0)\nhttps://github.com/k2-fsa/sherpa-onnx/tree/${pin.version}\nVoiceDeck configures the wrapper for English and repackages the model.`,
   `Streaming Zipformer 20M (Apache-2.0)${useOrt ? ", converted to ORT format" : ", INT8 ONNX"}\nhttps://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small`,
+  `English keyword spotter: GigaSpeech Zipformer 3.3M INT8 (Apache-2.0)\nhttps://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2`,
   `ONNX Runtime${ort ? " " + ort : ""} (MIT)\nCopyright (c) Microsoft Corporation. All rights reserved.\nhttps://github.com/microsoft/onnxruntime${ort ? "/tree/v" + ort : ""}`,
 ]
 const packages = [
