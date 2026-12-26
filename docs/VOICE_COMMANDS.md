@@ -27,6 +27,16 @@ In Display, choose Natural (default), VoiceDeck prefix, or Off. Say one instruct
 
 “Next slide please”, “go back one slide” and “go to the last slide” are also natural ways to navigate. Missing, excluded and out-of-range targets leave the slide unchanged. Navigation never wraps.
 
+## Check your microphone and commands
+
+In Present or Rehearse, open **Display → Test voice commands** while the microphone is running. Say “next slide” and watch the private readout. It shows the latest words from the recognizer and whether the command matched. The test suspends tracking and voice navigation. It never sends recognized speech to the audience.
+
+- If recognition stays in progress, pause and check for background speech.
+- If the words appear in the notes, try “advance one slide” or prefix the instruction with “VoiceDeck”.
+- If you consistently see another short phrase in Natural mode, select **Use … for Next slide**. Use a distinctive phrase you would never say during narration. VoiceDeck only accepts the exact phrase, and the note safeguards still apply.
+
+Select **End voice test** and **Done** before trying the command for real. The readout clears when you leave the test. A phrase you assign stays in memory for this presenter session only. Select **Forget phrase** to remove it earlier.
+
 ## Interaction plan
 
 1. Classify complete phrases before updating either reading matcher. Hold possible command fragments until recognition settles. Release ordinary speech and respect scripted mentions on the current and following slides. Avoid single words like “next”, “back”, “stop” and “pause”.

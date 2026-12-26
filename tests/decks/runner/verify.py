@@ -192,8 +192,11 @@ def run(pw, brand, revision, bundle, deck, clips, private=False, ends=M9_ENDS, c
         if spoken:
             from spoken import check
             check(t, wait_for, verify, click, prepare_audio, clips)
+            if brand == "firefox":
+                from spoken import connected
+                connected(t, wait_for, verify, click, prepare_audio, clips[0])
         elif commands:
-            controls.check(t, wait_for, verify, notes)
+            controls.check(t, wait_for, verify, notes, click)
         elif not clips:
             for i in range(1, 7):
                 if native:

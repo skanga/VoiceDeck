@@ -29,7 +29,7 @@ class ReportTest(unittest.TestCase):
     def test_maxima_and_scope(self):
         block = self.report()
         self.assertIn("All 16", block)
-        self.assertIn("72 automatic advances", block)
+        self.assertIn("84 automatic advances", block)
         self.assertIn("| 1,200.0 | 21.0 |", block)
         text = "intro" + START + "previous" + END + "credits"
         self.assertEqual(replace(text, block), "intro" + block + "credits")

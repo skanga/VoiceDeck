@@ -1,6 +1,8 @@
 import {
   destination,
   classify,
+  commandCheck,
+  nextAlias,
   type Command,
   type Mode,
 } from "../../lib/decks/commands"
@@ -176,7 +178,21 @@ export function Rehearsal({
   )
   const [{ cursor }, move] = useState({ cursor: confirmed.current })
   const setCursor = (cursor: number) => move({ cursor })
-  const [panel, setPanel] = useState<"Slides" | "Display" | null>(null)
+  const [panel, showPanel] = useState<"Slides" | "Display" | null>(null)
+  const [probe, setProbe] = useState<{ text: string; final: boolean } | null>(
+    null,
+  )
+  const [alias, setAlias] = useState("")
+  function testing(active: boolean) {
+    lastAuto.current = -Infinity
+    resetEvidence()
+    mic.current?.resetStream()
+    setProbe(active ? { text: "", final: false } : null)
+  }
+  function setPanel(next: typeof panel) {
+    if (probe && next !== "Display") testing(false)
+    showPanel(next)
+  }
   const [style, setStyle] = useState({ ...defaults, ...initial.style })
   const [mirror, setMirror] = useState(initial.mirror ?? false)
   const [mode, setMode] = useState<Mode>(() => {
@@ -228,12 +244,20 @@ export function Rehearsal({
   )
   const following = slides[index + 1]?.text ?? ""
   const nextWords = useMemo(() => wordsOf(following), [following])
+  const scripts = followingNotes ? [slide.text, following] : []
+  const suggestion =
+    probe?.final &&
+    mode === "Natural" &&
+    !classify(probe.text, true, mode, scripts, alias)
+      ? nextAlias(probe.text)
+      : ""
   const [initialGate] = useState(() => new Evidence(words))
   const evidence = useRef(initialGate)
   const pending = useRef<number | undefined>(undefined)
   const preloaded = useRef(false)
   const permitted =
     automatic &&
+    !probe &&
     followingNotes &&
     !held &&
     enabled &&
@@ -332,6 +356,7 @@ export function Rehearsal({
   })
   useLayoutEffect(() => () => clearTimeout(pending.current), [])
   function pause(message = "") {
+    setProbe(null)
     resetEvidence()
     mic.current?.stop()
     mic.current = null
@@ -455,7 +480,8 @@ export function Rehearsal({
   }
   function listen(audio: OfflineRecognizer) {
     audio.onquiet = () => {
-      if (mic.current !== audio || !followingNotes || !automatic) return
+      if (mic.current !== audio || probe || !followingNotes || !automatic)
+        return
       evidence.current.setQuiet(true)
       if (enabled) track()
     }
@@ -464,12 +490,11 @@ export function Rehearsal({
     }
     audio.onresult((final, interim) => {
       if (mic.current !== audio) return
-      const command = classify(
-        final || interim,
-        !!final,
-        mode,
-        followingNotes ? [slide.text, following] : [],
-      )
+      if (probe) {
+        setProbe({ text: final || interim, final: !!final })
+        return
+      }
+      const command = classify(final || interim, !!final, mode, scripts, alias)
       candidate.current = command === "pending"
       if (command === "pending") {
         evidence.current.disarm()
@@ -508,13 +533,13 @@ export function Rehearsal({
     if (next < 0 || next >= slides.length) return
     lastAuto.current = -Infinity
     setHeld(false)
+    setPanel(null)
     seek(-1)
     if (next !== index) {
       evidence.current = new Evidence(wordsOf(slides[next].text))
       setReady(-1)
     }
     setIndex(next)
-    setPanel(null)
     root.current?.focus()
   }
   useLayoutEffect(() => {
@@ -835,6 +860,7 @@ export function Rehearsal({
               onChange={event => {
                 const value = event.target.value as Mode
                 setMode(value)
+                setProbe(null)
                 resetEvidence()
                 mic.current?.resetStream()
                 try {
@@ -849,6 +875,48 @@ export function Rehearsal({
               <option>Off</option>
             </select>
           </label>
+          <section className="voice-check">
+            <button
+              disabled={status !== "Pause"}
+              onClick={() => testing(!probe)}
+            >
+              {probe ? "End voice test" : "Test voice commands"}
+            </button>
+            {probe ? (
+              <>
+                <small>
+                  Private test · Slides and scrolling stay put. Say “next
+                  slide”.
+                </small>
+                <div role="status">
+                  {probe.text ? (
+                    <>
+                      Heard “{probe.text.slice(-100)}”<br />
+                      {probe.final
+                        ? commandCheck(probe.text, mode, scripts, alias)
+                        : "Listening for the end of the phrase…"}
+                    </>
+                  ) : (
+                    "Listening…"
+                  )}
+                </div>
+                {suggestion && (
+                  <button onClick={() => setAlias(suggestion)}>
+                    Use “{suggestion}” for Next slide
+                  </button>
+                )}
+              </>
+            ) : (
+              status !== "Pause" && <small>Start the microphone to test.</small>
+            )}
+            {alias && (
+              <small>
+                Next slide also responds to “{alias}” in Natural mode for this
+                session.{" "}
+                <button onClick={() => setAlias("")}>Forget phrase</button>
+              </small>
+            )}
+          </section>
           {(Object.keys(style) as (keyof typeof defaults)[]).map(k => (
             <label key={k}>
               {k}

@@ -78,3 +78,29 @@ def check(t, wait, verify, click, prepare, audio):
         assert t.evaluate("track.readyState==='ended'")
     assert not failures, failures
     print("PASS 16/16 spoken commands through sherpa-onnx", flush=True)
+
+
+def connected(t, wait, verify, click, prepare, next_slide):
+    """Repeat the Windows reproduction with one 48 kHz stream per trial."""
+    from pathlib import Path
+
+    with wave.open(str(Path("speech/0.wav"))) as note:
+        lead = note.readframes(16000)
+    with wave.open(io.BytesIO(next_slide)) as cue:
+        command = cue.readframes(cue.getnframes())
+    for delay in (None, 0, 0.4):
+        click("Restart")
+        verify(0)
+        out = io.BytesIO()
+        with wave.open(out, "wb") as stream:
+            stream.setparams((1, 2, 16000, 0, "NONE", ""))
+            prefix = bytes(96000) if delay is None else lead + bytes(int(32000 * delay))
+            stream.writeframes(prefix + command)
+        prepare(out.getvalue())
+        t.evaluate("()=>{window.moves=[];window.playbackRateHz=48000}")
+        click("Resume")
+        wait("ms=>begin>0 && performance.now()-begin>ms", 6500)
+        print("Firefox 48 kHz next slide", delay, t.evaluate("results.filter(x=>x.final).map(x=>x.text)"))
+        assert t.evaluate("moves.length===1 && moves[0][0]===2")
+        verify(1)
+        click("Pause")

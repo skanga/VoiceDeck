@@ -12,6 +12,7 @@ START = "<!-- live-speech:start -->"
 END = "<!-- live-speech:end -->"
 TARGETS = {
     "firefox": "Firefox · Linux",
+    "firefox-windows": "Firefox · Windows",
     "chrome": "Chrome · Windows",
     "edge": "Edge · Windows",
     "safari-intel": "Safari · Intel Mac, macOS 15",

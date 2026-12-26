@@ -1,5 +1,9 @@
 import assert from "node:assert/strict"
-import { classify } from "../../src/lib/decks/commands.ts"
+import {
+  classify,
+  commandCheck,
+  nextAlias,
+} from "../../src/lib/decks/commands.ts"
 
 const commands = [
   "next slide",
@@ -94,3 +98,56 @@ for (const text of [
   "pasco",
 ])
   assert.equal(classify(text, true, "Natural", []), undefined)
+
+const script = ["The sun is rising over the mountains.", "A small boat"]
+for (const phrase of [
+  "the sun is rising next slide",
+  "go to slight five",
+  "advance one slide",
+]) {
+  assert.ok(classify(phrase, true, "Natural", script))
+  assert.equal(classify(phrase, true, "VoiceDeck prefix", script), undefined)
+}
+for (const phrase of [
+  "on the next slide",
+  "never say next slide",
+  "please don't go to the next slide",
+  "the sun is rising next slide shows",
+  "the sun is rising next slide",
+]) {
+  assert.equal(
+    classify(phrase, true, "Natural", [...script, "Next slide"]),
+    undefined,
+  )
+}
+assert.equal(
+  classify("look at the next slide", true, "Natural", ["look at the chart"]),
+  undefined,
+)
+assert.equal(
+  classify("the sun is rising next slide", true, "Natural", []),
+  undefined,
+)
+assert.equal(nextAlias("NEXT LIGHT"), "next light")
+for (const phrase of [
+  "next",
+  "previous slide",
+  "don't go",
+  "stop now",
+  "voice deck next slide",
+])
+  assert.equal(nextAlias(phrase), "")
+assert.equal(
+  classify("next light", true, "Natural", script, "next light")?.action,
+  "next",
+)
+assert.equal(
+  classify("next light", true, "Natural", ["the next light"], "next light"),
+  undefined,
+)
+assert.equal(
+  classify("next light", true, "Off", script, "next light"),
+  undefined,
+)
+assert.match(commandCheck("next slide", "Natural", ["next slide"], ""), /notes/)
+assert.match(commandCheck("next slide", "VoiceDeck prefix", [], ""), /before/)
