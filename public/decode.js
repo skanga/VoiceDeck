@@ -156,14 +156,21 @@ async function boot() {
         }
         stream.acceptWaveform(data.rate, data.samples)
         while (model.isReady(stream)) model.decode(stream)
-        const text = model.getResult(stream).text.trim()
+        const result = model.getResult(stream)
+        const text = result.text.trim()
         const final = model.isEndpoint(stream)
         const cue =
           final && text && data.slideCommands
             ? keywords.confirm(data.rate, text, spotter)
             : undefined
         if (text && (final || previous !== text))
-          postMessage({ text, final, session: data.session, cue })
+          postMessage({
+            text,
+            final,
+            session: data.session,
+            segment: result.segment,
+            cue,
+          })
         // Resetting an empty endpoint can discard speech still in the encoder lookahead.
         if (final && text) {
           keywords.clear()

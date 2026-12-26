@@ -186,6 +186,7 @@ export function Rehearsal({
   } | null>(null)
   const [alias, setAlias] = useState("")
   function testing(active: boolean) {
+    notify("")
     lastAuto.current = -Infinity
     resetEvidence()
     mic.current?.resetStream()
@@ -212,12 +213,17 @@ export function Rehearsal({
   const history = useRef<Bookmark | null>(null)
   const candidate = useRef(false)
   const lastAuto = useRef(-Infinity)
-  const [notice, notify] = useState("")
+  const [feedback, setFeedback] = useState(false)
+  const [notice, setNotice] = useState<{ text: string } | null>(null)
+  function notify(text: string) {
+    // Even an identical second instruction gets its own display time.
+    setNotice(text ? { text } : null)
+  }
   useEffect(() => {
     if (!notice) return
-    const id = setTimeout(() => notify(""), 2000)
+    const id = setTimeout(() => setNotice(null), feedback ? 4000 : 2000)
     return () => clearTimeout(id)
-  }, [notice])
+  }, [notice, feedback])
   const position = qa?.confirmed ?? confirmed.current
   const source = slides[qa?.index ?? index].source
   useEffect(() => {
@@ -268,8 +274,8 @@ export function Rehearsal({
     (audience === "off" || audience === "live")
   const canAdvance = useRef(false)
   const sharingNow = useRef(false)
-  // Automatic cuts keep one decoder stream. Only the consumed words are
-  // retired. A manual command starts a new capture generation instead.
+  // Automatic cuts and spoken commands keep the microphone stream open.
+  // Manual navigation discards queued speech from the previous slide.
   function clearTimer() {
     clearTimeout(pending.current)
     pending.current = undefined
@@ -358,6 +364,7 @@ export function Rehearsal({
   })
   useLayoutEffect(() => () => clearTimeout(pending.current), [])
   function pause(message = "") {
+    notify("")
     setProbe(null)
     resetEvidence()
     mic.current?.stop()
@@ -429,6 +436,7 @@ export function Rehearsal({
       cursor < 0
     ) {
       // A late endpoint for the spoken next belongs to the automatic cut.
+      if (feedback) notify("Auto already advanced this slide.")
       resetEvidence()
       mic.current?.resetStream()
       return
@@ -510,6 +518,16 @@ export function Rehearsal({
         evidence.current.disarm()
         clearTimer()
         return
+      }
+      if (feedback && final) {
+        const heard = "Heard “" + final.slice(-60) + "”"
+        const audioMatch = cue ? " · Audio match “" + cue + "”" : ""
+        notify(
+          heard +
+            audioMatch +
+            " · " +
+            commandCheck(final, mode, scripts, alias, cue),
+        )
       }
       if (command) return execute(command)
       if (!followingNotes) return
@@ -808,7 +826,12 @@ export function Rehearsal({
           {!followingNotes && status === "Pause" && mode !== "Off" && (
             <span>Commands only</span>
           )}
-          {notice}
+          {notice && (
+            <span>
+              {feedback && <>Slide {count} · </>}
+              {notice.text}
+            </span>
+          )}
         </div>
       )}
       <div className="practice-bar bottom">
@@ -870,6 +893,7 @@ export function Rehearsal({
               onChange={event => {
                 const value = event.target.value as Mode
                 setMode(value)
+                notify("")
                 setProbe(null)
                 resetEvidence()
                 mic.current?.resetStream()
@@ -929,6 +953,21 @@ export function Rehearsal({
               </>
             ) : (
               status !== "Pause" && <small>Start the microphone to test.</small>
+            )}
+            {!probe && (
+              <>
+                <button
+                  onClick={() => {
+                    notify("")
+                    setFeedback(!feedback)
+                  }}
+                >
+                  {feedback ? "Hide live feedback" : "Show live feedback"}
+                </button>
+                <small>
+                  See results in the presenter window while you navigate.
+                </small>
+              </>
             )}
             {alias && (
               <small>

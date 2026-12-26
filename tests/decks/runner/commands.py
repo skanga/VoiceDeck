@@ -29,8 +29,12 @@ def install(t):
         if(typeof data==="number") window.currentSession=data
         return port.call(this,data,...rest)
       }
-      window.say=(text,final=true,session=currentSession,cue)=>{
-        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session,cue}}))
+      // Start beyond the actual Q&A segment and replay IDs to test duplicates.
+      let next=1000
+      window.say=(text,final=true,session=currentSession,cue,segment=next)=>{
+        if(final && segment===next) next++
+        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session,cue,segment}}))
+        return segment
       }
     }""")
 
@@ -75,7 +79,9 @@ def check(t, wait, verify, notes, click):
     say("next", False)
     say("next slide", False)
     assert state() == [6, "", 0]
-    t.evaluate("""()=>{const id=currentSession;say('next slide');say('next slide',true,id)}""")
+    segment = t.evaluate("()=>say('next slide')")
+    verify(6)
+    t.evaluate("id=>say('first slide',true,currentSession,'',id)", segment)
     verify(6)
     go("previous slide", 6)
     go("first slide", 1)
@@ -154,5 +160,43 @@ def check(t, wait, verify, notes, click):
     say("next light")
     assert state()[0] == 4
     verify(3)
+    click("Restart")
+    verify(0)
+    click("Display")
+    click("Test voice commands")
+    say("ADVANCE ONE SLIDE")
+    wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Recognized Next slide")
+    verify(0)
+    old = t.evaluate("currentSession")
+    click("End voice test")
+    click("Show live feedback")
+    click("Done")
+    t.evaluate("id=>say('LAST NIGHT',true,id,'LAST SLIDE')", old)
+    verify(0)
+    t.evaluate("()=>{window.moves=[];window.highlighted=false}")
+    first = t.evaluate("()=>say('ADVANCE ONE SLIDE')")
+    verify(1)
+    status("Slide 2 / 7")
+    t.evaluate("id=>say('ADVANCE ONE SLIDE',true,currentSession,'',id)", first)
+    say("NEXT NIGHT")
+    status("No command matched")
+    verify(1)
+    assert state() == [2, "", 0]
+    for text, cue, target in [("NEXT LEG", "NEXT SLIDE", 3),
+                              ("FIRST LIGHT", "FIRST SLIDE", 1),
+                              ("LAST NIGHT", "LAST SLIDE", 7)]:
+        t.evaluate("([raw,cue])=>say(raw,true,currentSession,cue)", [text, cue])
+        verify(target - 1)
+        status(f"Audio match “{cue}”")
+        status(f"Slide {target} / 7")
+        assert state() == [target, "", 0]
+    assert t.evaluate("moves.map(m=>m[0])") == [2, 3, 1, 7]
+    say("LAST SLIDE")
+    status("Already here")
+    click("Display")
+    click("Hide live feedback")
+    click("Done")
+    wait("x=>!document.querySelector('.command-status')", 1)
+    print("PASS reported recognizer outputs in Present after the private test", flush=True)
     print("PASS private command test, alias, forget and audience isolation", flush=True)
     print("PASS all 16 commands, Q&A restore, false activations, duplicate advances and transcript isolation", flush=True)

@@ -43,6 +43,8 @@ CONTRASTS = (
     ("ryan", "Next light"),
     ("amy", "Next slide is important"),
     ("ryan", "Don't go to the next slide"),
+    ("ryan", "First light"),
+    ("amy", "Last night"),
 )
 
 
@@ -93,11 +95,10 @@ def check(t, wait, verify, click, prepare, audio):
           resets:window.resets,
           slide:parseInt(document.querySelector('.bottom strong').textContent)
         })""")
-        # Every command retires one capture generation. The microphone
-        # stops once more between clips. An unchanged control is not a pass.
+        # Commands must leave capture running. Only the Pause button stops it.
         navigation = i < 8 or phrase == "Let's resume the presentation"
         ok = (len(observed["finals"]) == 1 and observed["slide"] == target
-              and observed["resets"] == stops + 1
+              and observed["resets"] == stops
               and observed["moves"] == ([target] if navigation else [])
               and (previous != target) == navigation
               and observed["auto"] == auto and not observed["cursor"]
@@ -178,3 +179,37 @@ def connected(t, wait, verify, click, prepare, next_slide):
         assert t.evaluate("moves.length===1 && moves[0][0]===2")
         verify(1)
         click("Pause")
+
+
+def sequence(t, wait, verify, click, prepare):
+    """Speak five commands on a single open mic, including two genuine repeats."""
+    click("Restart")
+    verify(0)
+    clips = ("advance", "contrast-0", "contrast-1", "spoken-6", "spoken-7")
+    targets = [2, 3, 4, 1, 7]
+    out = io.BytesIO()
+    with wave.open(out, "wb") as stream:
+        stream.setparams((1, 2, 16000, 0, "NONE", ""))
+        for name in clips:
+            with wave.open(f"speech/{name}.wav") as clip:
+                stream.writeframes(clip.readframes(clip.getnframes()))
+            # Fixtures already include 200 ms of silence before speech.
+            stream.writeframes(bytes(2 * 13600))
+        duration = stream.getnframes() / 16
+    prepare(out.getvalue())
+    starts, resets = t.evaluate("""()=>{
+      window.moves=[];window.highlighted=false;window.playbackRateHz=48000
+      return [starts,resets]
+    }""")
+    click("Resume")
+    for i, target in enumerate(targets):
+        wait("([n,ms])=>moves.length>=n || (begin>0 && performance.now()-begin>ms)", [i + 1, duration + 2600])
+        print("Open mic", target, t.evaluate("results.filter(x=>x.final).map(x=>[x.text,x.cue || ''])"), flush=True)
+        assert t.evaluate("moves.map(m=>m[0])") == targets[:i + 1]
+        verify(target - 1)
+    wait("ms=>begin>0 && performance.now()-begin>ms", duration + 2000)
+    assert t.evaluate("moves.map(m=>m[0])") == targets
+    assert t.evaluate("results.filter(x=>x.final).length") == len(clips)
+    assert t.evaluate("[starts,resets,track.readyState,highlighted]") == [starts + 1, resets, "live", False]
+    click("Pause")
+    print("PASS five consecutive commands on one 48 kHz microphone, synchronized with audience", flush=True)
