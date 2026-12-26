@@ -29,6 +29,9 @@
       }
       return orig.call(this, data, transfer)
     }
+    // The app's onmessage handler can resume getUserMedia in a microtask
+    // before our listener sees the same event. Test the first real buffer.
+    if (preparing !== undefined) throw Error("Speech captured before warmup")
     if (!t) t = window.begin = performance.now()
     if (!observed.has(this)) {
       observed.add(this)
@@ -69,7 +72,6 @@
   // Keep the WebKit media wrapper alive during long playback tests.
   window.heldDevices = navigator.mediaDevices
   Object.getPrototypeOf(window.heldDevices).getUserMedia = async () => {
-    if (preparing !== undefined) throw Error("Capture requested before warmup")
     window.starts++
     const buffer = await new OfflineAudioContext(
       1,
