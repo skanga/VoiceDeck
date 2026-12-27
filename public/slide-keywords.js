@@ -46,6 +46,8 @@ class SlideKeywords {
   length = 0
 
   clear() {
+    this.early?.stream.free()
+    this.early = undefined
     this.frames.length = 0
     this.length = 0
   }
@@ -56,11 +58,7 @@ class SlideKeywords {
     while (this.length > rate * 4) this.length -= this.frames.shift().length
   }
 
-  confirm(rate, text, spotter) {
-    const match = /^(?:VOICE ?DECK )?(NEXT|PREVIOUS|FIRST|LAST) ([A-Z]+)$/.exec(
-      text,
-    )
-    if (!match || match[2] === "SLIDE") return
+  clip() {
     const audio = new Float32Array(this.length)
     let at = 0
     for (const frame of this.frames) {
@@ -70,22 +68,85 @@ class SlideKeywords {
     let peak = 0
     for (const sample of audio) peak = Math.max(peak, Math.abs(sample))
     const onset = audio.findIndex(sample => Math.abs(sample) > 0.04 * peak)
-    if (onset === -1) return
+    return { audio, onset }
+  }
+
+  // Spend at most one keyword step per quiet microphone packet while
+  // waiting for the endpoint. Never publish a partial or decide a vote here.
+  prepare(rate, text, spotter) {
+    if (
+      !/^(?:VOICE ?DECK )?(?:NEXT|PREVIOUS|FIRST|LAST)(?: [A-Z]+)?$/.test(
+        text,
+      ) ||
+      text.endsWith(" SLIDE")
+    )
+      return
+    // Leave most of the shortest pause (260 ms) to the speech decoder.
+    // One native step cannot be interrupted. Stop scheduling more once
+    // we've spent 100 ms. This budget never affects the final check.
+    if (this.early?.spent >= 100) return
+    const start = performance.now()
+    if (!this.early) {
+      const { audio, onset } = this.clip()
+      if (onset < 0) return
+      const stream = spotter.createStream()
+      this.early = {
+        stream,
+        first: this.frames[0],
+        onset,
+        length: audio.length,
+        rate,
+        hit: "",
+        spent: 0,
+      }
+      stream.acceptWaveform(rate, new Float32Array(Math.round(rate * 0.32)))
+      stream.acceptWaveform(rate, audio.subarray(onset))
+    }
+    const early = this.early
+    if (!early.hit && spotter.isReady(early.stream)) {
+      spotter.decode(early.stream)
+      early.hit = spotter.getResult(early.stream).keyword
+    }
+    early.spent += performance.now() - start
+  }
+
+  confirm(rate, text, spotter) {
+    const match = /^(?:VOICE ?DECK )?(NEXT|PREVIOUS|FIRST|LAST) ([A-Z]+)$/.exec(
+      text,
+    )
+    if (!match || match[2] === "SLIDE") return
+    const { audio, onset } = this.clip()
+    if (onset < 0) return
+    // If a louder word changed the onset, or the rolling window moved,
+    // replay from scratch with the final audio as usual.
+    const early = this.early
+    const reuse =
+      early &&
+      early.first === this.frames[0] &&
+      early.rate === rate &&
+      early.onset === onset
     // A short command can straddle model chunks. Require agreement at
     // two different alignments, with a third pass only to settle a tie.
     let votes = 0
     for (const offset of [0.32, 0.4, 0.36]) {
-      const stream = spotter.createStream()
+      const prepared = offset === 0.32 && reuse ? early : undefined
+      const stream = prepared?.stream ?? spotter.createStream()
       try {
-        stream.acceptWaveform(rate, new Float32Array(Math.round(rate * offset)))
-        stream.acceptWaveform(rate, audio.subarray(onset))
-        while (spotter.isReady(stream)) {
+        if (prepared) this.early = undefined
+        else
+          stream.acceptWaveform(
+            rate,
+            new Float32Array(Math.round(rate * offset)),
+          )
+        let hit = prepared?.hit
+        const start = prepared?.length ?? onset
+        if (!hit && start < audio.length)
+          stream.acceptWaveform(rate, audio.subarray(start))
+        while (!hit && spotter.isReady(stream)) {
           spotter.decode(stream)
-          const hit = spotter.getResult(stream).keyword
-          if (!hit) continue
-          if (hit === match[1] + "_SLIDE") votes++
-          break
+          hit = spotter.getResult(stream).keyword
         }
+        if (hit === match[1] + "_SLIDE") votes++
       } finally {
         stream.free()
       }

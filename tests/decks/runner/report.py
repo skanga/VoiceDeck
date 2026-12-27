@@ -34,6 +34,10 @@ def render(folder, revision, wrapper, date, run_url):
             raise ValueError(f"Incomplete spoken commands on {label}")
         if data.get("contrasts") != [list(pair) for pair in CONTRASTS]:
             raise ValueError(f"Incomplete voice contrast checks on {label}")
+        commands = data.get("command_final_ms")
+        if (not isinstance(commands, dict) or set(commands) != {phrase for phrase, *_ in CASES}
+                or any(type(ms) is not int or ms < 0 for ms in commands.values())):
+            raise ValueError(f"Invalid command timings on {label}")
         engines.add(data["engine"])
         values = []
         for mode in ("paused", "continuous"):
@@ -45,7 +49,7 @@ def render(folder, revision, wrapper, date, run_url):
                         or not 0 <= presenter <= audience < 2000):
                     raise ValueError(f"Invalid {mode} timing on {label}")
             values.append(max(pair[1] for pair in pairs))
-        rows.append(f"| {label} | {values[0]:,.1f} | {values[1]:,.1f} |")
+        rows.append(f"| {label} | {values[0]:,.1f} | {values[1]:,.1f} | {max(commands.values()):,} |")
     if len(engines) != 1:
         raise ValueError("Mixed engines")
     engine = engines.pop()
@@ -66,11 +70,13 @@ def render(folder, revision, wrapper, date, run_url):
         "Five consecutive commands also moved the presenter and audience together without restarting the microphone. "
         "Six personal phrases moved the slides as assigned across all four directions only after opt-in.",
         "",
-        "Each value is the **slowest audience update in milliseconds** across six advances. "
-        "Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.",
+        "Times are in milliseconds. The two speech columns show the slowest audience update across six advances. "
+        "Both screens must advance in under 2,000 ms after the last word. "
+        "The command column shows the longest wait from the end of a recording to the final recognition result "
+        "across all 16 commands.",
         "",
-        "| Browser | Paused speech | Continuous speech |",
-        "| --- | ---: | ---: |",
+        "| Browser | Paused speech | Continuous speech | Slowest command |",
+        "| --- | ---: | ---: | ---: |",
         *rows,
         "",
         "The test plays synthetic speech through a virtual microphone on a seven-slide deck. "

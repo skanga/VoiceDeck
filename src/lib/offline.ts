@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=12")
+  const worker = new Worker("./decode.js?v=13")
   publish("Starting worker…", {})
   cached = worker
   update("loading")

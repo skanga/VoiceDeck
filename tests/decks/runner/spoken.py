@@ -71,6 +71,7 @@ def clips(folder):
 def check(t, wait, verify, click, prepare, audio):
     assert len(audio) == len(CASES) == 16
     failures = []
+    timings = {}
     stops = 0
     previous = 1
     for i, ((phrase, target, auto, status), clip) in enumerate(zip(CASES, audio)):
@@ -92,6 +93,7 @@ def check(t, wait, verify, click, prepare, audio):
         wait("ms=>begin>0 && performance.now()-begin>ms", duration + 2600)
         observed = t.evaluate("""()=>({
           finals:results.filter(r=>r.final).map(r=>r.text),
+          finalAt:results.find(r=>r.final)?.at - begin,
           moves:moves.map(m=>m[0]),
           auto:document.querySelector('.bottom button').getAttribute('aria-pressed')==='true',
           status:document.querySelector('.command-status')?.textContent || '',
@@ -99,6 +101,11 @@ def check(t, wait, verify, click, prepare, audio):
           resets:window.resets,
           slide:parseInt(document.querySelector('.bottom strong').textContent)
         })""")
+        # Use the playback clock, independent of WebDriver polling and the
+        # extra wait for duplicate actions. Keep missing finals diagnosable.
+        final_at = observed.pop("finalAt")
+        if len(observed["finals"]) == 1:
+            timings[phrase] = observed["finalMs"] = round(final_at - duration)
         # Commands must leave capture running. Only the Pause button stops it.
         navigation = i < 8 or phrase == "Let's resume the presentation"
         ok = (len(observed["finals"]) == 1 and observed["slide"] == target
@@ -117,6 +124,7 @@ def check(t, wait, verify, click, prepare, audio):
         assert t.evaluate("track.readyState==='ended'")
     assert not failures, failures
     print("PASS 16/16 spoken commands through sherpa-onnx", flush=True)
+    return timings
 
 
 def enter_phrase(t, text):
@@ -230,12 +238,14 @@ def sequence(t, wait, verify, click, prepare):
     verify(0)
     clips = ("advance", "contrast-0", "contrast-1", "spoken-6", "spoken-7")
     targets = [2, 3, 4, 1, 7]
+    ends = []
     out = io.BytesIO()
     with wave.open(out, "wb") as stream:
         stream.setparams((1, 2, 16000, 0, "NONE", ""))
         for name in clips:
             with wave.open(f"speech/{name}.wav") as clip:
                 stream.writeframes(clip.readframes(clip.getnframes()))
+            ends.append(stream.getnframes() / 16)
             # Fixtures already include 200 ms of silence before speech.
             stream.writeframes(bytes(2 * 13600))
         duration = stream.getnframes() / 16
@@ -251,7 +261,10 @@ def sequence(t, wait, verify, click, prepare):
         assert t.evaluate("moves.map(m=>m[0])") == targets[:i + 1]
         verify(target - 1)
     wait("ms=>begin>0 && performance.now()-begin>ms", duration + 2000)
-    assert t.evaluate("moves.map(m=>m[0])") == targets
+    moves = t.evaluate("moves")
+    assert [slide for slide, _ in moves] == targets
+    delays = [round(at - end) for (_, at), end in zip(moves, ends)]
+    print("Open mic presenter delays (ms)", delays, flush=True)
     assert t.evaluate("results.filter(x=>x.final).length") == len(clips)
     assert t.evaluate("[starts,resets,track.readyState,highlighted]") == [starts + 1, resets, "live", False]
     click("Pause")

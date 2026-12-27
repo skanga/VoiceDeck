@@ -35,6 +35,8 @@ In Natural mode VoiceDeck measures quiet in microphone samples. It allows the fi
 
 Once the microphone detects a break, the worker can supply up to one second of silent audio to finish the existing decoder's lookahead. Only a final result can act. Added audio never counts toward a microphone pause or the 700 ms automatic advance timer. The spotter also checks directions heard as “slight” against similar phrases such as “first line”. Both models still run locally.
 
+For Next, Previous, First and Last, the worker can use part of the pause to start checking the audio. A partial transcript can never move the slide. An audio correction still needs two matching results at different alignments. See [Firefox timing and accuracy](FIREFOX_PERFORMANCE.md).
+
 Background speakers can mask a pause or say a valid command. A literal personal alternative spoken in isolation still counts. For noisy discussions, use **VoiceDeck prefix** or **Off**. See the [paired benchmark](COMMAND_PAUSE_BENCHMARK.md) for the limits measured with recorded and synthesized speech.
 
 ## Check your microphone and commands

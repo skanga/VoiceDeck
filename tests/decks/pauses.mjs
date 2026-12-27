@@ -91,6 +91,33 @@ const recognizer = {
     speech = quiet = 0
   },
 }
+// Count real keyword steps on both sides of the decoder endpoint.
+const checks = []
+const streams = []
+const spotter = {
+  createStream() {
+    const stream = {
+      audio: 0,
+      steps: 0,
+      freed: 0,
+      acceptWaveform(rate, data) {
+        this.audio += data.length
+      },
+      free() {
+        this.freed++
+      },
+    }
+    streams.push(stream)
+    return stream
+  },
+  isReady: s => s.audio >= (s.steps + 1) * 5120,
+  decode(s) {
+    s.steps++
+    checks.push(recognizer.isEndpoint())
+  },
+  getResult: s => ({ keyword: s.steps === 4 ? "FIRST_SLIDE" : "" }),
+}
+let clock = 0
 const worker = {
   location: new URL("https://localhost/decode.js"),
   URL,
@@ -103,12 +130,14 @@ const worker = {
     if (name.endsWith("main-asr.js")) worker.Module.onRuntimeInitialized()
   },
   createOnlineRecognizer: () => recognizer,
-  createSlideSpotter: () => ({}),
-  SlideKeywords: class {
-    clear() {}
-    accept() {}
-    confirm() {}
-  },
+  createSlideSpotter: () => spotter,
+  SlideKeywords: runInNewContext(
+    readFileSync(
+      new URL("../../public/slide-keywords.js", import.meta.url),
+      "utf8",
+    ) + "\nSlideKeywords",
+    { performance: { now: () => clock } },
+  ),
   postMessage(event) {
     events.push(event)
   },
@@ -156,3 +185,80 @@ send(10, 0, false)
 assert.equal(finals().length, 3)
 assert.equal(finals()[2].boundary, undefined)
 console.log("Microphone and decoder clocks remain independent")
+
+// Use the existing pause to prepare the first alignment. Partial speech
+// must never navigate, substitute for a second vote or leak across a stop.
+assert.equal(checks.length, 0)
+worker.onmessage({ data: { stop: true } })
+recognizer.reset()
+recognizer.getResult = () => ({
+  text: speech ? (recognizer.isEndpoint() ? "FIRST SLIGHT" : "FIRST") : "",
+  segment,
+})
+send(6, 0)
+send(15, 0.1)
+assert.equal(checks.length, 0)
+send(6, 0)
+assert.ok(checks.length > 0, "No keyword work during the natural pause")
+assert.equal(finals().length, 3)
+assert.ok(events.every(e => !e.cue))
+send(2, 0)
+assert.equal(finals().length, 4)
+assert.equal(finals().at(-1).cue, "FIRST SLIDE")
+assert.equal(streams.length, 2)
+assert.equal(checks.length, 8)
+assert.ok(checks.some(x => x) && checks.some(x => !x))
+assert.ok(streams.every(s => s.freed === 1))
+send(6, 0)
+send(15, 0.1)
+send(5, 0)
+assert.equal(streams.length, 3)
+worker.onmessage({ data: { stop: true } })
+assert.ok(streams.every(s => s.freed === 1))
+console.log("Keyword work starts early and still requires two votes on a final")
+
+// When the final clip differs, it must be decoded afresh. Passing an
+// obsolete positive vote through here would turn a tie into a command.
+for (const change of ["onset", "window", "rate", "none"]) {
+  const keywords = new worker.SlideKeywords()
+  const first = streams.length
+  const rate = change === "rate" ? 48000 : 16000
+  const audio = new Float32Array(20000).fill(0.1)
+  audio[0] = 0.01
+  keywords.accept(16000, audio)
+  spotter.getResult = stream => ({
+    keyword:
+      stream === streams[first] && stream.steps === 1 ? "FIRST_SLIDE" : "",
+  })
+  keywords.prepare(16000, "FIRST", spotter)
+  if (change === "onset") keywords.accept(16000, Float32Array.of(0.9))
+  if (change === "window")
+    keywords.accept(16000, new Float32Array(48000).fill(0.1))
+  assert.equal(keywords.confirm(rate, "FIRST SLIGHT", spotter), undefined)
+  keywords.clear()
+  assert.equal(streams.length - first, 3)
+  assert.ok(streams.slice(first).every(s => s.freed === 1))
+  // Only the unchanged clip reuses a vote and needs a third alignment.
+  const last = streams.at(-1)
+  const length = change === "window" ? 48000 : 20000
+  const offset = change === "none" ? 0.36 : 0.4
+  assert.equal(last.audio, length + Math.round(rate * offset))
+}
+
+// A slow machine must not queue a whole verification behind an interim
+// "NEXT" that could still turn into a clean "NEXT SLIDE".
+const slow = new worker.SlideKeywords()
+const slowSpotter = {
+  ...spotter,
+  decode(s) {
+    clock += 120
+    spotter.decode(s)
+  },
+  getResult: s => ({ keyword: s.steps === 4 ? "NEXT_SLIDE" : "" }),
+}
+slow.accept(16000, new Float32Array(20000).fill(0.1))
+for (let i = 0; i < 6; i++) slow.prepare(16000, "NEXT", slowSpotter)
+assert.equal(streams.at(-1).steps, 1)
+assert.equal(slow.confirm(16000, "NEXT SLED", slowSpotter), "NEXT SLIDE")
+slow.clear()
+assert.ok(streams.every(s => s.freed === 1))

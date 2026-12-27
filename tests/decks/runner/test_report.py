@@ -20,6 +20,7 @@ class ReportTest(unittest.TestCase):
     def save(self, target="edge", **updates):
         data = dict(target=target, revision="a" * 40, wrapper="b" * 64, engine="v1.2.3",
                     spoken=[phrase for phrase, *_ in CASES], contrasts=CONTRASTS,
+                    command_final_ms={phrase: 500 + i for i, (phrase, *_) in enumerate(CASES)},
                     paused=[[20, 30]] * 5 + [[50, 1200]], continuous=[[10, 21]] * 6)
         (self.folder / f"{target}.json").write_text(json.dumps({**data, **updates}))
 
@@ -32,7 +33,7 @@ class ReportTest(unittest.TestCase):
         self.assertIn("4 voices", block)
         self.assertIn("18 similar phrases", block)
         self.assertIn("84 automatic advances", block)
-        self.assertIn("| 1,200.0 | 21.0 |", block)
+        self.assertIn("| 1,200.0 | 21.0 | 515 |", block)
         text = "intro" + START + "previous" + END + "credits"
         self.assertEqual(replace(text, block), "intro" + block + "credits")
         self.assertEqual(replace(replace(text, block), block), replace(text, block))
@@ -49,6 +50,14 @@ class ReportTest(unittest.TestCase):
         (self.folder / "edge.json").unlink()
         with self.assertRaises(FileNotFoundError):
             self.report()
+
+    def test_command_timings(self):
+        good = {phrase: 320 for phrase, *_ in CASES}
+        for broken in [None, {}, {"Next slide": 100}, {**good, "Next slide": -1},
+                       {**good, "Last slide": True}, {**good, "Extra": 30}]:
+            self.save(command_final_ms=broken)
+            with self.assertRaises(ValueError):
+                self.report()
 
     def test_strict_timing(self):
         for pair in [[-1, 1], [5, 4], [0, 2000], [0, float("nan")], [False, 1]]:

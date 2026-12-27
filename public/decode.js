@@ -204,6 +204,16 @@ async function boot() {
         const result = model.getResult(stream)
         const text = result.text.trim()
         const final = model.isEndpoint(stream)
+        if (
+          slideCommands &&
+          !final &&
+          text &&
+          pauses.leading &&
+          pauses.quiet >= 0.025 &&
+          !pauses.flushed &&
+          pauses.duration <= 4
+        )
+          keywords.prepare(rate, text, spotter)
         const boundary = final && slideCommands ? pauses.isolated : undefined
         const cue =
           final && text && data.slideCommands

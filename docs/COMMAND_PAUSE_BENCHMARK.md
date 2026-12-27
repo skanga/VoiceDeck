@@ -51,10 +51,12 @@ Across the 28 identical clips that both versions got right, Chromium median / p9
 | Chromium · Reference voice, isolated | 16/16 · 1,116 / 1,334 | 16/16 · 472 / 806 |
 | Chromium · 550 ms before, 700 ms after | 0/16 · — / — | 13/16 · 391 / 777 |
 | Chromium · Steady fan and hum, 20 dB SNR | 12/16 · 1,138 / 1,333 | 12/16 · 544 / 964 |
-| Firefox · Reference voice, isolated | 4/4 · 3,000 / 3,822 | 4/4 · 3,248 / 5,051 |
-| Firefox · Human “next slide” requests | 0/2 · — / — | 0/2 · — / — |
+| Playwright Firefox · Reference voice, isolated | 4/4 · 3,000 / 3,822 | 4/4 · 3,248 / 5,051 |
+| Playwright Firefox · Human “next slide” requests | 0/2 · — / — | 0/2 · — / — |
 
-Firefox 153 on Linux was slower. In a repeat with the browser runs separated, both builds recognized all four synthetic navigation clips, but every response exceeded two seconds. The median rose from 3.00 to 3.25 seconds. Next and Previous improved. First and Last took longer and both invoked extra audio verification. Neither build recognized the two human clips in this small subset. This is too little evidence to predict Firefox performance on Windows. The first Firefox run overlapped other jobs and is retained separately.
+These Firefox numbers came from the Firefox 153 binary bundled with Playwright on Linux. They substantially overstated latency in Mozilla's builds on the same machine. The [Firefox follow-up](FIREFOX_PERFORMANCE.md) separates that browser difference from the effect of moving keyword work into the pause.
+
+In the Playwright build, both versions recognized all four synthetic navigation clips, but every response exceeded two seconds. Neither recognized the two human clips in this subset. The table uses the repeat with browser runs separated. The first Firefox run overlapped other jobs and is retained separately.
 
 The local Chromium presenter passed all 16 spoken actions, six personal alternatives and the five-command open-mic sequence. On the generated seven-slide deck, both paused and continuous narration produced six synchronized advances, none early. The slowest audience update was 1,527 ms paused and 1,938 ms continuous. One browser automation timeout during a machine-load spike required a repeat of the spoken suite.
 

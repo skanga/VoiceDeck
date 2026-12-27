@@ -80,7 +80,9 @@ def main():
         ends = json.loads((folder / "ends.json").read_text())
         assert len(ends) == 6 and all(a < b for a, b in zip([0] + ends, ends))
         import spoken
-        run(pw, browser, revision, bundle, deck, spoken.clips(folder), spoken=True)
+        results["command_final_ms"] = run(
+            pw, browser, revision, bundle, deck, spoken.clips(folder), spoken=True
+        )
         run(pw, browser, revision, bundle, deck, [(folder / "command.wav").read_bytes()], commands=True)
         results["spoken"] = [phrase for phrase, *_ in spoken.CASES]
         results["contrasts"] = spoken.CONTRASTS
