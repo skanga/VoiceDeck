@@ -72,25 +72,25 @@ Anyone using the same browser profile can read saved copies. Clear them on share
 <!-- live-speech:start -->
 ## Live browser tests
 
-**All 84 automatic advances passed** on 2026-12-26. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
+**All 84 automatic advances passed** on 2026-12-27. No slide advanced early, and every audience image matched the presenter’s slide. Speaker notes stayed private.
 
-All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 7 targets using synthesized English speech through the live microphone input and sherpa-onnx. On each target, “next slide” worked with 4 voices and 15 similar phrases caused no advances. Five consecutive commands also moved the presenter and audience together without restarting the microphone. Replaying “next line” and “next night” after adding them as personal alternatives moved one slide each.
+All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 7 targets using synthesized English speech through the live microphone input and sherpa-onnx. On each target, “next slide” worked with 4 voices and 18 similar phrases caused no advances. Five consecutive commands also moved the presenter and audience together without restarting the microphone. Six personal phrases moved the slides as assigned across all four directions only after opt-in.
 
 Each value is the **slowest audience update in milliseconds** across six advances. Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.
 
 | Browser | Paused speech | Continuous speech |
 | --- | ---: | ---: |
-| Firefox · Linux | 1,272.5 | 1,442.9 |
-| Firefox · Windows | 1,290.5 | 1,447.9 |
-| Chrome · Windows | 1,237.9 | 1,416.0 |
-| Edge · Windows | 1,236.1 | 1,414.4 |
-| Safari · Intel Mac, macOS 15 | 1,260.5 | 1,444.9 |
-| Safari · Apple silicon, macOS 15 | 1,270.5 | 1,438.9 |
-| Safari · Apple silicon, macOS 26 | 1,260.5 | 1,444.9 |
+| Firefox · Linux | 1,266.5 | 1,431.9 |
+| Firefox · Windows | 1,268.5 | 1,443.9 |
+| Chrome · Windows | 1,242.3 | 1,427.3 |
+| Edge · Windows | 1,241.5 | 1,416.2 |
+| Safari · Intel Mac, macOS 15 | 1,257.5 | 1,440.9 |
+| Safari · Apple silicon, macOS 15 | 1,282.5 | 1,462.9 |
+| Safari · Apple silicon, macOS 26 | 1,262.5 | 1,436.9 |
 
 The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
 
-[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/52018135043) · [Release `8f3d021e`](https://github.com/skanga/VoiceDeck/commit/8f3d021ededf9887653a7c9faf184e482f841ed5) · sherpa-onnx v2.0.4
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/52028568839) · [Release `c3d09845`](https://github.com/skanga/VoiceDeck/commit/c3d09845a13ded0d9743689d9593cb34f621c6be) · sherpa-onnx v2.0.4
 <!-- live-speech:end -->
 
 ## More information
