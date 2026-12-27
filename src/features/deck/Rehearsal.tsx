@@ -302,6 +302,7 @@ export function Rehearsal({
     text: string
     final: boolean
     cue?: string
+    boundary?: boolean
   } | null>(null)
   const [stored] = useState(storedAlternatives)
   const [alternatives, setAlternatives] = useState<Alternative[]>(stored ?? [])
@@ -396,7 +397,7 @@ export function Rehearsal({
   const suggestion =
     probe?.final &&
     mode === "Natural" &&
-    !classify(probe.text, true, mode, [], alternatives, probe.cue)
+    !classify(probe.text, true, mode, [], alternatives, probe.cue, true)
       ? alternativePhrase(probe.text)
       : ""
   const [initialGate] = useState(() => new Evidence(words))
@@ -639,10 +640,10 @@ export function Rehearsal({
     audio.onvoice = () => {
       evidence.current.setQuiet(false)
     }
-    audio.onresult((final, interim, cue) => {
+    audio.onresult((final, interim, cue, boundary) => {
       if (mic.current !== audio) return
       if (probe) {
-        setProbe({ text: final || interim, final: !!final, cue })
+        setProbe({ text: final || interim, final: !!final, cue, boundary })
         return
       }
       const command = classify(
@@ -652,6 +653,7 @@ export function Rehearsal({
         scripts,
         alternatives,
         cue,
+        boundary,
       )
       candidate.current = command === "pending"
       if (command === "pending") {
@@ -666,7 +668,7 @@ export function Rehearsal({
           heard +
             audioMatch +
             " · " +
-            commandCheck(final, mode, scripts, alternatives, cue),
+            commandCheck(final, mode, scripts, alternatives, cue, boundary),
         )
       }
       if (command) return execute(command)
@@ -1060,7 +1062,8 @@ export function Rehearsal({
               {probe ? (
                 <>
                   <small>
-                    Private test · Slides and scrolling stay put. Say a command.
+                    Private test · Slides and scrolling stay put. Pause briefly
+                    before and after a command.
                   </small>
                   <div role="status">
                     {probe.text ? (
@@ -1078,6 +1081,7 @@ export function Rehearsal({
                               scripts,
                               alternatives,
                               probe.cue,
+                              probe.boundary,
                             )
                           : "Listening for the end of the phrase…"}
                       </>

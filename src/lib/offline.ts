@@ -33,7 +33,7 @@ export function releaseModel() {
 
 function prepare() {
   if (cached) return cached
-  const worker = new Worker("./decode.js?v=11")
+  const worker = new Worker("./decode.js?v=12")
   publish("Starting worker…", {})
   cached = worker
   update("loading")
@@ -76,6 +76,13 @@ export function observeModel(listener: (state: Phase) => void) {
   }
 }
 
+type SpeechResult = (
+  final: string,
+  interim: string,
+  cue?: string,
+  boundary?: boolean,
+) => void
+
 export class OfflineRecognizer {
   private worker?: Worker
   private session = ++nextSession
@@ -89,14 +96,14 @@ export class OfflineRecognizer {
   slideCommands = false
   onquiet?: () => void
   onvoice?: () => void
-  private subscriber?: (final: string, interim: string, cue?: string) => void
+  private subscriber?: SpeechResult
 
   constructor(
     private listening: () => void,
     private fail: (reason: string) => void,
   ) {}
 
-  onresult(callback: (final: string, interim: string, cue?: string) => void) {
+  onresult(callback: SpeechResult) {
     this.subscriber = callback
   }
 
@@ -117,6 +124,7 @@ export class OfflineRecognizer {
     text: string
     quiet?: boolean
     cue?: string
+    boundary?: boolean
   }) {
     if (data.session !== this.session) return
     if (data.prepared) return this.prepared?.()
@@ -133,7 +141,7 @@ export class OfflineRecognizer {
       this.atEndpoint = true
     }
     try {
-      this.subscriber?.(data.text, "", data.cue)
+      this.subscriber?.(data.text, "", data.cue, data.boundary)
     } finally {
       this.atEndpoint = false
     }

@@ -116,6 +116,7 @@ const starts = [
   "ought to advance",
   "next slight",
   "first slight",
+  "first page",
   "last slight",
   "previous slight",
   ...aliases.keys(),
@@ -136,6 +137,7 @@ export function classify(
   scripts: string[],
   alternatives: readonly Alternative[] = [],
   cue = "",
+  boundary?: boolean,
 ): Command | "pending" | undefined {
   if (mode === "Off") return
   if (/[-−]\d/.test(raw)) return
@@ -149,6 +151,7 @@ export function classify(
     !"voicedeck".startsWith(normalized)
   )
     return
+  if (final && !wake && boundary === false) return
   // The decoder sometimes joins an instruction to the note. Require an
   // exact stretch of the current script, never an arbitrary spoken prefix.
   const joined =
@@ -173,12 +176,26 @@ export function classify(
     /^(?:voice ?deck )?(next|previous|first|last) ([a-z]+)$/.exec(normalized)
   const possible =
     direction && !/^(no|not|never|stop|cancel|dont|please)$/.test(direction[2])
-  const phrase =
-    final && possible && normalize(cue) === direction[1] + " slide"
-      ? normalize(cue)
-      : canonical(body)
+  // "First line" can also decode as "first slight". With microphone
+  // evidence available, require the keyword model to confirm "slide".
+  if (
+    final &&
+    boundary &&
+    !wake &&
+    direction?.[2] === "slight" &&
+    normalize(cue) !== direction[1] + " slide"
+  )
+    return
   const custom =
     mode === "Natural" && alternatives.find(p => p.phrase === normalized)
+  // Keep existing personal bindings valid. Only an isolated request or
+  // an explicit wake phrase turns "first page" into a navigation command.
+  const phrase =
+    body === "first page" && !custom && (boundary || wake)
+      ? "first slide"
+      : final && possible && normalize(cue) === direction[1] + " slide"
+        ? normalize(cue)
+        : canonical(body)
   const command: Command | undefined =
     parse(phrase) ?? (custom ? { action: custom.action } : undefined)
   if (
@@ -299,9 +316,10 @@ export function commandCheck(
   scripts: string[],
   alternatives: readonly Alternative[],
   cue = "",
+  boundary?: boolean,
 ) {
   if (mode === "Off") return "Voice commands are off."
-  const found = classify(raw, true, mode, scripts, alternatives, cue)
+  const found = classify(raw, true, mode, scripts, alternatives, cue, boundary)
   if (found && found !== "pending") {
     const direction = directions.find(d => d === found.action)
     if (direction) return "Recognized " + slideLabel(direction) + "."
@@ -313,7 +331,12 @@ export function commandCheck(
   }
   if (mode === "VoiceDeck prefix" && !/^voice ?deck /.test(normalize(raw)))
     return "Say VoiceDeck before the command."
-  if (classify(raw, true, mode, [], alternatives, cue))
+  if (
+    boundary === false &&
+    classify(raw, true, mode, scripts, alternatives, cue, true)
+  )
+    return "Pause before and after the command."
+  if (classify(raw, true, mode, [], alternatives, cue, boundary))
     return "This phrase appears in the notes. Say VoiceDeck before it."
   const first = normalize(raw).split(" ")[0]
   const direction = directions.find(d => d === first)

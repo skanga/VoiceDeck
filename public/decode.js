@@ -6,7 +6,11 @@ const elapsed = since => Math.round(performance.now() - since)
 const report = {}
 const progress = stage => postMessage({ stage, report })
 const prefix = "voicedeck-model:" + assets.href + ":"
-importScripts(asset("sherpa-onnx-asr.js"), "./slide-keywords.js")
+importScripts(
+  asset("sherpa-onnx-asr.js"),
+  "./slide-keywords.js",
+  "./command-pauses.js",
+)
 const name = prefix + self.modelInfo.version + "-" + self.modelInfo.id
 async function load(cache, ext, size) {
   const url =
@@ -104,6 +108,8 @@ async function boot() {
       const init = performance.now()
       const model = createOnlineRecognizer(self.Module)
       const keywords = new SlideKeywords()
+      const pauses = new CommandPauses()
+      let padding = 0
       let spotter
       let stream
       let previous = ""
@@ -112,6 +118,8 @@ async function boot() {
       self.onmessage = ({ data }) => {
         if (data.stop) {
           keywords.clear()
+          pauses.reset()
+          padding = 0
           stream?.free()
           stream = undefined
           previous = ""
@@ -138,7 +146,6 @@ async function boot() {
           postMessage({ prepared: true, session: data.session })
           return
         }
-        if (data.slideCommands) keywords.accept(data.rate, data.samples)
         // Measure contiguous quiet audio on the same timeline as recognition.
         // A stalled microphone cannot create a pause by elapsed time alone.
         let energy = 0
@@ -154,11 +161,50 @@ async function boot() {
             postMessage({ session: data.session, quiet: true })
           }
         }
-        stream.acceptWaveform(data.rate, data.samples)
-        while (model.isReady(stream)) model.decode(stream)
+        const { rate, samples, slideCommands } = data
+        const cut = slideCommands && pauses.accept(rate, samples)
+        // Pay back lookahead only from subsequent quiet packets. A new
+        // word always reaches the decoder, even after a short pause.
+        if (
+          padding > 0 &&
+          pauses.quiet >= samples.length / rate &&
+          energy <= samples.length * 0.000004
+        ) {
+          const skip = Math.min(padding, samples.length)
+          padding -= skip
+          if (skip < samples.length) recognize(data, samples.subarray(skip))
+          return
+        }
+        padding = 0
+        if (!cut) return recognize(data, samples)
+        recognize(data, samples.subarray(0, cut), true)
+        if (cut < samples.length) {
+          const rest = samples.subarray(cut)
+          pauses.accept(rate, rest)
+          recognize(data, rest)
+        }
+      }
+      function recognize(data, samples, flush = false) {
+        const { rate, slideCommands } = data
+        function decode(frame) {
+          if (slideCommands) keywords.accept(rate, frame)
+          stream.acceptWaveform(rate, frame)
+          while (model.isReady(stream)) model.decode(stream)
+        }
+        decode(samples)
+        // Finish the encoder's lookahead before the next sentence can
+        // join the cue. Only sherpa's own final result can execute.
+        if (flush && !model.isEndpoint(stream)) {
+          const blank = new Float32Array(data.samples.length)
+          while (padding < rate && !model.isEndpoint(stream)) {
+            decode(blank)
+            padding += blank.length
+          }
+        }
         const result = model.getResult(stream)
         const text = result.text.trim()
         const final = model.isEndpoint(stream)
+        const boundary = final && slideCommands ? pauses.isolated : undefined
         const cue =
           final && text && data.slideCommands
             ? keywords.confirm(data.rate, text, spotter)
@@ -170,10 +216,12 @@ async function boot() {
             session: data.session,
             segment: result.segment,
             cue,
+            boundary,
           })
         // Resetting an empty endpoint can discard speech still in the encoder lookahead.
         if (final && text) {
           keywords.clear()
+          pauses.finish()
           model.reset(stream)
         }
         previous = final ? "" : text

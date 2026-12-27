@@ -6,6 +6,9 @@ const slideKeywords = `
 ▁LAST ▁S LI DE @LAST_SLIDE
 ▁PRE V IOUS ▁S LI DE @PREVIOUS_SLIDE
 ▁NEXT ▁LI NE @NEXT_LINE
+▁FIRST ▁LI NE :1.8 @FIRST_LINE
+▁LAST ▁LI NE :1.8 @LAST_LINE
+▁PRE V IOUS ▁LI NE :1.8 @PREVIOUS_LINE
 ▁NEXT ▁ SIDE @NEXT_SIDE
 ▁NEXT ▁ L IGHT :1.8 @NEXT_LIGHT
 ▁NEXT ▁F L IGHT @NEXT_FLIGHT
@@ -57,7 +60,7 @@ class SlideKeywords {
     const match = /^(?:VOICE ?DECK )?(NEXT|PREVIOUS|FIRST|LAST) ([A-Z]+)$/.exec(
       text,
     )
-    if (!match || /^(SLIDE|SLIGHT)$/.test(match[2])) return
+    if (!match || match[2] === "SLIDE") return
     const audio = new Float32Array(this.length)
     let at = 0
     for (const frame of this.frames) {

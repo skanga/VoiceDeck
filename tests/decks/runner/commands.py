@@ -32,9 +32,9 @@ def install(t):
       }
       // Start beyond the actual Q&A segment and replay IDs to test duplicates.
       let next=1000
-      window.say=(text,final=true,session=currentSession,cue,segment=next)=>{
+      window.say=(text,final=true,session=currentSession,cue,segment=next,boundary=true)=>{
         if(final && segment===next) next++
-        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session,cue,segment}}))
+        decoder.dispatchEvent(new MessageEvent("message",{data:{text,final,session,cue,segment,boundary}}))
         return segment
       }
     }""")
@@ -69,6 +69,9 @@ def check(t, wait, verify, notes, click):
                    "Don't go to the next slide", "As you can see on slide five",
                    "next", "go to slide ninety nine"):
         say(phrase)
+    # A final without a pause must not move, even with a spotter hit.
+    t.evaluate("()=>say('next slide',true,currentSession,'',undefined,false)")
+    t.evaluate("()=>say('NEXT LEG',true,currentSession,'NEXT SLIDE',undefined,false)")
     say("next slide", False)
     say("next slide is just a phrase")
     assert not t.evaluate("moves.length")
@@ -140,6 +143,8 @@ def check(t, wait, verify, notes, click):
     assert [move[0] for move in t.evaluate("moves")] == [5,6,7,6,1,7,5,7,5,1,7,1,2,1,2,3]
     click("Display")
     click("Test voice commands")
+    t.evaluate("()=>say('next slide',true,currentSession,'',undefined,false)")
+    wait("x=>document.querySelector('.voice-check').textContent.includes('Pause before and after')", 1)
     say("next slide")
     wait("s=>document.querySelector('.voice-check').textContent.includes(s)", "Recognized Next slide")
     verify(2)
@@ -206,6 +211,11 @@ def check(t, wait, verify, notes, click):
     assert t.evaluate("moves.map(m=>m[0])") == [2, 3, 1, 7]
     say("LAST SLIDE")
     status("Already here")
+    say("We are currently on the first page of the deck")
+    say("FIRST SLIGHT")
+    verify(6)
+    go("first page", 1)
+    assert t.evaluate("moves.map(m=>m[0])") == [2, 3, 1, 7, 1]
     click("Display")
     click("Hide live feedback")
     click("Done")

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import "./pauses.mjs"
 import {
   classify,
   commandCheck,
@@ -358,3 +359,92 @@ for (const bad of [
 ])
   assert.equal(parseAlternatives(bad), null)
 console.log("Saved phrases validate before activation")
+
+for (const phrase of commands) {
+  const detect = (isolated, final = true) =>
+    classify(phrase, final, "Natural", [], [], "", isolated)
+  assert.equal(detect(false), undefined, "Missing pause around " + phrase)
+  assert.equal(detect(false, false), "pending")
+  assert.deepEqual(detect(true), classify(phrase, true, "Natural", []))
+  assert.equal(
+    classify(phrase, true, "Natural", [phrase], [], "", true),
+    undefined,
+  )
+}
+const pauseAlternatives = [{ phrase: "next night", action: "next" }]
+assert.equal(
+  classify("next night", true, "Natural", [], pauseAlternatives, "", false),
+  undefined,
+)
+assert.equal(
+  classify("next night", true, "Natural", [], pauseAlternatives, "", true)
+    ?.action,
+  "next",
+)
+assert.equal(
+  classify("next leg", true, "Natural", [], [], "NEXT SLIDE", false),
+  undefined,
+)
+assert.equal(
+  classify("VoiceDeck next slide", true, "VoiceDeck prefix", [], [], "", false)
+    ?.action,
+  "next",
+)
+assert.match(commandCheck("next slide", "Natural", [], [], "", false), /pause/i)
+assert.equal(
+  classify("first page", true, "Natural", [], [], "", true)?.action,
+  "first",
+)
+assert.equal(classify("first page", false, "Natural", []), "pending")
+for (const words of ["first page", "first slide"])
+  assert.equal(
+    classify("first page", true, "Natural", ["", words], [], "", true),
+    undefined,
+  )
+for (const phrase of [
+  "We are currently on the first page of the deck",
+  "don't go to the first page",
+  "next night",
+  "first light",
+])
+  assert.equal(classify(phrase, true, "Natural", [], [], "", true), undefined)
+console.log(
+  "Pause checks for all 16 commands, notes, personal phrases and prefix passed",
+)
+
+// The model sometimes hears "first line" as "FIRST SLIGHT" even with
+// perfect pauses. An unverified homophone must not override the audio.
+for (const direction of ["first", "last", "previous", "next"]) {
+  const heard = direction + " slight"
+  const cue = direction + " slide"
+  assert.equal(classify(heard, true, "Natural", [], [], "", true), undefined)
+  assert.equal(
+    classify(heard, true, "Natural", [], [], cue, true)?.action,
+    direction,
+  )
+  assert.equal(
+    classify(heard, true, "Natural", [heard], [], cue, true),
+    undefined,
+  )
+}
+
+const savedPage = [{ phrase: "first page", action: "previous" }]
+assert.deepEqual(parseAlternatives(JSON.stringify(savedPage)), savedPage)
+assert.equal(
+  classify("first page", true, "Natural", [], savedPage, "", true)?.action,
+  "previous",
+)
+assert.equal(
+  classify("first page", true, "Natural", [], [], "", false),
+  undefined,
+)
+assert.equal(
+  classify("first page", true, "VoiceDeck prefix", [], [], "", true),
+  undefined,
+)
+assert.equal(classify("first page", true, "Off", [], [], "", true), undefined)
+assert.equal(
+  classify("VoiceDeck first page", true, "VoiceDeck prefix", [], [], "", false)
+    ?.action,
+  "first",
+)

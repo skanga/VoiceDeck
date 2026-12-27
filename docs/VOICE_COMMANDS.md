@@ -4,13 +4,13 @@ Presenters can give short instructions while reading notes, improvising or answe
 
 ## Presenter controls
 
-In Display, choose Natural (default), VoiceDeck prefix, or Off. Say one instruction as a separate phrase and pause briefly for recognition. In Natural mode, say “VoiceDeck, next slide” to override a phrase that appears in the notes. Use prefix mode when discussing the controls or taking questions in a noisy room. Anyone audible to the microphone can issue commands.
+In Display, choose Natural (default), VoiceDeck prefix, or Off. In Natural mode, leave about half a second of quiet before and after each instruction. Keep speaking normally when reading the notes. Say “VoiceDeck, next slide” to override a phrase that appears in the notes. Use prefix mode when discussing the controls or taking questions in a noisy room. Anyone audible to the microphone can issue commands.
 
 | Say | Effect |
 | --- | --- |
 | Next slide | Move forward one included slide |
 | Previous slide | Move back one included slide |
-| First slide | Jump to the beginning |
+| First slide or First page | Jump to the beginning |
 | Last slide | Jump to the end |
 | Go to slide five | Jump by original slide number |
 | Go back two slides | Move back by that many included slides |
@@ -26,6 +26,16 @@ In Display, choose Natural (default), VoiceDeck prefix, or Off. Say one instruct
 | Let’s resume the presentation | Return to the Q&A bookmark and restore the prior settings |
 
 “Next slide please”, “go back one slide” and “go to the last slide” are also natural ways to navigate. Missing, excluded and out-of-range targets leave the slide unchanged. Navigation never wraps.
+
+## How pauses affect commands
+
+Say “first page” on its own to return to the beginning. In “We are currently on the first page of the deck”, the same words stay in the narration. VoiceDeck still checks the recognized phrase against the commands, personal alternatives and current and following notes. A pause by itself cannot move the presentation.
+
+In Natural mode VoiceDeck measures quiet in microphone samples. It allows the first cue after 160 ms of quiet at startup and looks for 250 ms before later cues. It waits for roughly 260–400 ms after speech, allowing more time in background noise. The detected speech must last 100 ms to four seconds. If a recognized command lacks a pause, the private test and live feedback suggest pausing. A spoken “VoiceDeck” prefix explicitly signals intent and bypasses the pause and note checks.
+
+Once the microphone detects a break, the worker can supply up to one second of silent audio to finish the existing decoder's lookahead. Only a final result can act. Added audio never counts toward a microphone pause or the 700 ms automatic advance timer. The spotter also checks directions heard as “slight” against similar phrases such as “first line”. Both models still run locally.
+
+Background speakers can mask a pause or say a valid command. A literal personal alternative spoken in isolation still counts. For noisy discussions, use **VoiceDeck prefix** or **Off**. See the [paired benchmark](COMMAND_PAUSE_BENCHMARK.md) for the limits measured with recorded and synthesized speech.
 
 ## Check your microphone and commands
 
