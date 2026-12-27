@@ -76,21 +76,21 @@ Anyone using the same browser profile can read saved copies. Clear them on share
 
 All 16 [voice commands](docs/VOICE_COMMANDS.md) passed on each of the 7 targets using synthesized English speech through the live microphone input and sherpa-onnx. On each target, “next slide” worked with 4 voices and 18 similar phrases caused no advances. Five consecutive commands also moved the presenter and audience together without restarting the microphone. Six personal phrases moved the slides as assigned across all four directions only after opt-in.
 
-Each value is the **slowest audience update in milliseconds** across six advances. Both the presenter and audience must advance in under 2,000 ms after the last spoken word on each slide.
+Times are in milliseconds. The two speech columns show the slowest audience update across six advances. Both screens must advance in under 2,000 ms after the last word. The command column shows the longest wait from the end of a recording to the final recognition result across all 16 commands.
 
-| Browser | Paused speech | Continuous speech |
-| --- | ---: | ---: |
-| Firefox · Linux | 1,266.5 | 1,431.9 |
-| Firefox · Windows | 1,268.5 | 1,443.9 |
-| Chrome · Windows | 1,242.3 | 1,427.3 |
-| Edge · Windows | 1,241.5 | 1,416.2 |
-| Safari · Intel Mac, macOS 15 | 1,257.5 | 1,440.9 |
-| Safari · Apple silicon, macOS 15 | 1,282.5 | 1,462.9 |
-| Safari · Apple silicon, macOS 26 | 1,262.5 | 1,436.9 |
+| Browser | Paused speech | Continuous speech | Slowest command |
+| --- | ---: | ---: | ---: |
+| Firefox · Linux | 1,043.5 | 994.8 | 443 |
+| Firefox · Windows | 1,071.5 | 1,040.8 | 478 |
+| Chrome · Windows | 1,029.0 | 1,001.0 | 477 |
+| Edge · Windows | 1,042.1 | 1,001.4 | 483 |
+| Safari · Intel Mac, macOS 15 | 1,042.5 | 1,020.8 | 519 |
+| Safari · Apple silicon, macOS 15 | 1,143.5 | 1,004.8 | 530 |
+| Safari · Apple silicon, macOS 26 | 1,030.5 | 1,041.8 | 464 |
 
 The test plays synthetic speech through a virtual microphone on a seven-slide deck. It pauses and resumes the microphone between slides, then repeats with one continuous recording.
 
-[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/52028568839) · [Release `c3d09845`](https://github.com/skanga/VoiceDeck/commit/c3d09845a13ded0d9743689d9593cb34f621c6be) · sherpa-onnx v2.0.4
+[Last passing run](https://github.com/skanga/VoiceDeck/actions/runs/52085643969) · [Release `d7cdcd80`](https://github.com/skanga/VoiceDeck/commit/d7cdcd80e46bca1948d221a300db5bbc09998fa2) · sherpa-onnx v2.0.4
 <!-- live-speech:end -->
 
 ## More information
