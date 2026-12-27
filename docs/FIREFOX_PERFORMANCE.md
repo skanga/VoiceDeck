@@ -2,7 +2,18 @@
 
 Navigation took **521 ms at the median**, down from 583 ms on the same Firefox build. The 95th percentile fell from 786 to 647 ms. Across the 16 reference commands, median latency was almost unchanged. The speech model, pause thresholds and allowed phrases are unchanged.
 
-These are local Linux tests of the pause-aware branch using Mozilla Firefox 162.0.2. Windows and the deployed site require separate measurements.
+The comparison above used Mozilla Firefox 162.0.2 on Linux. The Windows tests below measured the release separately.
+
+## Windows and GitHub Pages · December 27, 2026
+
+Firefox 162 on a hosted Windows runner passed all 16 commands and all 12 synchronized advances in both tests. Each row reports command recognition and the slowest audience update in each reading mode, in milliseconds.
+
+| Run | Median command | Slowest command | Paused | Continuous |
+| --- | ---: | ---: | ---: | ---: |
+| [Before deployment](https://github.com/skanga/VoiceDeck/actions/runs/52083972456) | 380.5 | 488 | 1,067.5 | 1,025 |
+| [Live release d7cdcd8](https://github.com/skanga/VoiceDeck/actions/runs/52085643969/job/161056228163) | 376.5 | 478 | 1,071.5 | 1,040.8 |
+
+On the live site, Next took 347 ms, Previous 378 ms, First 471 ms and Last 478 ms. Both tests used the optimized code and synthesized speech through a virtual microphone. They do not measure a particular Windows 11 laptop, microphone or accent. See [all live targets](../README.md#live-browser-tests).
 
 ## What caused the multi-second delays?
 
@@ -35,7 +46,7 @@ Each pair used identical 48 kHz audio paced in 2,048-sample packets. The two wor
 
 Latency runs from the end of each clip until the worker emits the final result. It excludes model loading, microphone warmup and rendering. Preparing a partial hypothesis can spend CPU on a phrase that finishes as an exact command. The exact-text subset saw no speedup.
 
-## Presenter and audience
+## Local Linux presenter and audience
 
 The production build ran on loopback under stock Firefox 162.0.2 and WebDriver. The test passed synthesized WAVs through the microphone and offline recognizer. All 16 reference commands performed the intended action with a median final result time of 403 ms. “Last slide” was slowest at 742 ms.
 

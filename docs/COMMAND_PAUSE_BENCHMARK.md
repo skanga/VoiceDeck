@@ -1,5 +1,7 @@
 # Silence-aware voice command benchmark
 
+This benchmark compares the original command handler with pause detection. The subsequent [Firefox optimization](FIREFOX_PERFORMANCE.md) preserved the decisions on all 587 clips. The [live release tests](../README.md#live-browser-tests) use a smaller, repeatable set of synthetic recordings.
+
 Both versions recognized 16/16 isolated commands with the reference voice. Across both short-pause conditions inside narration, correct actions rose from 0/32 to 26/32. The human “next slide” recordings stayed at 2/9. Pauses helped separate speech. Recognition errors still mattered.
 
 ## Command accuracy

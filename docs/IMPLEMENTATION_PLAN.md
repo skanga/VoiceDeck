@@ -2,7 +2,11 @@
 
 [Product requirements](PRD.md) · [Current build](../README.md)
 
-**Implementation status** — M0 through M9 shipped. Automatic advancement starts on in presenter view. Present and Rehearse request microphone access for scripted slides. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md#m9-browser-results) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
+**Implementation status** — M0 through M9 shipped. Automatic advancement starts on in presenter view. Present and Rehearse request microphone access for scripted slides and for commands on slides without notes. The milestone sections preserve design tasks and acceptance targets. Consult the [architecture](ARCHITECTURE.md) for implemented components, the [release record](RELEASE.md) for measured outcomes and the [roadmap](ROADMAP.md) for open work.
+
+## Shipped after M9
+
+The [command guide](VOICE_COMMANDS.md) covers navigation, Auto, reading controls, personal phrases and Q&A. The [pause benchmark](COMMAND_PAUSE_BENCHMARK.md) measures recognition and false activations. The [Firefox report](FIREFOX_PERFORMANCE.md) separates local comparisons from Windows release checks.
 
 ## Delivery sequence
 
@@ -93,7 +97,7 @@ Use a pure state machine with a fake clock for tests. Manual mode bypasses all a
 | Armed | Recognition retracts ending or audience becomes unavailable | Withdraw the countdown. Reevaluate on recovery. |
 | Armed | Explicit Cancel, pause, seek, manual move or Auto off | Invalidate the timer. Explicit Cancel keeps the current slide until navigation or a tracking reset. |
 | Armed | Timer expires | Recheck generation, eligibility, audience readiness if sharing, and target. Commit exactly one move. |
-| Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Enter tracking or manual hold for empty notes. |
+| Moving | New frame committed | Retire the matched ending and preserve the next opening across automatic moves. Manual moves reset the stream. Resume tracking on scripted slides. Empty notes wait for manual navigation or an enabled voice command. |
 | Last slide | Eligible ending | Stay on the slide. Only the presenter can end the talk. |
 
 The [evidence matcher](../src/lib/decks/advance.ts) distinguishes confirmed coverage from cursor position. M9 extends this state machine with a conversational recovery path. Start each presentation with automatic advancement on and allow manual override.

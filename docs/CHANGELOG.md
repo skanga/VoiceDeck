@@ -4,6 +4,12 @@
 
 Milestones are listed newest first. They describe capability changes. The release record tracks the specific environments in which they were tested.
 
+## December 27, 2026 · Voice commands and Firefox performance
+
+Present and Rehearse support [16 spoken controls](VOICE_COMMANDS.md), including Q&A with a return bookmark. Natural mode uses quiet before and after a phrase to distinguish commands from narration. “First page” is an alternative for First slide. The private test, live feedback and optional saved phrases help with repeated recognition errors.
+
+The worker can start checking ambiguous directions during a pause. Only a final result can trigger an action. The [live browser tests](../README.md#live-browser-tests) now report the slowest command separately from slide timings. See the [release record](RELEASE.md) for the tested environments.
+
 ## Hands-free slide endings
 
 With Auto on, reaching the final word starts a 600 ms countdown. **Cancel advance** keeps the current slide. Speakers can pause or continue without waiting for the previous coverage and next-note checks.

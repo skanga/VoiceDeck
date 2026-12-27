@@ -33,7 +33,7 @@ Say “first page” on its own to return to the beginning. In “We are current
 
 In Natural mode VoiceDeck measures quiet in microphone samples. It allows the first cue after 160 ms of quiet at startup and looks for 250 ms before later cues. It waits for roughly 260–400 ms after speech, allowing more time in background noise. The detected speech must last 100 ms to four seconds. If a recognized command lacks a pause, the private test and live feedback suggest pausing. A spoken “VoiceDeck” prefix explicitly signals intent and bypasses the pause and note checks.
 
-Once the microphone detects a break, the worker can supply up to one second of silent audio to finish the existing decoder's lookahead. Only a final result can act. Added audio never counts toward a microphone pause or the 700 ms automatic advance timer. The spotter also checks directions heard as “slight” against similar phrases such as “first line”. Both models still run locally.
+Once the microphone detects a break, the worker can supply up to one second of silent audio to finish the existing decoder's lookahead. Only a final result can act. Added audio never counts toward a microphone pause or the 700 ms slide-ending fallback. The spotter also checks directions heard as “slight” against similar phrases such as “first line”. Both models still run locally.
 
 For Next, Previous, First and Last, the worker can use part of the pause to start checking the audio. A partial transcript can never move the slide. An audio correction still needs two matching results at different alignments. See [Firefox timing and accuracy](FIREFOX_PERFORMANCE.md).
 
@@ -75,7 +75,7 @@ Use two to five words or one distinctive word of at least six letters. Single wo
 
 By default, the list clears when you leave Present or Rehearse. **Remember on this device** saves only the phrases you added and their directions in this browser profile for use across decks. Other people using that profile can see and use them. Uncheck it to delete the saved list while keeping the current session active. Remove an individual phrase at any time. No audio or recognition history is saved.
 
-## Interaction plan
+## How commands interact with reading
 
 1. Classify complete phrases before updating either reading matcher. Hold possible command fragments until recognition settles. Release ordinary speech and respect scripted mentions on the current and following slides. Avoid single words like “next”, “back”, “stop” and “pause”.
 2. Route commands through the existing navigation and audience path. Retire stale recognition after a jump. Combine a spoken next with an automatic transition at the end of a note. Cancel by button or Escape when timing is tight. A spoken cancellation can only prevent a cut if recognition starts before the countdown expires.
@@ -83,6 +83,8 @@ By default, the list clears when you leave Present or Rehearse. **Remember on th
 4. Keep the Q&A bookmark independent of navigation history. During questions, ignore conversation for reading progress and suspend automatic cuts. Allow browsing. Repeated entry must preserve the original bookmark. Offer a manual way to return. Bookmarks last for this presentation session.
 
 ## Release checks
+
+See the [live browser results](../README.md#live-browser-tests) for the latest passing run and the [test guide](../tests/decks/README.md#voice-commands) for the recordings and checks.
 
 Play a recording of every command through the real offline recognizer in Firefox, Chrome, Edge and Safari. The suite checks each command separately, then keeps one 48 kHz microphone open for “advance one slide”, “next slide” twice, “first slide” and “last slide”. The expected slide numbers are 2, 3, 4, 1 and 7. It also checks “next slide” with three additional voices and requires zero advances on 18 similar phrases and mentions, including “first light” and “last night”. It then replays six of the same recordings with explicit assignments across all four directions and checks that each moves to the expected slide exactly once. Separate tests replay single-word recognition results, check the optional saved list, and prevent conflicting assignments. It checks each action, including the hold from “cancel advance”. The separate controlled tests exercise the precise timing of cancellation during the countdown. Include revised hypotheses, scripted and conversational mentions, duplicate events, pending and completed automatic cuts, changes in cursor position and Q&A restoration. Check presenter and audience pixels and ensure the audience never receives notes. Run the seven-slide paused and continuous audio tests separately. Require six synchronized advances per run, each under two seconds with none early.
 

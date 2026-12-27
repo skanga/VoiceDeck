@@ -6,7 +6,11 @@
 
 Run `node --experimental-strip-types tests/decks/commands.mjs` for grammar and mode checks. The candidate and live browser runners play 16 individual Piper recordings through the virtual microphone, AudioWorklet and sherpa-onnx. Each clip starts a fresh capture, with the deck and presenter state preserved. The test checks the final recognition, a single action, the expected UI change and a synchronized audience image. It also watches for transient cursor movement. Only generated public command fixtures log recognized text.
 
-Three additional Piper voices repeat “next slide”. The test requires at least one recovery by the keyword model, no double moves and no cursor motion. It also plays 12 ordinary utterances, including “next day”, “next lane” and “next light”. Each must produce a final result with no slide change. Run `bash tests/decks/runner/fixtures.sh` to generate the public recordings in a disposable working directory with the repository checked out.
+Three additional Piper voices repeat “next slide”. The test requires at least one recovery by the keyword model, no double moves and no cursor motion. It also plays 18 similar phrases and mentions, including “next day”, “next lane” and “next light”. Each must produce a final result with no slide change. Run `bash tests/decks/runner/fixtures.sh` to generate the public recordings in a disposable working directory with the repository checked out.
+
+The open microphone test plays five commands at 48 kHz, including two consecutive “next slide” requests. Expect slide numbers 2, 3, 4, 1 and 7. Six personal phrases must move exactly once each after opt-in. Firefox also tests “next slide” after silence and after narration with two different gaps.
+
+For [live tests](../../README.md#live-browser-tests), inspect `timing-<target>` in the Pages workflow artifacts. Each JSON file includes `command_final_ms` by phrase and six presenter/audience pairs each under `paused` and `continuous`. The open microphone presenter delays appear in the job log. Run `python tests/decks/runner/test_report.py` to check the README generator.
 
 A separate suite feeds controlled partial and final decoder results for all 16 actions, including stale events and races with Auto. The assertions check the exact slide history, word cursor, confirmed words, Q&A restoration and private audience pixels. The paused and continuous audio runs use fresh browser sessions.
 

@@ -35,19 +35,19 @@ Choose a starting slide in the preview, then select one of two modes.
 - **Present** opens a separate **VoiceDeck Audience** window and shows the selected slide immediately. Allow popups if prompted.
 - **Rehearse** keeps the slides and notes in your window so you can practice privately. Select **‹ Review** to return to the deck.
 
-Both modes start listening when the slide has notes. Allow microphone access when prompted. If access is denied, use the arrow keys to navigate and select **Retry** when ready. A slide without notes uses manual navigation.
+Both modes start listening when the slide has notes. Allow microphone access when prompted. If access is denied, use the arrow keys to navigate and select **Retry** when ready. On a slide without notes, VoiceDeck listens for commands if they are enabled. With commands off, use the navigation controls.
 
 The underline follows your place in the notes. Click a word to reposition, use **Space** to pause or resume listening, and press **Page Up** or **Page Down** to change slides.
 
 **Auto on** starts each presentation. When the underline reaches the last word of the note as you speak, the next slide follows automatically. You can pause or keep speaking. Select **Cancel advance** during the brief countdown to stay on the slide. Press **Page Down** or click **→** once when you’re ready to move on.
 
-Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place, click a word to resume tracking there. Slides without notes listen for commands when enabled. The last slide stays on screen until you finish.
+Click **Auto on** to switch to manual navigation. If VoiceDeck loses your place, click a word to resume tracking there. The last slide stays on screen until you finish.
 
-**[Voice commands](docs/VOICE_COMMANDS.md)** work in Present and Rehearse. Say “next slide”, “go to slide five” or “let’s take some questions”. Say “let’s resume the presentation” to return to your place after Q&A. Choose Natural, VoiceDeck prefix or Off under Display. Pause scrolling keeps the microphone listening for commands. Press Space to stop listening.
+**[Voice commands](docs/VOICE_COMMANDS.md)** work in Present and Rehearse. In Natural mode, leave about half a second of quiet before and after a command. Say “next slide”, “go to slide five” or “let’s take some questions”. Say “let’s resume the presentation” to return to your place after Q&A. Choose Natural, VoiceDeck prefix or Off under Display. Pause scrolling keeps the microphone listening for commands. Press Space to stop listening. If you need to say a command that appears in your notes, start with “VoiceDeck”, as in “VoiceDeck, next slide”.
 
 To see what VoiceDeck heard while you present, select **Display → Show live feedback → Done**. Only the presenter sees the recognition result and slide number. **Test voice commands** lets you practice without moving slides. When the local keyword model confirms a direction, **Audio match** shows the command alongside the original words. Select **End voice test** to resume presenting.
 
-If VoiceDeck consistently hears different words, open **Display** in **Natural** mode. Under **Slide command alternatives**, choose **Next**, **Previous**, **First** or **Last**. Type the words you see in **Heard**, select **Add phrase**, then **Done**. For example, you can assign “first light” to First slide. Saying those words literally on their own can also trigger the command. See [personal alternatives](docs/VOICE_COMMANDS.md#personal-slide-command-alternatives).
+If VoiceDeck consistently hears different words, open **Display** in **Natural** mode. Under **Slide command alternatives**, choose **Next**, **Previous**, **First** or **Last**. Type the words you see in **Heard**, select **Add phrase**, then **Done**. For example, you can assign “first light” to First slide. Saying those words literally on their own can also trigger the command. Select **Remember on this device** to keep these phrases across presentations in this browser profile. Otherwise, they clear at the end of the session. See [personal alternatives](docs/VOICE_COMMANDS.md#personal-slide-command-alternatives).
 
 ### Show only the slides
 
@@ -95,8 +95,8 @@ The test plays synthetic speech through a virtual microphone on a seven-slide de
 
 ## More information
 
-[Build and self-host VoiceDeck](docs/SELF_HOSTING.md) · [Browser test results](docs/RELEASE.md#m9-browser-results) · [Known issues](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md)
+[Build and self-host VoiceDeck](docs/SELF_HOSTING.md) · [Release checks](docs/RELEASE.md) · [Firefox performance](docs/FIREFOX_PERFORMANCE.md) · [Command accuracy](docs/COMMAND_PAUSE_BENCHMARK.md) · [Known issues](docs/ROADMAP.md) · [Changelog](docs/CHANGELOG.md)
 
 ## Credits and license
 
-VoiceDeck is inspiredby [Julien Lecomte’s Voice-Activated Teleprompter](https://github.com/jlecomte/voice-activated-teleprompter). It is covered by the [MIT license](LICENSE). The speech runtime, [English model](https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small) and other dependencies retain their own licenses. See [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [the pinned installer](setup-offline.mjs).
+VoiceDeck is inspired by [Julien Lecomte’s Voice-Activated Teleprompter](https://github.com/jlecomte/voice-activated-teleprompter). It is covered by the [MIT license](LICENSE). The speech runtime, [English model](https://huggingface.co/desh2608/icefall-asr-librispeech-pruned-transducer-stateless7-streaming-small) and other dependencies retain their own licenses. See [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and [the pinned installer](setup-offline.mjs).

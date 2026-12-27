@@ -27,7 +27,8 @@ The installer verifies the upstream archives, packages English Zipformer 20M and
 1. Run the setup and build commands above. For a script-only site, set `VITE_DECK_IMPORT=false` before running `npm run build`.
 2. Publish the **contents of `build/`** to a dedicated HTTPS origin. Keep the directory structure intact, including the model files, PDF assets, worker scripts, manifest and audience page. Serve WebAssembly as `application/wasm`. Keep test decks and recordings outside the web root.
 3. Open the site in a fresh browser profile. Wait for **Ready**, allow microphone access and read a test script. Open a sample deck and confirm **Present** displays the selected slide in the audience window.
-4. Save the sample deck, select **Prepare offline** and wait for **Presentation ready offline**. Disconnect and reopen the same URL in the same profile to check the cached build.
+4. In **Rehearse**, choose **Natural** under **Display**. Pause briefly, say “next slide” and pause again. Verify one move. **Test voice commands** shows the result without moving slides. See the [command guide](VOICE_COMMANDS.md).
+5. Save the sample deck, select **Prepare offline** and wait for **Presentation ready offline**. Disconnect and reopen the same URL in the same profile to check the cached build.
 
 Use a dedicated origin because browser storage is shared with other code on the same origin. Changing the host or browser profile does not migrate saved scripts or decks. For GitHub Pages, follow the [release guide](RELEASE.md).
 

@@ -1,6 +1,6 @@
 # VoiceDeck product requirements
 
-**Status** — M9 implemented, field validation open · **Primary environment** — Desktop Firefox on Windows 11 · [Implementation plan](IMPLEMENTATION_PLAN.md)
+**Status** — M9 and pause-aware voice commands shipped, field validation open · **Primary environment** — Desktop Firefox on Windows 11 · [Implementation plan](IMPLEMENTATION_PLAN.md)
 
 ## Product decision
 
@@ -28,7 +28,7 @@ In exploratory headless Firefox 153 tests, PptxViewJS 1.2.0 rendered all seven s
 1. Choose **Add text script** or **Open slide deck**. Drop a PPTX, a PDF, or both. Show a local processing indicator with Cancel. Leave the previous session intact until the new import is accepted.
 2. Review slide thumbnails alongside editable notes. See the counts of missing notes, hidden slides and potential rendering issues. Inspect a full-sized preview. Choose which slides to include.
 3. For a pair, verify the proposed mapping. Confirm the first, middle and final pairings and review any changes. Import only after every included slide has one visual.
-4. Choose **Present** to open the audience and show the selected slide, or **Rehearse** to practice privately. Both start listening on slides with notes. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
+4. Choose **Present** to open the audience and show the selected slide, or **Rehearse** to practice privately. Both listen on slides with notes and accept enabled commands on slides without notes. Check the selected window, microphone and offline status using the [preflight guidance](RELEASE.md#before-presenting). An automated checklist is proposed.
 5. Share only the window titled **VoiceDeck Audience**. If microphone access fails, keep manual controls available. Read, pause, navigate and correct position as necessary.
 6. **End presentation** closes the audience window, stops the timer, releases audio, and returns to review. The user can resume a saved talk, restart it, replace it, or clear local content.
 
@@ -59,6 +59,7 @@ These are acceptance criteria. See the [release record](RELEASE.md) for measured
 | P6 | Auto starts on. Speaking the last word starts a cancellable countdown. | No click, pause or next opening is required. Manual mode, empty notes and the last slide hold. |
 | P7 | Keep current visuals until the next slide renders. Offer a plain cut by default. A short crossfade is optional and respects reduced motion. | A slow next page cannot flash a blank frame or expose stale canvas contents. |
 | P8 | Support the [16 voice commands](VOICE_COMMANDS.md) independently of Auto. Keep control phrases out of note tracking. | Q&A permits browsing, then restores the original slide and word. A spoken next at an automatic cut never skips a slide. |
+| P9 | Use real pauses to distinguish Natural commands from narration. | An isolated “first page” returns to slide one. A mention inside a sentence stays in the reading path. Neither a partial hypothesis nor decoder padding can trigger a command on its own. |
 
 ### M9 advance policy
 

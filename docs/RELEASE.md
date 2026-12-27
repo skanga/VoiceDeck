@@ -2,6 +2,14 @@
 
 [M9 browser results](#m9-browser-results) · [Open issues](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
+## December 27, 2026 · Pause-aware commands
+
+[Release d7cdcd8](https://github.com/skanga/VoiceDeck/commit/d7cdcd80e46bca1948d221a300db5bbc09998fa2) shipped with sherpa-onnx v2.0.4. The [Windows Firefox preflight](https://github.com/skanga/VoiceDeck/actions/runs/52083972456) tested the same source tree on a separate branch. The regular Pages workflow checks the production build in Firefox and runs 100 large imports each in Chrome and Edge before publishing.
+
+The [live run](https://github.com/skanga/VoiceDeck/actions/runs/52085643969) passed on seven targets across Firefox, Chrome, Edge and Safari. All 84 automatic advances were synchronized with zero early moves. The slowest audience update took 1,143.5 ms. All 112 individual spoken commands passed. The longest recognition delay was 530 ms. A cancelled macOS 15 Apple silicon job passed on retry.
+
+See the [latest passing results](../README.md#live-browser-tests), [Firefox timings](FIREFOX_PERFORMANCE.md) and [separate human and synthetic speech benchmark](COMMAND_PAUSE_BENCHMARK.md). The milestone tables below describe earlier builds.
+
 ## Automatic live checks
 
 Once Pages serves the selected revision, the [deployment workflow](../.github/workflows/pages.yml) calls [live browser tests](../.github/workflows/live-speech.yml). The tests compare the published revision, entry bundle and speech wrapper with the selected build. They use the production URL, including on a rollback. Script-only recovery disables slide controls, so each browser checks speech readiness and the script interface instead. Recovery does not replace the slide timings.
@@ -10,7 +18,7 @@ Each full run generates a new seven-slide deck and synthetic audio, using the sa
 
 A failed check leaves the published site in place. Inspect the browser job logs and rerun failed jobs for a canceled runner or transient infrastructure failure. If the application regressed, use the recovery steps below. The Pages tag records publication. The README records the last fully passing slide run.
 
-The timing artifacts contain six pairs of presenter and audience delays per mode in milliseconds. Only the results job writes the README. It validates every target and the published revision, then updates the marked section on main. A conflicting README edit stops the update. The automated commit does not request another deployment.
+Each timing artifact contains six pairs of presenter and audience delays per reading mode. The `command_final_ms` map records each of the 16 delays from the end of a recording to the final recognition result. The README shows the maximum in each category in milliseconds. The two-second limit applies to automatic advances. Only the results job writes the README. It validates every target and the published revision, then updates the marked section on main. A conflicting README edit stops the update. The automated commit does not request another deployment.
 
 ## On-demand verification
 
@@ -149,7 +157,7 @@ For follow-up, compare the same speaker reading verbatim and conversationally. I
 
 ### M9 continuous recovery
 
-The [matching policy](../src/lib/decks/advance.ts) keeps the strict ending rule when the speaker stops. During continuous speech it can also use a matching next opening to confirm a partial paraphrase or skipped passage. Recovery needs at least seven matched words, 55% ordered coverage and the last three words in sequence. It can recognize an opening split across decoder tokens, a distinctive word completing across successive hypotheses, or a phrase after a skipped introduction. These are word matches. Fully rewording the ending can still leave the presenter on the same slide.
+The original M9 tests used a strict ending rule when the speaker stopped. For current last-word and silence behavior, see the [advance policy](PRD.md#m9-advance-policy). During continuous speech it can also use a matching next opening to confirm a partial paraphrase or skipped passage. Recovery needs at least seven matched words, 55% ordered coverage and the last three words in sequence. It can recognize an opening split across decoder tokens, a distinctive word completing across successive hypotheses, or a phrase after a skipped introduction. These are word matches. Fully rewording the ending can still leave the presenter on the same slide.
 
 Run the [stock Firefox latency check](../tests/decks/latency.py) with one continuous recording and an independent millisecond timestamp for each note ending. The private seven-slide regression uses 8442, 14649, 23646, 36009, 44211 and 53430 ms. Reuse those values only with the original short-gap recording. The test rejects any presenter move before its corresponding ending, an unexpected slide order, an audience delay of two seconds or more, mismatched slide pixels, audience text or failure to blank on End. Always include negative cases in the [policy tests](../tests/decks/advance.mjs). A single synthetic speaker cannot establish a false-advance rate for live presentations.
 
