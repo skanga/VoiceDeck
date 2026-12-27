@@ -117,16 +117,24 @@
     padding: 18px;
     gap: 14px;
     max-height: calc(97dvh - 120px);
-    overflow: auto;
     > button {
-      position: sticky;
-      bottom: 0;
+      flex: none;
       background: #243640;
     }
   }
-  .sliders label {
-    justify-content: space-between;
-    gap: 18px;
+  .display-options {
+    display: grid;
+    grid-auto-rows: max-content;
+    gap: inherit;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 4px;
+    margin: -4px;
+    > label {
+      justify-content: space-between;
+      gap: 18px;
+    }
   }
   input {
     accent-color: var(--accent);

@@ -156,6 +156,18 @@ def check(t, wait, verify, notes, click):
     click("Done")
     go("next light", 4)
     click("Display")
+    # A focused control must remain visible above Done, even in a short window.
+    size = None if hasattr(t, "driver") else t.viewport_size
+    if size:
+        t.set_viewport_size({"width": 1024, "height": 610})
+    t.evaluate("()=>document.querySelector('.slide-alternatives li button').focus()")
+    wait("""x=> {
+      const button=document.querySelector('.slide-alternatives li button')
+      const {left,top,width,height}=button.getBoundingClientRect()
+      return button.contains(document.elementFromPoint(left+width/2,top+height/2))
+    }""", 1)
+    if size:
+        t.set_viewport_size(size)
     click("Remove “next light”")
     click("Done")
     say("next light")
